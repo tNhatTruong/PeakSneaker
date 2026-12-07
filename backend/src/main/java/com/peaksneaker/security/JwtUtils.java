@@ -13,7 +13,7 @@ import java.util.Date;
 @Component
 public class JwtUtils {
 
-    @Value("${peaksneaker.app.jwtSecret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    @Value("${peaksneaker.app.jwtSecret}")
     private String jwtSecret;
 
     @Value("${peaksneaker.app.jwtExpirationMs:86400000}")

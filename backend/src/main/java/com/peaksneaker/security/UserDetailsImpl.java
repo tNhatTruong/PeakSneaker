@@ -24,6 +24,22 @@ public class UserDetailsImpl implements UserDetails {
     private Collection<? extends GrantedAuthority> authorities;
     private boolean isActive;
 
+    public static final List<String> ALL_PAGE_PERMISSIONS = List.of(
+            "PAGE_DASHBOARD",
+            "PAGE_FORECAST",
+            "PAGE_ORDERS",
+            "PAGE_RETURNS",
+            "PAGE_PRODUCTS",
+            "PAGE_INVENTORY",
+            "PAGE_BATCHES",
+            "PAGE_CATEGORIES",
+            "PAGE_BRANDS",
+            "PAGE_CUSTOMERS",
+            "PAGE_STAFF",
+            "PAGE_VOUCHERS",
+            "PAGE_AUDIT_LOGS"
+    );
+
     public static UserDetailsImpl build(User user) {
         return build(user, List.of(), List.of());
     }
@@ -41,71 +57,57 @@ public class UserDetailsImpl implements UserDetails {
         }
 
         Role role = user.getRole();
-        if (role == Role.ROLE_SUPER_ADMIN || role == Role.SUPER_ADMIN) {
+        if (role == Role.ROLE_SUPER_ADMIN || role == Role.SUPER_ADMIN || role == Role.ROLE_ADMIN || role == Role.ADMIN) {
+            if (role == Role.ROLE_SUPER_ADMIN || role == Role.SUPER_ADMIN) {
+                authNames.addAll(List.of("ROLE_SUPER_ADMIN", "SUPER_ADMIN"));
+            }
             authNames.addAll(List.of(
-                    "ROLE_SUPER_ADMIN", "SUPER_ADMIN",
                     "ROLE_ADMIN", "ADMIN",
                     "ROLE_STAFF_MANAGER", "STAFF_MANAGER",
-                    "ROLE_WAREHOUSE", "WAREHOUSE",
-                    "ROLE_SALES", "SALES",
-                    "ROLE_SUPPORT", "SUPPORT",
-                    "ROLE_MARKETING", "MARKETING",
-                    "ROLE_USER", "USER",
-                    "DASHBOARD_VIEW", "DASHBOARD_FINANCIAL", "DASHBOARD_EXPORT",
-                    "ORDER_VIEW", "ORDER_CREATE", "ORDER_UPDATE_STATUS", "ORDER_PRINT_WAYBILL", "ORDER_CANCEL", "ORDER_RETURN_MANAGE",
-                    "PRODUCT_VIEW", "PRODUCT_CREATE", "PRODUCT_EDIT", "PRODUCT_DELETE",
-                    "INVENTORY_VIEW", "INVENTORY_IMPORT", "INVENTORY_ADJUST", "INVENTORY_FORECAST",
-                    "PROMOTION_VIEW", "PROMOTION_MANAGE",
-                    "BRAND_CATEGORY_MANAGE",
-                    "CUSTOMER_VIEW", "CUSTOMER_MANAGE",
-                    "STAFF_VIEW", "STAFF_MANAGE", "STAFF_PERMISSION_ASSIGN",
-                    "AUDIT_LOG_VIEW"
-            ));
-        } else if (role == Role.ROLE_STAFF_MANAGER || role == Role.STAFF_MANAGER) {
-            authNames.addAll(List.of(
-                    "ROLE_STAFF_MANAGER", "STAFF_MANAGER",
-                    "ROLE_ADMIN", "ADMIN",
-                    "ROLE_USER", "USER",
-                    "DASHBOARD_VIEW", "STAFF_VIEW", "STAFF_MANAGE", "STAFF_PERMISSION_ASSIGN",
-                    "CUSTOMER_VIEW", "CUSTOMER_MANAGE", "AUDIT_LOG_VIEW"
-            ));
-        } else if (role == Role.ROLE_ADMIN || role == Role.ADMIN) {
-            authNames.addAll(List.of(
-                    "ROLE_ADMIN", "ADMIN",
                     "ROLE_WAREHOUSE", "WAREHOUSE",
                     "ROLE_SALES", "SALES",
                     "ROLE_SUPPORT", "SUPPORT",
                     "ROLE_MARKETING", "MARKETING",
                     "ROLE_USER", "USER"
             ));
+            authNames.addAll(ALL_PAGE_PERMISSIONS);
+        } else if (role == Role.ROLE_STAFF_MANAGER || role == Role.STAFF_MANAGER) {
+            authNames.addAll(List.of(
+                    "ROLE_STAFF_MANAGER", "STAFF_MANAGER",
+                    "ROLE_USER", "USER",
+                    "PAGE_DASHBOARD", "PAGE_CUSTOMERS", "PAGE_STAFF", "PAGE_AUDIT_LOGS"
+            ));
         } else if (role == Role.ROLE_WAREHOUSE || role == Role.WAREHOUSE) {
             authNames.addAll(List.of(
                     "ROLE_WAREHOUSE", "WAREHOUSE",
                     "ROLE_USER", "USER",
-                    "INVENTORY_VIEW", "INVENTORY_IMPORT", "INVENTORY_ADJUST", "INVENTORY_FORECAST",
-                    "PRODUCT_VIEW", "ORDER_VIEW", "ORDER_RETURN_MANAGE"
+                    "PAGE_DASHBOARD", "PAGE_FORECAST", "PAGE_RETURNS",
+                    "PAGE_PRODUCTS", "PAGE_INVENTORY", "PAGE_BATCHES"
             ));
         } else if (role == Role.ROLE_SALES || role == Role.SALES) {
             authNames.addAll(List.of(
                     "ROLE_SALES", "SALES",
                     "ROLE_USER", "USER",
-                    "ORDER_VIEW", "ORDER_CREATE", "ORDER_UPDATE_STATUS", "CUSTOMER_VIEW"
+                    "PAGE_DASHBOARD", "PAGE_ORDERS", "PAGE_RETURNS",
+                    "PAGE_PRODUCTS", "PAGE_CUSTOMERS", "PAGE_VOUCHERS"
             ));
         } else if (role == Role.ROLE_SUPPORT || role == Role.SUPPORT) {
             authNames.addAll(List.of(
                     "ROLE_SUPPORT", "SUPPORT",
                     "ROLE_USER", "USER",
-                    "ORDER_VIEW", "ORDER_RETURN_MANAGE", "CUSTOMER_VIEW"
+                    "PAGE_DASHBOARD", "PAGE_ORDERS", "PAGE_RETURNS",
+                    "PAGE_PRODUCTS", "PAGE_CUSTOMERS"
             ));
         } else if (role == Role.ROLE_MARKETING || role == Role.MARKETING) {
             authNames.addAll(List.of(
                     "ROLE_MARKETING", "MARKETING",
                     "ROLE_USER", "USER",
-                    "PROMOTION_VIEW", "PROMOTION_MANAGE", "PRODUCT_VIEW"
+                    "PAGE_DASHBOARD", "PAGE_PRODUCTS", "PAGE_CATEGORIES",
+                    "PAGE_BRANDS", "PAGE_VOUCHERS"
             ));
         }
 
-        if (role != Role.ROLE_SUPER_ADMIN && role != Role.SUPER_ADMIN) {
+        if (role != Role.ROLE_SUPER_ADMIN && role != Role.SUPER_ADMIN && role != Role.ROLE_ADMIN && role != Role.ADMIN) {
             if (grantedPermissions != null) {
                 authNames.addAll(grantedPermissions);
             }

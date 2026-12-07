@@ -27,6 +27,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final RateLimitingFilter rateLimitingFilter;
 
     private static final String[] STAFF_ROLES = {
             "ROLE_SUPER_ADMIN", "SUPER_ADMIN",
@@ -79,6 +80,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/brands/**").permitAll()
                         .requestMatchers("/api/v1/categories/**").permitAll()
                         .requestMatchers("/api/v1/silhouettes/**").permitAll()
+                        .requestMatchers("/api/v1/reviews/admin/**").hasAnyAuthority(STAFF_ROLES)
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/reviews/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyAuthority(STAFF_ROLES)
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/vouchers").permitAll()
@@ -87,6 +89,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 );
 
+        http.addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
