@@ -16,6 +16,7 @@ import {
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { AdminBrandService, type BrandResponse } from "../../services/admin/adminBrandService";
 import { AdminSilhouetteService, type SilhouetteResponse } from "../../services/admin/adminSilhouetteService";
 
@@ -74,6 +75,7 @@ function FileUploadArea({
 export default function AdminBrandsPage() {
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -409,13 +411,19 @@ export default function AdminBrandsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-zinc-400" />
-                    <p className="mt-2 text-sm text-zinc-400">Đang tải dữ liệu...</p>
-                  </td>
-                </tr>
+              {loading && (showLoading || brands.length === 0) ? (
+                showLoading ? (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-16 text-center">
+                      <Loader2 className="mx-auto h-6 w-6 animate-spin text-zinc-400" />
+                      <p className="mt-2 text-sm text-zinc-400">Đang tải dữ liệu...</p>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-16" />
+                  </tr>
+                )
               ) : filteredBrands.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-16 text-center">
@@ -642,7 +650,7 @@ export default function AdminBrandsPage() {
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Mô tả (Tùy chọn)
+                  Mô tả
                 </label>
                 <textarea
                   value={brandForm.description}
@@ -699,7 +707,7 @@ export default function AdminBrandsPage() {
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Mô tả (Tùy chọn)
+                  Mô tả
                 </label>
                 <textarea
                   value={brandForm.description}

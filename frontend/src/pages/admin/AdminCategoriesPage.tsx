@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { AdminCategoryService, type AdminCategoryResponse } from "../../services/admin/adminCategoryService";
 
 type CategoryVisibilityFilter = "ALL" | "ACTIVE" | "HIDDEN";
@@ -36,6 +37,7 @@ const getDescendantCategoryIds = (
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<AdminCategoryResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -276,13 +278,19 @@ export default function AdminCategoriesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-6 py-16 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-zinc-400" />
-                    <p className="mt-2 text-sm text-zinc-400">Đang tải dữ liệu...</p>
-                  </td>
-                </tr>
+              {loading && (showLoading || categories.length === 0) ? (
+                showLoading ? (
+                  <tr>
+                    <td colSpan={8} className="px-6 py-16 text-center">
+                      <Loader2 className="mx-auto h-6 w-6 animate-spin text-zinc-400" />
+                      <p className="mt-2 text-sm text-zinc-400">Đang tải dữ liệu...</p>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="px-6 py-16" />
+                  </tr>
+                )
               ) : filteredCategories.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-16 text-center">
@@ -316,7 +324,7 @@ export default function AdminCategoriesPage() {
                             {category.parentName}
                           </span>
                         ) : (
-                          <span className="text-xs italic text-zinc-400">Gốc (Root)</span>
+                          <span className="text-xs italic text-zinc-400">Danh mục gốc</span>
                         )}
                       </td>
                       <td className="px-6 py-4">
@@ -425,7 +433,7 @@ export default function AdminCategoriesPage() {
                   onChange={(e) => setForm({ ...form, parentId: e.target.value })}
                   className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-100"
                 >
-                  <option value="">-- Không có danh mục cha (Root) --</option>
+                  <option value="">-- Danh mục gốc --</option>
                   {categories
                     .filter((c) => !forbiddenParentIds.has(c.id))
                     .map((c) => (
@@ -436,7 +444,7 @@ export default function AdminCategoriesPage() {
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Mô tả (Tùy chọn)
+                  Mô tả
                 </label>
                 <textarea
                   value={form.description}

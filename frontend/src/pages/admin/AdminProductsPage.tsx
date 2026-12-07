@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import {
   Plus, Search, Edit2, X, Upload, ImageIcon,
   Loader2, AlertTriangle, Eye, EyeOff,
@@ -20,6 +21,7 @@ import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 
 // ──────────── Constants ────────────
 const GENDER_OPTIONS = [
@@ -111,7 +113,7 @@ const DEFAULT_CARE_INSTRUCTIONS =
   "Vệ sinh định kỳ bằng bọt làm sạch chuyên dụng (Jason Markk, Crep Protect). Không giặt máy hoặc ngâm trực tiếp trong nước xà phòng có chất tẩy mạnh. Phơi giày ở nơi khô thoáng, tránh ánh nắng mặt trời trực tiếp hoặc sấy nhiệt độ cao.";
 
 const DEFAULT_RETURN_POLICY =
-  "Hỗ trợ đổi size miễn phí trong vòng 30 ngày kể từ ngày nhận hàng thành công. Sản phẩm đổi trả phải còn nguyên tem mác, hóa đơn và hộp giày gốc không móp méo.";
+  "Hỗ trợ đổi size miễn phí trong vòng 7 ngày kể từ ngày nhận hàng thành công. Sản phẩm đổi trả phải còn nguyên tem mác, hóa đơn và hộp giày gốc không móp méo.";
 
 const formatGenderVi = (gender?: string | null) => {
   if (!gender) return "Mọi đối tượng";
@@ -358,7 +360,8 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!form.silhouetteId) { setError('Vui lòng chọn dòng sản phẩm.'); return; }
+    const isSilhouetteRequired = form.productType === 'SNEAKER';
+    if (isSilhouetteRequired && !form.silhouetteId) { setError('Vui lòng chọn dòng sản phẩm cho giày Sneaker.'); return; }
     if (!form.basePrice || form.basePrice <= 0) { setError('Giá sản phẩm gốc phải lớn hơn 0.'); return; }
     if (form.price > form.basePrice) { setError('Giá bán thực tế không được lớn hơn giá bán gốc.'); return; }
 
@@ -383,7 +386,7 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
         attributes: attributesPayload,
         basePrice: form.basePrice,
         discountPercent: cleanDiscountPercent,
-        silhouetteId: form.silhouetteId,
+        silhouetteId: form.silhouetteId || undefined,
         categoryId: form.categoryId || undefined,
         gender: form.gender,
         productType: form.productType,
@@ -441,7 +444,7 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
           {/* Mô tả chi tiết sản phẩm */}
           <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1">
-              Mô tả chi tiết sản phẩm <span className="text-xs font-normal text-zinc-500">(Hiển thị tại Tab Mô tả ở trang chi tiết)</span>
+              Mô tả chi tiết sản phẩm
             </label>
             <textarea
               rows={2}
@@ -456,7 +459,7 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-sm font-medium text-zinc-700">
-                Mô tả ngắn gọn <span className="text-xs font-normal text-zinc-500">(Hiển thị ngay dưới giá bán ở trang chi tiết)</span>
+                Mô tả ngắn gọn
               </label>
               <button
                 type="button"
@@ -492,12 +495,12 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
               <h3 className="text-xs font-black uppercase tracking-wider text-zinc-900">
                 Thông số chi tiết & Đặc điểm nổi bật
               </h3>
-              <span className="text-[11px] text-zinc-500">Lưu vào DB & hiển thị ở Storefront</span>
+              <span className="text-[11px] text-zinc-500">Hiển thị trên trang sản phẩm</span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Chất liệu (Material)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Chất liệu</label>
                 <input
                   type="text"
                   value={form.material}
@@ -508,7 +511,7 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Đế giày (Sole)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Đế giày</label>
                 <input
                   type="text"
                   value={form.sole}
@@ -519,18 +522,18 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Thiết kế (Design / Style)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Thiết kế</label>
                 <input
                   type="text"
                   value={form.design}
                   onChange={(e) => setForm({ ...form, design: e.target.value })}
-                  placeholder="Ví dụ: Cổ cao cổ điển, inspired by..."
+                  placeholder="Ví dụ: Cổ cao cổ điển..."
                   className="w-full px-3 py-1.5 text-xs border border-zinc-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Phù hợp (Usage)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Phù hợp</label>
                 <input
                   type="text"
                   value={form.usage}
@@ -632,15 +635,15 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-zinc-700 mb-1">
-                Dòng sản phẩm <span className="text-red-500">*</span>
+                Dòng sản phẩm {form.productType === 'SNEAKER' ? <span className="text-red-500">*</span> : <span className="text-xs text-zinc-400">(không bắt buộc)</span>}
               </label>
               <select
-                required
+                required={form.productType === 'SNEAKER'}
                 value={form.silhouetteId || ''}
                 onChange={(e) => setForm({ ...form, silhouetteId: Number(e.target.value) })}
                 className="w-full px-3 py-2 text-sm border border-zinc-200 rounded-md focus:outline-none focus:ring-1 focus:ring-zinc-900 bg-white"
               >
-                <option value="">-- Chọn dòng sản phẩm --</option>
+                <option value="">{form.productType === 'SNEAKER' ? '-- Chọn dòng sản phẩm --' : '-- Không chọn (Phụ kiện / Chăm sóc giày) --'}</option>
                 {silhouettes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
@@ -878,6 +881,7 @@ function DetailLine({ label, value, strong = false, danger = false }: { label: s
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [draftFilters, setDraftFilters] = useState<ProductFilters>(EMPTY_FILTERS);
@@ -995,8 +999,9 @@ export default function AdminProductsPage() {
       anchor.download = `peaksneaker-products-${new Date().toISOString().slice(0, 10)}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
+      toast.success('Đã xuất danh sách sản phẩm.');
     } catch {
-      alert('Không thể xuất danh sách sản phẩm.');
+      toast.error('Không thể xuất danh sách sản phẩm.');
     }
   }, [appliedFilters, appliedSearch, sort, totalElements]);
 
@@ -1055,7 +1060,7 @@ export default function AdminProductsPage() {
       setModalMode('edit');
       setShowModal(true);
     } catch {
-      alert('Không thể tải thông tin chi tiết sản phẩm này.');
+      toast.error('Không thể tải thông tin chi tiết sản phẩm này.');
     } finally {
       setLoadingDetailId(null);
     }
@@ -1066,7 +1071,7 @@ export default function AdminProductsPage() {
     try {
       setViewDetail(await ProductService.getProductById(product.id));
     } catch {
-      alert('Không thể tải thông tin chi tiết sản phẩm này.');
+      toast.error('Không thể tải thông tin chi tiết sản phẩm này.');
     } finally {
       setLoadingDetailId(null);
     }
@@ -1093,9 +1098,10 @@ export default function AdminProductsPage() {
       await AdminProductService.updateVisibility(deleteTarget.id, false);
       setViewDetail((current) => current?.id === deleteTarget.id ? { ...current, isDeleted: true } : current);
       setDeleteTarget(null);
+      toast.success('Đã ẩn sản phẩm khỏi cửa hàng.');
       fetchProducts(appliedSearch, page, pageSize, sort, appliedFilters);
     } catch {
-      alert('Có lỗi xảy ra khi thực hiện xóa sản phẩm.');
+      toast.error('Có lỗi xảy ra khi thực hiện xóa sản phẩm.');
     } finally {
       setDeleting(false);
     }
@@ -1105,9 +1111,10 @@ export default function AdminProductsPage() {
     try {
       await AdminProductService.updateVisibility(product.id, true);
       setViewDetail((current) => current?.id === product.id ? { ...current, isDeleted: false } : current);
+      toast.success('Đã hiển thị lại sản phẩm.');
       fetchProducts(appliedSearch, page, pageSize, sort, appliedFilters);
     } catch {
-      alert('Không thể hiển thị lại sản phẩm.');
+      toast.error('Không thể hiển thị lại sản phẩm.');
     }
   };
 
@@ -1338,12 +1345,18 @@ export default function AdminProductsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-16 text-center text-slate-400">
-                    <Loader2 className="mr-2 inline h-5 w-5 animate-spin" /> Đang tải dữ liệu...
-                  </td>
-                </tr>
+              {loading && (showLoading || products.length === 0) ? (
+                showLoading ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-16 text-center text-slate-400">
+                      <Loader2 className="mr-2 inline h-5 w-5 animate-spin" /> Đang tải dữ liệu...
+                    </td>
+                  </tr>
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-16" />
+                  </tr>
+                )
               ) : products.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-16 text-center text-slate-400">
@@ -1392,8 +1405,12 @@ export default function AdminProductsPage() {
         </div>
 
         <div className="divide-y divide-slate-100 lg:hidden">
-          {loading ? (
-            <div className="px-4 py-14 text-center text-sm text-slate-400"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" /> Đang tải dữ liệu...</div>
+          {loading && (showLoading || products.length === 0) ? (
+            showLoading ? (
+              <div className="px-4 py-14 text-center text-sm text-slate-400"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" /> Đang tải dữ liệu...</div>
+            ) : (
+              <div className="px-4 py-14" />
+            )
           ) : products.length === 0 ? (
             <div className="px-4 py-14 text-center text-sm text-slate-400">Không tìm thấy sản phẩm nào phù hợp.</div>
           ) : products.map((product) => {
