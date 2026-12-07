@@ -49,6 +49,15 @@ public class ProductReview {
     @Builder.Default
     private Instant createdAt = Instant.now();
 
+    @Column(name = "admin_reply", columnDefinition = "TEXT")
+    private String adminReply;
+
+    @Column(name = "replied_by", length = 150)
+    private String repliedBy;
+
+    @Column(name = "replied_at")
+    private Instant repliedAt;
+
     @OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<ReviewImage> images = new ArrayList<>();

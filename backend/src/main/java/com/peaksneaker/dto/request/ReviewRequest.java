@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ReviewRequest {
     @NotNull(message = "ID sản phẩm không được để trống")
@@ -18,4 +20,7 @@ public class ReviewRequest {
 
     @Size(max = 1000, message = "Nội dung đánh giá không được vượt quá 1000 ký tự")
     private String comment;
+
+    @Size(max = 5, message = "Tối đa 5 hình ảnh cho mỗi đánh giá")
+    private List<String> imageUrls;
 }
