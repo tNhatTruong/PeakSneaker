@@ -3,6 +3,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import ProductCard from "../../components/customer/ProductCard";
 import ProductFilterPanel from "../../components/customer/ProductFilterPanel";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { BrandService, type Brand } from "../../services/brandService";
 import { CategoryService, type CategoryResponse } from "../../services/categoryService";
 import { ProductService, type PaginatedResponse, type ProductResponse, type ProductFilterOptionResponse } from "../../services/productService";
@@ -156,6 +157,7 @@ export default function ShopPage(): ReactElement {
   const isProductLoading = !areBaseFiltersLoaded
     || !areSilhouettesLoaded
     || (!hasInvalidFilter && loadedProductQuery !== productQueryKey);
+  const showProductSkeleton = useDelayedLoading(isProductLoading);
 
   const filteredProducts = useMemo(() => {
     if (hasInvalidFilter) return [];
@@ -350,7 +352,7 @@ export default function ShopPage(): ReactElement {
 
   const resetProductFilters = useCallback(() => {
     const nextParams = new URLSearchParams(searchParams);
-    ["category", "categoryId", "brand", "brandId", "silhouette", "silhouetteId", "shoeSize", "minPrice", "maxPrice", "featured", "tag", "onSale"].forEach((key) => nextParams.delete(key));
+    ["category", "categoryId", "brand", "brandId", "silhouette", "silhouetteId", "shoeSize", "minPrice", "maxPrice", "featured", "tag", "onSale", "inStockOnly", "gender"].forEach((key) => nextParams.delete(key));
     nextParams.set("page", "0");
     setSearchParams(nextParams);
     requestAnimationFrame(scrollToCatalog);
@@ -382,6 +384,22 @@ export default function ShopPage(): ReactElement {
     setSearchParams(nextParams);
     requestAnimationFrame(scrollToCatalog);
   }, [scrollToCatalog, searchParams, setSearchParams]);
+
+  const paginationEntries = useMemo<(number | "ellipsis-left" | "ellipsis-right")[]>(() => {
+    const pages: (number | "ellipsis-left" | "ellipsis-right")[] = [];
+    if (displayedTotalPages <= 7) {
+      for (let i = 0; i < displayedTotalPages; i++) pages.push(i);
+    } else {
+      pages.push(0);
+      if (page > 2) pages.push("ellipsis-left");
+      const start = Math.max(1, page - 1);
+      const end = Math.min(displayedTotalPages - 2, page + 1);
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (page < displayedTotalPages - 3) pages.push("ellipsis-right");
+      pages.push(displayedTotalPages - 1);
+    }
+    return pages;
+  }, [displayedTotalPages, page]);
 
   const priceLabel = minPrice === "5000000"
     ? "Trên 5.000.000đ"
@@ -544,17 +562,21 @@ export default function ShopPage(): ReactElement {
             </div>
           )}
 
-          {isProductLoading ? (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Đang tải sản phẩm">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div key={index} className="animate-pulse">
-                  <div className="aspect-square bg-zinc-100" />
-                  <div className="mt-4 h-3 w-20 bg-zinc-100" />
-                  <div className="mt-3 h-4 w-4/5 bg-zinc-100" />
-                  <div className="mt-3 h-4 w-28 bg-zinc-100" />
-                </div>
-              ))}
-            </div>
+          {isProductLoading && (showProductSkeleton || displayedProducts.length === 0) ? (
+            showProductSkeleton ? (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Đang tải sản phẩm">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="animate-pulse">
+                    <div className="aspect-square bg-zinc-100" />
+                    <div className="mt-4 h-3 w-20 bg-zinc-100" />
+                    <div className="mt-3 h-4 w-4/5 bg-zinc-100" />
+                    <div className="mt-3 h-4 w-28 bg-zinc-100" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="min-h-[420px]" />
+            )
           ) : displayedProducts.length > 0 ? (
             <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
               {displayedProducts.map((product) => (
@@ -586,22 +608,28 @@ export default function ShopPage(): ReactElement {
 
           {displayedTotalPages > 1 && (
             <nav className="mt-16 flex justify-center" aria-label="Phân trang sản phẩm">
-              <div className="flex">
-                <button type="button" onClick={() => updateParams("page", (page - 1).toString())} disabled={page === 0} className="h-11 border border-zinc-200 px-4 text-sm font-bold text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40">
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                <button type="button" onClick={() => updateParams("page", (page - 1).toString())} disabled={page === 0} className="h-10 rounded border border-zinc-200 px-3 text-xs font-bold text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:px-4 sm:text-sm">
                   Trước
                 </button>
-                {Array.from({ length: displayedTotalPages }).map((_, index) => (
-                  <button
-                    type="button"
-                    key={index}
-                    onClick={() => updateParams("page", index.toString())}
-                    aria-current={page === index ? "page" : undefined}
-                    className={`h-11 min-w-11 border-y border-r border-zinc-200 text-sm font-bold ${page === index ? "bg-zinc-900 text-white" : "text-zinc-700 hover:bg-zinc-100"}`}
-                  >
-                    {index + 1}
-                  </button>
-                ))}
-                <button type="button" onClick={() => updateParams("page", (page + 1).toString())} disabled={page >= displayedTotalPages - 1} className="h-11 border-y border-r border-zinc-200 px-4 text-sm font-bold text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40">
+                {paginationEntries.map((entry) =>
+                  typeof entry === "string" ? (
+                    <span key={entry} className="inline-flex h-10 min-w-8 items-center justify-center text-sm font-bold text-zinc-400">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      key={entry}
+                      onClick={() => updateParams("page", entry.toString())}
+                      aria-current={page === entry ? "page" : undefined}
+                      className={`h-10 min-w-10 rounded border px-2 text-xs font-bold sm:h-11 sm:min-w-11 sm:text-sm ${page === entry ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 text-zinc-700 hover:bg-zinc-100"}`}
+                    >
+                      {entry + 1}
+                    </button>
+                  )
+                )}
+                <button type="button" onClick={() => updateParams("page", (page + 1).toString())} disabled={page >= displayedTotalPages - 1} className="h-10 rounded border border-zinc-200 px-3 text-xs font-bold text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:px-4 sm:text-sm">
                   Sau
                 </button>
               </div>

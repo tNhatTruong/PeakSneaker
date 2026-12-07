@@ -1,5 +1,5 @@
 import { Heart, Loader2, ShoppingBag, Zap } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -35,11 +35,30 @@ export default function ProductCard({
   totalSold,
 }: ProductCardProps) {
   const [busyAction, setBusyAction] = useState<"cart" | "buy" | "wishlist" | null>(null);
-  const [wishlisted, setWishlisted] = useState(false);
   const { isAuthenticated } = useAuth();
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const productId = Number(id);
+  const [wishlisted, setWishlisted] = useState(() => WishlistService.isCachedWishlisted(productId));
+
+  useEffect(() => {
+    if (!isAuthenticated || !Number.isFinite(productId)) {
+      setWishlisted(false);
+      return;
+    }
+    let active = true;
+    setWishlisted(WishlistService.isCachedWishlisted(productId));
+    void WishlistService.ensureLoadedIds().then((ids) => {
+      if (active) setWishlisted(ids.has(productId));
+    });
+    const unsubscribe = WishlistService.subscribe(() => {
+      if (active) setWishlisted(WishlistService.isCachedWishlisted(productId));
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [isAuthenticated, productId]);
 
   // Badge determinations according to hierarchy
   const isSoldOut = totalStock != null && totalStock === 0;

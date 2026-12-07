@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import PageBackButton from "../../components/common/PageBackButton";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { WishlistService, type WishlistItem } from "../../services/wishlistService";
 
 const formatPrice = (price: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price);
@@ -10,6 +11,7 @@ const formatPrice = (price: number) => new Intl.NumberFormat("vi-VN", { style: "
 export default function WishlistPage() {
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [removingId, setRemovingId] = useState<number | null>(null);
   const navigate = useNavigate();
 
@@ -38,11 +40,14 @@ export default function WishlistPage() {
     }
   };
 
-  if (loading) return (
-    <div className="grid min-h-[65vh] place-items-center bg-zinc-50">
-      <div className="text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin" /><p className="mt-3 text-sm text-zinc-500">Đang tải danh sách yêu thích...</p></div>
-    </div>
-  );
+  if (loading) {
+    if (!showLoading) return <main className="min-h-[65vh] bg-zinc-50" />;
+    return (
+      <div className="grid min-h-[65vh] place-items-center bg-zinc-50">
+        <div className="text-center"><Loader2 className="mx-auto h-7 w-7 animate-spin" /><p className="mt-3 text-xs text-zinc-500">Đang tải danh sách yêu thích...</p></div>
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-[calc(100dvh-72px)] bg-zinc-50 px-4 py-8 text-zinc-950 sm:px-6 lg:px-8 lg:py-12">
@@ -59,7 +64,7 @@ export default function WishlistPage() {
           <section className="mt-10 border border-dashed border-zinc-300 bg-white px-6 py-20 text-center">
             <Heart className="mx-auto h-12 w-12 text-zinc-300" />
             <h2 className="mt-5 text-2xl font-black uppercase">Chưa có sản phẩm được lưu</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500">Nhấn biểu tượng trái tim trên ProductCard để xây dựng bộ sưu tập dành riêng cho bạn.</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500">Nhấn biểu tượng trái tim trên sản phẩm để xây dựng bộ sưu tập dành riêng cho bạn.</p>
             <Link to="/shop" className="mt-7 inline-flex h-12 items-center gap-2 bg-zinc-950 px-6 text-sm font-black uppercase tracking-wide text-white hover:bg-red-600">Khám phá ngay <ArrowRight className="h-4 w-4" /></Link>
           </section>
         ) : (

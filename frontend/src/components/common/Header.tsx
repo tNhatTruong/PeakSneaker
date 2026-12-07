@@ -115,7 +115,7 @@ export default function Header() {
 
               {isAuthenticated && isAdmin && (
                 <Link
-                  to="/admin/dashboard"
+                  to="/admin"
                   className="hidden items-center gap-1.5 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-amber-950 shadow-sm shadow-amber-500/20 transition-all hover:bg-amber-300 2xl:inline-flex"
                   title="Truy cập Bảng điều khiển Quản trị viên"
                 >
@@ -128,19 +128,27 @@ export default function Header() {
                 <div className="relative group">
                   <Link
                     to="/profile"
-                    className="flex items-center space-x-1 p-2 text-zinc-900 hover:text-zinc-600 transition-colors"
+                    className="flex items-center space-x-1.5 p-2 text-zinc-900 hover:text-zinc-600 transition-colors"
                     title="Tài khoản cá nhân"
                   >
-                    <User className="h-5 w-5" />
+                    {user?.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.fullName || "Avatar"}
+                        className="h-6 w-6 rounded-full object-cover border border-zinc-200"
+                      />
+                    ) : (
+                      <User className="h-5 w-5" />
+                    )}
                     <span className="hidden text-sm font-medium 2xl:block">
-                      {user?.fullName?.split(" ").pop()}
+                      {user?.firstName || user?.fullName?.split(" ").pop()}
                     </span>
                   </Link>
                   <div className="absolute right-0 w-52 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                     <div className="bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 py-1">
                       {isAdmin && (
                         <Link
-                          to="/admin/dashboard"
+                          to="/admin"
                           className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100/80 border-b border-amber-200/70 transition-colors"
                         >
                           <ShieldAlert className="h-4 w-4 text-amber-600" />
@@ -254,7 +262,7 @@ export default function Header() {
                 </Link>
                 {isAdmin && (
                   <Link
-                    to="/admin/dashboard"
+                    to="/admin"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="text-sm font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 p-2.5 rounded-lg uppercase tracking-wide transition-colors flex items-center gap-2"
                   >

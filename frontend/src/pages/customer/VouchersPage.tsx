@@ -17,6 +17,7 @@ import {
 import { useState, useEffect, useMemo } from "react";
 import toast from "react-hot-toast";
 import { VoucherService, type VoucherResponse } from "../../services/voucherService";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 
 type FilterType = "all" | "PERCENTAGE" | "FIXED_AMOUNT" | "FREESHIP";
 type SortOption = "best" | "highest_discount" | "expiring_soon" | "newest";
@@ -96,6 +97,7 @@ const getVoucherStyle = (v: VoucherResponse) => {
 export default function VouchersPage() {
   const [vouchers, setVouchers] = useState<VoucherResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [copied, setCopied] = useState<string | null>(null);
   const [promoInput, setPromoInput] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
@@ -375,12 +377,16 @@ export default function VouchersPage() {
       {/* 4. VOUCHER CARDS GRID (3-Column Layout matching mockup) */}
       <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
         {loading ? (
-          <div className="py-20 text-center">
-            <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-zinc-200 border-t-zinc-900" />
-            <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-              Đang tải danh sách ưu đãi...
-            </p>
-          </div>
+          showLoading ? (
+            <div className="py-20 text-center">
+              <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-900" />
+              <p className="text-xs font-medium text-zinc-500">
+                Đang tải danh sách ưu đãi...
+              </p>
+            </div>
+          ) : (
+            <div className="min-h-[260px]" />
+          )
         ) : displayedVouchers.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-200 bg-white py-16 text-center">
             <Ticket className="mx-auto mb-3 h-12 w-12 text-zinc-300" />
@@ -437,7 +443,7 @@ export default function VouchersPage() {
                           </p>
                         ) : style.type === "FREESHIP" ? (
                           <p className="text-[11px] text-zinc-500 line-clamp-1">
-                            Áp dụng cho mọi đơn hàng
+                            Hỗ trợ giảm trực tiếp vào tổng đơn
                           </p>
                         ) : null}
                       </div>
