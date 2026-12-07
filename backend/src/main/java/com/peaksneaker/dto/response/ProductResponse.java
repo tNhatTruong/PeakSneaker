@@ -25,4 +25,5 @@ public class ProductResponse {
     private Integer totalStock;       // Tổng stockQuantity của tất cả variants
     private String gender;            // MEN, WOMEN, UNISEX, KIDS
     private Integer totalSold;        // Tổng số lượng đã bán thực tế từ CSDL
+    private Double similarityScore;   // Điểm tương đồng Cosine (0.0 - 1.0) khi gợi ý
 }
