@@ -3,7 +3,6 @@ package com.peaksneaker.service.impl;
 import com.peaksneaker.entity.Order;
 import com.peaksneaker.entity.OrderItem;
 import com.peaksneaker.service.EmailService;
-import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -82,7 +81,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     public void sendOrderConfirmationEmail(String toEmail, Order order) {
         String subject = "PeakSneaker - Xác nhận đơn hàng #" + order.getId();
-        NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+        NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
 
         StringBuilder itemsHtml = new StringBuilder();
         if (order.getItems() != null) {
@@ -128,12 +127,12 @@ public class EmailServiceImpl implements EmailService {
                 + "<th style=\"padding: 8px; text-align: center;\">SL</th>"
                 + "<th style=\"padding: 8px; text-align: right;\">Thành tiền</th>"
                 + "</tr></thead>"
-                + "<tbody>" + itemsHtml.toString() + "</tbody>"
+                + "<tbody>" + itemsHtml + "</tbody>"
                 + "</table>"
                 + "<div style=\"margin-top: 15px; text-align: right; font-size: 14px;\">"
                 + "<p>Tạm tính: " + currencyFormat.format(order.getSubtotalAmount() != null ? order.getSubtotalAmount() : java.math.BigDecimal.ZERO) + "</p>"
                 + "<p>Phí vận chuyển: " + currencyFormat.format(order.getShippingFee() != null ? order.getShippingFee() : 0) + "</p>"
-                + (order.getDiscountAmount() != null && order.getDiscountAmount().doubleValue() > 0 
+                + (order.getDiscountAmount() != null && order.getDiscountAmount().doubleValue() > 0
                     ? "<p style=\"color: #10b981;\">Giảm giá: -" + currencyFormat.format(order.getDiscountAmount()) + "</p>" : "")
                 + "<p style=\"font-size: 18px; font-weight: bold; color: #dc2626;\">Tổng thanh toán: " + currencyFormat.format(order.getFinalAmount()) + "</p>"
                 + "</div>"
@@ -156,6 +155,64 @@ public class EmailServiceImpl implements EmailService {
                 + "<p style=\"font-size: 16px; font-weight: bold; color: #2563eb;\">Trạng thái: " + status + "</p>"
                 + (note != null && !note.isEmpty() ? "<p>Ghi chú từ quản trị viên: <em>" + note + "</em></p>" : "")
                 + "<p>Cảm ơn bạn đã luôn đồng hành cùng PeakSneaker!</p>"
+                + "</div>";
+        sendHtmlEmail(toEmail, subject, htmlContent);
+    }
+
+    @Override
+    @Async
+    public void sendPromotionalVoucherEmail(
+            String toEmail,
+            String recipientName,
+            String voucherCode,
+            String voucherName,
+            String discountSummary,
+            String expirySummary
+    ) {
+        String subject = "PeakSneaker - Ưu đãi độc quyền dành riêng cho bạn: " + voucherCode;
+        String htmlContent = "<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px; background-color: #ffffff;\">"
+                + "<div style=\"text-align: center; padding-bottom: 16px; border-bottom: 2px solid #111827;\">"
+                + "<h1 style=\"color: #111827; margin: 0; font-size: 24px;\">PEAKSNEAKER</h1>"
+                + "<p style=\"color: #6b7280; font-size: 13px; margin-top: 4px;\">Tri ân khách hàng thân thiết</p>"
+                + "</div>"
+                + "<div style=\"padding: 24px 0;\">"
+                + "<p style=\"font-size: 16px; color: #374151;\">Xin chào <strong>" + (recipientName != null ? recipientName : "Quý khách") + "</strong>,</p>"
+                + "<p style=\"font-size: 15px; color: #4b5563; line-height: 1.6;\">PeakSneaker gửi tặng bạn mã ưu đãi <strong>" + (voucherName != null ? voucherName : voucherCode) + "</strong> cho đơn hàng tiếp theo:</p>"
+                + "<div style=\"text-align: center; margin: 24px 0;\">"
+                + "<span style=\"display: inline-block; font-size: 26px; font-weight: bold; letter-spacing: 3px; color: #ffffff; background: #111827; padding: 12px 28px; border-radius: 8px;\">"
+                + voucherCode + "</span>"
+                + "</div>"
+                + "<p style=\"font-size: 14px; color: #374151; text-align: center;\"><strong>Mức giảm:</strong> " + discountSummary + "<br/><strong>Hiệu lực:</strong> " + expirySummary + "</p>"
+                + "</div>"
+                + "<div style=\"border-top: 1px solid #e5e7eb; padding-top: 16px; font-size: 12px; color: #9ca3af; text-align: center;\">"
+                + "<p>Cảm ơn bạn đã luôn đồng hành cùng PeakSneaker!</p>"
+                + "</div>"
+                + "</div>";
+        sendHtmlEmail(toEmail, subject, htmlContent);
+    }
+
+    @Override
+    @Async
+    public void sendContactReplyEmail(
+            String toEmail,
+            String recipientName,
+            String originalSubject,
+            String replyMessage
+    ) {
+        String safeSubject = (originalSubject != null && !originalSubject.isBlank()) ? originalSubject : "Yêu cầu hỗ trợ";
+        String subject = "Re: " + safeSubject + " - PeakSneaker CSKH";
+        String safeReply = replyMessage != null ? replyMessage.replace("\n", "<br/>") : "";
+        String htmlContent = "<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px; background-color: #ffffff;\">"
+                + "<div style=\"text-align: center; padding-bottom: 16px; border-bottom: 2px solid #111827;\">"
+                + "<h1 style=\"color: #111827; margin: 0; font-size: 22px;\">PEAKSNEAKER CSKH</h1>"
+                + "</div>"
+                + "<div style=\"padding: 20px 0;\">"
+                + "<p style=\"font-size: 15px; color: #374151;\">Xin chào <strong>" + (recipientName != null ? recipientName : "Quý khách") + "</strong>,</p>"
+                + "<p style=\"font-size: 14px; color: #6b7280;\">Cảm ơn bạn đã liên hệ về chủ đề: <em>" + safeSubject + "</em>. Dưới đây là phản hồi từ đội ngũ chăm sóc khách hàng PeakSneaker:</p>"
+                + "<div style=\"margin: 16px 0; padding: 16px; background: #f8fafc; border-left: 4px solid #111827; border-radius: 6px; font-size: 14px; color: #1f2937; line-height: 1.6;\">"
+                + safeReply + "</div>"
+                + "<p style=\"font-size: 13px; color: #6b7280;\">Nếu cần hỗ trợ thêm, bạn có thể trả lời trực tiếp email này hoặc gọi hotline 1900 888 666.</p>"
+                + "</div>"
                 + "</div>";
         sendHtmlEmail(toEmail, subject, htmlContent);
     }

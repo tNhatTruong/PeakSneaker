@@ -11,4 +11,5 @@ public interface ContactService {
     Page<ContactResponse> getAllContacts(Pageable pageable);
     Page<ContactResponse> getContactsByStatus(ContactStatus status, Pageable pageable);
     ContactResponse updateContactStatus(Long id, ContactStatus status);
+    ContactResponse replyToContact(Long id, String replyMessage);
 }

@@ -4,9 +4,11 @@ import com.peaksneaker.dto.request.ContactRequest;
 import com.peaksneaker.dto.response.ContactResponse;
 import com.peaksneaker.entity.Contact;
 import com.peaksneaker.enums.ContactStatus;
+import com.peaksneaker.exception.BadRequestException;
 import com.peaksneaker.exception.ResourceNotFoundException;
 import com.peaksneaker.repository.ContactRepository;
 import com.peaksneaker.service.ContactService;
+import com.peaksneaker.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContactServiceImpl implements ContactService {
 
     private final ContactRepository contactRepository;
+    private final EmailService emailService;
 
     @Override
     @Transactional
@@ -54,6 +57,25 @@ public class ContactServiceImpl implements ContactService {
         Contact contact = contactRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Liên hệ", "id", id));
         contact.setStatus(status);
+        contact = contactRepository.save(contact);
+        return ContactResponse.fromEntity(contact);
+    }
+
+    @Override
+    @Transactional
+    public ContactResponse replyToContact(Long id, String replyMessage) {
+        if (replyMessage == null || replyMessage.trim().isEmpty()) {
+            throw new BadRequestException("Vui lòng nhập nội dung phản hồi cho khách hàng.");
+        }
+        Contact contact = contactRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Liên hệ", "id", id));
+        emailService.sendContactReplyEmail(
+                contact.getEmail(),
+                contact.getFullName(),
+                contact.getSubject(),
+                replyMessage.trim()
+        );
+        contact.setStatus(ContactStatus.REPLIED);
         contact = contactRepository.save(contact);
         return ContactResponse.fromEntity(contact);
     }

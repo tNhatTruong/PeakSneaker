@@ -29,7 +29,7 @@ public class ContactController {
     }
 
     @GetMapping("/admin/contacts")
-    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN', 'ROLE_SUPPORT', 'SUPPORT')")
+    @PreAuthorize("hasAnyAuthority('PAGE_CUSTOMERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<Page<ContactResponse>>> getAllContacts(
             @RequestParam(required = false) ContactStatus status,
             @RequestParam(defaultValue = "0") int page,
@@ -45,11 +45,21 @@ public class ContactController {
     }
 
     @PatchMapping("/admin/contacts/{id}/status")
-    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN', 'ROLE_SUPPORT', 'SUPPORT')")
+    @PreAuthorize("hasAnyAuthority('PAGE_CUSTOMERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ContactResponse>> updateStatus(
             @PathVariable Long id,
             @RequestParam ContactStatus status) {
         ContactResponse response = contactService.updateContactStatus(id, status);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái liên hệ thành công", response));
+    }
+
+    @PostMapping("/admin/contacts/{id}/reply")
+    @PreAuthorize("hasAnyAuthority('PAGE_CUSTOMERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
+    public ResponseEntity<ApiResponse<ContactResponse>> replyContact(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> body) {
+        String message = body != null ? body.get("message") : null;
+        ContactResponse response = contactService.replyToContact(id, message);
+        return ResponseEntity.ok(ApiResponse.success("Đã gửi email phản hồi cho khách hàng", response));
     }
 }

@@ -10,4 +10,5 @@ import java.util.List;
 public interface AddressRepository extends JpaRepository<Address, Long> {
     Optional<Address> findByIdAndUserId(Long id, Long userId);
     List<Address> findByUserId(Long userId);
+    List<Address> findByUserIdIn(java.util.Collection<Long> userIds);
 }
