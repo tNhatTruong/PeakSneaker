@@ -38,6 +38,7 @@ import {
   type Ward,
 } from "../../../services/shippingService";
 import { formatOrderCurrency } from "../../../utils/adminOrderPresentation";
+import { VoucherService } from "../../../services/voucherService";
 
 interface AdminCreateOrderModalProps {
   open: boolean;
@@ -73,6 +74,9 @@ export default function AdminCreateOrderModal({
   const [shippingStreet, setShippingStreet] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "VNPAY">("COD");
   const [voucherCode, setVoucherCode] = useState("");
+  const [voucherDiscount, setVoucherDiscount] = useState<number>(0);
+  const [voucherFeedback, setVoucherFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [checkingVoucher, setCheckingVoucher] = useState(false);
   const [note, setNote] = useState("Khách đặt hàng qua điện thoại / tại quầy");
 
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -234,7 +238,36 @@ export default function AdminCreateOrderModal({
 
   const isFreeShipping = subtotal >= 2_000_000;
   const effectiveShippingFee = isFreeShipping ? 0 : shippingFee;
-  const estimatedTotal = subtotal + (selectedItems.length > 0 ? effectiveShippingFee : 0);
+  const estimatedTotal = Math.max(0, subtotal - voucherDiscount) + (selectedItems.length > 0 ? effectiveShippingFee : 0);
+
+  const handleCheckVoucher = async () => {
+    const code = voucherCode.trim().toUpperCase();
+    if (!code) {
+      setVoucherDiscount(0);
+      setVoucherFeedback(null);
+      return;
+    }
+    if (subtotal <= 0) {
+      setVoucherFeedback({ ok: false, message: "Vui lòng chọn ít nhất 1 sản phẩm trước khi kiểm tra mã." });
+      return;
+    }
+    setCheckingVoucher(true);
+    try {
+      const res = await VoucherService.checkVoucher({ code, subtotal });
+      if (res.isValid) {
+        setVoucherDiscount(Number(res.discountAmount ?? 0));
+        setVoucherFeedback({ ok: true, message: `Hợp lệ: giảm ${formatOrderCurrency(Number(res.discountAmount ?? 0))}` });
+      } else {
+        setVoucherDiscount(0);
+        setVoucherFeedback({ ok: false, message: res.message || "Mã giảm giá không hợp lệ." });
+      }
+    } catch {
+      setVoucherDiscount(0);
+      setVoucherFeedback({ ok: false, message: "Không thể kiểm tra mã giảm giá." });
+    } finally {
+      setCheckingVoucher(false);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -520,12 +553,31 @@ export default function AdminCreateOrderModal({
 
                     <label className="space-y-1">
                       <span className="text-xs font-bold text-slate-700">Mã giảm giá</span>
-                      <input
-                        value={voucherCode}
-                        onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                        placeholder="VD: PEAK50K"
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm uppercase outline-none focus:border-slate-400"
-                      />
+                      <div className="flex gap-1.5">
+                        <input
+                          value={voucherCode}
+                          onChange={(e) => {
+                            setVoucherCode(e.target.value.toUpperCase());
+                            setVoucherDiscount(0);
+                            setVoucherFeedback(null);
+                          }}
+                          placeholder="VD: PEAK50K"
+                          className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm uppercase outline-none focus:border-slate-400"
+                        />
+                        <button
+                          type="button"
+                          disabled={checkingVoucher || !voucherCode.trim()}
+                          onClick={() => void handleCheckVoucher()}
+                          className="h-10 shrink-0 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                        >
+                          {checkingVoucher ? "..." : "Kiểm tra"}
+                        </button>
+                      </div>
+                      {voucherFeedback && (
+                        <p className={`text-[11px] font-semibold ${voucherFeedback.ok ? "text-emerald-600" : "text-rose-600"}`}>
+                          {voucherFeedback.message}
+                        </p>
+                      )}
                     </label>
                   </div>
 
@@ -702,6 +754,12 @@ export default function AdminCreateOrderModal({
                       <span>Tạm tính tiền hàng:</span>
                       <strong className="text-slate-900">{formatOrderCurrency(subtotal)}</strong>
                     </div>
+                    {voucherDiscount > 0 && (
+                      <div className="flex justify-between text-emerald-700">
+                        <span>Giảm giá Voucher ({voucherCode.trim()}):</span>
+                        <strong>-{formatOrderCurrency(voucherDiscount)}</strong>
+                      </div>
+                    )}
                     <div className="flex justify-between text-slate-600">
                       <span>Phí giao hàng GHN dự kiến:</span>
                       <strong className="text-slate-900">

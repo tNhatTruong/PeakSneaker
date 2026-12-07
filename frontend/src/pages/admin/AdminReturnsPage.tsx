@@ -26,6 +26,8 @@ import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
+import { useConfirm } from '../../hooks/useConfirm';
 import {
   AdminReturnsService,
   type ReturnFilterOptions,
@@ -173,7 +175,9 @@ export default function AdminReturnsPage() {
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [returns, setReturns] = useState<OrderReturnItem[]>([]);
   const [filterOptions, setFilterOptions] = useState<ReturnFilterOptions>({ statusCounts: {}, products: [] });
+  const { confirm, prompt } = useConfirm();
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
@@ -346,7 +350,7 @@ export default function AdminReturnsPage() {
 
   const buildPayload = (item: OrderReturnItem, status: ReturnStatus, adminNotes = modalAdminNotes): UpdateReturnStatusPayload => ({
     status,
-    refundAmount: modalRefundAmount > 0 ? modalRefundAmount : undefined,
+    refundAmount: item.returnType === 'RETURN_REFUND' && status === 'COMPLETED' ? modalRefundAmount : undefined,
     adminNotes: adminNotes.trim() || undefined,
     items: item.items.map((line) => ({
       returnItemId: line.id,
@@ -365,6 +369,32 @@ export default function AdminReturnsPage() {
     if (status === 'REJECTED' && !notes.trim()) {
       toast.error('Vui lòng nhập lý do từ chối');
       return;
+    }
+    if (item.returnType === 'RETURN_REFUND' && status === 'COMPLETED') {
+      if (!Number.isFinite(modalRefundAmount) || modalRefundAmount < 0) {
+        toast.error('Số tiền hoàn không được là số âm');
+        return;
+      }
+      if (modalRefundAmount === 0) {
+        toast.error('Vui lòng nhập số tiền hoàn lớn hơn 0 trước khi hoàn tất');
+        return;
+      }
+      const maxAllowed = calculateMaximumRefund(item, selectedOrder);
+      if (maxAllowed > 0 && modalRefundAmount > maxAllowed) {
+        toast.error(`Số tiền hoàn không được vượt quá trần tối đa (${formatCurrency(maxAllowed)})`);
+        return;
+      }
+    }
+    if (item.returnType === 'EXCHANGE' && status === 'COMPLETED') {
+      for (const line of item.items) {
+        const chosenId = Number(replacementVariants[line.id] || line.replacementVariantId || 0);
+        const productVariants = line.productId != null ? (productVariantsMap[line.productId] || []) : [];
+        const matched = productVariants.some((v) => v.id === chosenId);
+        if (!chosenId || (productVariants.length > 0 && !matched)) {
+          toast.error(`Vui lòng chọn biến thể thay thế hợp lệ cùng sản phẩm cho "${line.productName}"`);
+          return;
+        }
+      }
     }
     try {
       setUpdating(true);
@@ -391,12 +421,27 @@ export default function AdminReturnsPage() {
   };
 
   const quickDecision = async (item: OrderReturnItem, status: 'APPROVED' | 'REJECTED') => {
+    const rmaCode = `RMA-${String(item.id).padStart(5, '0')}`;
     let notes = '';
     if (status === 'REJECTED') {
-      notes = window.prompt('Nhập lý do từ chối yêu cầu:')?.trim() ?? '';
-      if (!notes) return;
-    } else if (!window.confirm(`Duyệt yêu cầu RMA-${String(item.id).padStart(5, '0')}?`)) {
-      return;
+      const reason = await prompt({
+        title: 'Từ chối yêu cầu đổi trả',
+        message: `Nhập lý do từ chối yêu cầu ${rmaCode}.`,
+        placeholder: 'Nhập lý do từ chối...',
+        required: true,
+        requiredMessage: 'Vui lòng nhập lý do từ chối yêu cầu.',
+        confirmLabel: 'Xác nhận từ chối',
+        tone: 'danger',
+      });
+      if (!reason) return;
+      notes = reason;
+    } else {
+      const accepted = await confirm({
+        title: 'Duyệt yêu cầu đổi trả',
+        message: `Xác nhận duyệt yêu cầu ${rmaCode}?`,
+        confirmLabel: 'Duyệt yêu cầu',
+      });
+      if (!accepted) return;
     }
     setQuickActionId(item.id);
     try {
@@ -438,7 +483,7 @@ export default function AdminReturnsPage() {
   return (
     <div className="space-y-4 pb-10">
       <AdminPageHeader
-        title="Đổi trả (RMA)"
+        title="Đổi trả hàng"
         description="Kiểm duyệt yêu cầu, tiếp nhận hàng hoàn và xử lý hoàn tiền hoặc đổi hàng."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -566,7 +611,7 @@ export default function AdminReturnsPage() {
           </div>
         </header>
 
-        {loading ? <div className="py-20 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải danh sách...</div> : returns.length === 0 ? <div className="py-20 text-center text-slate-400"><RotateCcw className="mx-auto h-9 w-9 opacity-30" /><p className="mt-3 text-sm font-semibold">Không tìm thấy yêu cầu phù hợp</p></div> : <>
+        {loading && (showLoading || returns.length === 0) ? (showLoading ? <div className="py-20 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải danh sách...</div> : <div className="py-20" />) : returns.length === 0 ? <div className="py-20 text-center text-slate-400"><RotateCcw className="mx-auto h-9 w-9 opacity-30" /><p className="mt-3 text-sm font-semibold">Không tìm thấy yêu cầu phù hợp</p></div> : <>
           <div className="grid gap-3 p-3 xl:hidden">{returns.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm font-black">RMA-{String(item.id).padStart(5, '0')}</p><p className="mt-1 text-xs font-bold text-blue-600">{item.orderCode || `Đơn #${item.orderId}`}</p></div><StatusBadge status={item.status} /></div><p className="mt-3 text-sm font-bold">{item.items[0]?.productName}</p><p className="mt-1 text-xs text-slate-500">{item.customerName || item.userEmail} · {getReasonLabel(item.reasonCode)}</p><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{formatDateTime(item.createdAt)}</span><div className="flex gap-2">{item.status === 'REQUESTED' && <><IconButton label="Duyệt" onClick={() => void quickDecision(item, 'APPROVED')}><Check className="h-4 w-4" /></IconButton><IconButton label="Từ chối" danger onClick={() => void quickDecision(item, 'REJECTED')}><X className="h-4 w-4" /></IconButton></>}<IconButton label="Xem chi tiết" onClick={() => void openDetail(item)}><Eye className="h-4 w-4" /></IconButton></div></div></article>)}</div>
           <div className="hidden overflow-x-auto xl:block">
             <table className="w-full min-w-[860px] text-left text-xs">
@@ -672,7 +717,8 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
   const address = order ? [order.shippingStreet, order.shippingWard, order.shippingDistrict, order.shippingProvince].filter(Boolean).join(', ') : '';
   const orderLine = (orderItemId: number) => order?.items.find((candidate) => candidate.id === orderItemId);
   const customerName = item.customerName || order?.shippingName || 'Khách hàng';
-  const initials = customerName.split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase();
+  const cleanName = customerName.replace(/\([^)]*\)/g, '').trim();
+  const initials = (cleanName || customerName).split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase() || 'KH';
   const maxRefund = calculateMaximumRefund(item, order);
 
   return (
@@ -889,7 +935,7 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
                       {item.returnType === 'RETURN_REFUND' && status === 'COMPLETED' && (
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-600">Số tiền hoàn (VND)</span>
+                            <span className="text-xs font-bold text-slate-600">Số tiền hoàn</span>
                             {maxRefund > 0 && (
                               <button
                                 type="button"

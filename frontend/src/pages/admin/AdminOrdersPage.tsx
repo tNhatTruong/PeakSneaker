@@ -21,6 +21,7 @@ import AdminCreateOrderModal from "../../components/admin/orders/AdminCreateOrde
 import AdminOrderDetailPanel from "../../components/admin/orders/AdminOrderDetailPanel";
 import AdminOrderWaybillModal from "../../components/admin/orders/AdminOrderWaybillModal";
 import { AdminDetailEmptyState, AdminDetailPanel } from "../../components/admin/AdminDetailPanel";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import {
   AdminDashboardService,
   type DashboardSummaryResponse,
@@ -107,6 +108,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [detailLoading, setDetailLoading] = useState(false);
   const [dispatchingShipment, setDispatchingShipment] = useState(false);
   const [isStatusModalOpen, setStatusModalOpen] = useState(false);
@@ -255,10 +257,14 @@ export default function AdminOrdersPage() {
     const orderId = Number(orderIdParam);
     if (!Number.isInteger(orderId) || orderId <= 0 || openedOrderIdRef.current === orderId) return;
     let active = true;
-    openedOrderIdRef.current = orderId;
     setDetailLoading(true);
     void AdminOrderService.getOrderById(orderId)
-      .then((order) => { if (active) setSelectedOrder(order); })
+      .then((order) => {
+        if (active) {
+          openedOrderIdRef.current = orderId;
+          setSelectedOrder(order);
+        }
+      })
       .catch(() => { if (active) toast.error("Không thể tải chi tiết đơn hàng."); })
       .finally(() => { if (active) setDetailLoading(false); });
     return () => { active = false; };
@@ -547,10 +553,14 @@ export default function AdminOrdersPage() {
             </div>
           )}
 
-          {loading ? (
-            <div className="space-y-px bg-slate-100 p-px" aria-label="Đang tải danh sách đơn hàng">
-              {Array.from({ length: 7 }).map((_, index) => <div key={index} className="h-14 animate-pulse bg-white" />)}
-            </div>
+          {loading && (showLoading || orders.length === 0) ? (
+            showLoading ? (
+              <div className="space-y-px bg-slate-100 p-px" aria-label="Đang tải danh sách đơn hàng">
+                {Array.from({ length: 7 }).map((_, index) => <div key={index} className="h-14 animate-pulse bg-white" />)}
+              </div>
+            ) : (
+              <div className="min-h-[320px] bg-white" />
+            )
           ) : orders.length === 0 ? (
             <div className="grid min-h-72 place-items-center p-8 text-center">
               <div><PackageOpen className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-3 text-sm font-black text-slate-800">Không tìm thấy đơn hàng</h2><p className="mt-1 text-xs text-slate-400">Hãy thay đổi điều kiện lọc hoặc cài lại bộ lọc.</p></div>

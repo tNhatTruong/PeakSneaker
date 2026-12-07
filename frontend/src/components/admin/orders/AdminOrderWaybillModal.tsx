@@ -499,9 +499,9 @@ export default function AdminOrderWaybillModal({
                       <div style={{ fontWeight: 900, fontSize: "13px", marginTop: "2px" }}>
                         PeakSneaker Flagship Store
                       </div>
-                      <div style={{ fontWeight: 700, marginTop: "2px" }}>SĐT: 1900 6868</div>
+                      <div style={{ fontWeight: 700, marginTop: "2px" }}>SĐT: 1900 888 666</div>
                       <div style={{ color: "#334155", marginTop: "2px" }}>
-                        Kho trung tâm PeakSneaker, Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh
+                        Kho trung tâm PeakSneaker, Khu phố 6, Phường Linh Trung, TP. Thủ Đức, TP. Hồ Chí Minh
                       </div>
                     </div>
 
@@ -559,7 +559,7 @@ export default function AdminOrderWaybillModal({
                           color: "#475569",
                         }}
                       >
-                        Tiền thu hộ (COD) bưu tá cần thu
+                        Tiền thu hộ khi giao
                       </div>
                       <div
                         style={{
@@ -580,7 +580,7 @@ export default function AdminOrderWaybillModal({
                         }}
                       >
                         {codAmount > 0
-                          ? "Thu tiền mặt khi giao hàng (COD)"
+                          ? "Thanh toán khi nhận hàng"
                           : "Đơn đã thanh toán — Không thu tiền COD"}
                       </div>
                     </div>
