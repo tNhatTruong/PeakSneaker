@@ -21,6 +21,7 @@ import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 import { AdminBrandService, type BrandResponse as AdminBrandResponse } from '../../services/admin/adminBrandService';
 import { AdminCategoryService } from '../../services/admin/adminCategoryService';
 import { AdminBatchesService, type BatchItem } from '../../services/admin/adminBatchesService';
@@ -129,6 +130,7 @@ export default function AdminInventoryPage() {
   const [variants, setVariants] = useState<InventoryVariantResponse[]>([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [draftFilters, setDraftFilters] = useState<InventoryFilters>(EMPTY_FILTERS);
@@ -574,7 +576,7 @@ export default function AdminInventoryPage() {
 
       <AdminPageHeader
         title="Tồn kho & Biến thể"
-        description="Quản lý hiện trạng tồn kho 3 tầng theo SKU (On-hand, Reserved, Available), hạn mức an toàn và phiếu điều chỉnh kho."
+        description="Quản lý tồn kho thực tế theo SKU, ngưỡng tồn an toàn và nhập lô FIFO."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -731,8 +733,12 @@ export default function AdminInventoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr><td colSpan={8} className="px-3 py-16 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải biến thể...</td></tr>
+              {loading && (showLoading || variants.length === 0) ? (
+                showLoading ? (
+                  <tr><td colSpan={8} className="px-3 py-16 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải biến thể...</td></tr>
+                ) : (
+                  <tr><td colSpan={8} className="px-3 py-16" /></tr>
+                )
               ) : variants.length === 0 ? (
                 <tr><td colSpan={8} className="px-3 py-16 text-center"><Search className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-3 font-bold text-slate-700">Không tìm thấy biến thể phù hợp</p><p className="mt-1 text-xs text-slate-400">Hãy điều chỉnh từ khóa hoặc đặt lại bộ lọc.</p></td></tr>
               ) : variants.map((variant) => {
@@ -755,7 +761,7 @@ export default function AdminInventoryPage() {
         </div>
 
         <div className="divide-y divide-slate-100 lg:hidden">
-          {loading ? <div className="py-14 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải biến thể...</div> : variants.map((variant) => {
+          {loading && (showLoading || variants.length === 0) ? (showLoading ? <div className="py-14 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải biến thể...</div> : <div className="py-14" />) : variants.map((variant) => {
             const status = getVariantStatus(variant);
             return (
               <button key={variant.id} type="button" onClick={() => setDetailVariant(variant)} className="flex w-full gap-3 p-4 text-left hover:bg-slate-50">
@@ -977,7 +983,7 @@ export default function AdminInventoryPage() {
             <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-                  {txType === 'IMPORT' ? 'Nhập lô hàng vào kho (FIFO)' : 'Xuất kho / Kiểm kê'}
+                  {txType === 'IMPORT' ? 'Nhập lô hàng vào kho' : 'Xuất kho / Kiểm kê'}
                 </p>
                 <h2 className="mt-1 text-lg font-black text-slate-950">
                   {txType === 'IMPORT' ? 'Tạo phiếu nhập kho & Lô hàng' : 'Tạo phiếu xuất kho'}
@@ -1018,7 +1024,7 @@ export default function AdminInventoryPage() {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1">
-                      <span className="text-xs font-bold text-slate-600">Mã lô (để trống sẽ tự sinh)</span>
+                      <span className="text-xs font-bold text-slate-600">Mã lô</span>
                       <input
                         value={txForm.batchCode}
                         onChange={(event) => setTxForm((current) => ({ ...current, batchCode: event.target.value }))}
@@ -1044,15 +1050,17 @@ export default function AdminInventoryPage() {
                   <span className="text-xs font-bold text-slate-600">Số lượng {txType === 'IMPORT' ? 'nhập' : 'xuất'} *</span>
                   <input
                     type="number"
-                    min={1}
                     value={txForm.quantity}
-                    onChange={(event) => setTxForm((current) => ({ ...current, quantity: Math.max(1, Number(event.target.value)) }))}
+                    onChange={(event) => {
+                      setTxError('');
+                      setTxForm((current) => ({ ...current, quantity: Number(event.target.value) }));
+                    }}
                     className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-bold outline-none focus:border-slate-400"
                   />
                 </label>
                 {txType === 'IMPORT' && (
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-bold text-slate-600">Giá vốn / đôi (VNĐ) *</span>
+                    <span className="text-xs font-bold text-slate-600">Giá vốn / sản phẩm *</span>
                     <input
                       type="number"
                       min={1000}

@@ -15,6 +15,7 @@ import {
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 import {
   AdminBatchesService,
   type BatchItem,
@@ -44,6 +45,7 @@ export default function AdminBatchesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
   const [loadingBatches, setLoadingBatches] = useState(false);
+  const showLoadingBatches = useDelayedLoading(loadingBatches);
 
   // Quarantine Modal State
   const [isQuarantineModalOpen, setIsQuarantineModalOpen] = useState(false);
@@ -204,7 +206,7 @@ export default function AdminBatchesPage() {
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <ShieldAlert className="w-4 h-4 text-amber-500" /> Truy xuất Nguồn gốc & Phong tỏa (Traceability)
+          <ShieldAlert className="w-4 h-4 text-amber-500" /> Truy xuất nguồn gốc & Phong tỏa
         </button>
         <button
           type="button"
@@ -215,7 +217,7 @@ export default function AdminBatchesPage() {
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <FileText className="w-4 h-4 text-purple-600" /> Hồ sơ Khiếu nại Nhà cung cấp (Supplier Claim)
+          <FileText className="w-4 h-4 text-purple-600" /> Hồ sơ khiếu nại nhà cung cấp
         </button>
       </div>
 
@@ -255,8 +257,8 @@ export default function AdminBatchesPage() {
                   className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 outline-none"
                 >
                   <option value="ALL">Tất cả trạng thái</option>
-                  <option value="ACTIVE">Đang hoạt động (FIFO)</option>
-                  <option value="QUARANTINED">Bị phong tỏa (Khóa xuất)</option>
+                  <option value="ACTIVE">Đang hoạt động</option>
+                  <option value="QUARANTINED">Bị phong tỏa</option>
                 </select>
 
                 <button
@@ -285,13 +287,19 @@ export default function AdminBatchesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {loadingBatches ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400">
-                        <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-slate-400" />
-                        <p className="text-xs font-semibold">Đang tải danh sách lô hàng...</p>
-                      </td>
-                    </tr>
+                  {loadingBatches && (showLoadingBatches || batches.length === 0) ? (
+                    showLoadingBatches ? (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-slate-400">
+                          <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-slate-400" />
+                          <p className="text-xs font-semibold">Đang tải danh sách lô hàng...</p>
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr>
+                        <td colSpan={7} className="py-12" />
+                      </tr>
+                    )
                   ) : batches.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-12 text-center text-slate-400">
@@ -491,7 +499,7 @@ export default function AdminBatchesPage() {
                       <span className="font-bold text-slate-900">{selectedBatch.supplierName}</span>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-500">Mã đơn mua (PO)</span>
+                      <span className="text-slate-500">Mã đơn mua</span>
                       <span className="font-mono font-bold text-slate-800">{selectedBatch.poNumber || 'Chưa gắn'}</span>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -501,7 +509,7 @@ export default function AdminBatchesPage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-500">Giá vốn nhập (Unit Cost)</span>
+                      <span className="text-slate-500">Giá vốn nhập</span>
                       <span className="font-mono font-black text-slate-900">{formatVND(selectedBatch.unitCost)}</span>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -518,7 +526,7 @@ export default function AdminBatchesPage() {
                         {selectedBatch.paymentStatus === 'PAID'
                           ? 'Đã trả tiền NCC'
                           : selectedBatch.paymentStatus === 'PENDING'
-                          ? 'Chưa thanh toán (Công nợ)'
+                          ? 'Chưa thanh toán'
                           : selectedBatch.paymentStatus || 'Chưa xác định'}
                       </span>
                     </div>
@@ -567,18 +575,17 @@ export default function AdminBatchesPage() {
           <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
             <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
               <Search className="w-4 h-4 text-blue-600" />
-              Công cụ Truy xuất Phả hệ Chuỗi cung ứng ngược (Reverse Traceability)
+              Truy xuất nguồn gốc chuỗi cung ứng
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Nhập bất kỳ thông tin nào: <strong>Mã Lô hàng</strong> (VD: <code>BATCH-NIKE-...</code>),{' '}
-              <strong>Mã Đơn hàng</strong> (VD: <code>PS-2026...</code>), hoặc <strong>Mã khiếu nại RMA</strong>. Hệ thống
-              sẽ tự động vẽ phả hệ từ Nhà cung cấp ➔ Lô hàng nhập ➔ Biến thể SKU ➔ Các đơn hàng đã xuất bán ➔ Khách hàng
-              gặp lỗi.
+              Nhập <strong>Mã lô hàng</strong>, <strong>Mã đơn hàng</strong> hoặc <strong>Mã đổi trả</strong>. Hệ thống
+              sẽ tự động đối chiếu từ Nhà cung cấp ➔ Lô hàng nhập ➔ Biến thể SKU ➔ Đơn hàng đã xuất ➔ Khách hàng
+              liên quan.
             </p>
             <div className="flex gap-2 max-w-xl">
               <input
                 type="text"
-                placeholder="Nhập mã lô, mã đơn (PS-...), hoặc mã RMA..."
+                placeholder="Nhập mã lô, mã đơn hoặc mã đổi trả..."
                 value={traceQuery}
                 onChange={(e) => setTraceQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -836,12 +843,12 @@ export default function AdminBatchesPage() {
               {/* Thông tin đối soát hai bên */}
               <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <div>
-                  <p className="text-[11px] font-bold text-slate-400 uppercase">Bên yêu cầu khiếu nại (Buyer)</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase">Bên yêu cầu khiếu nại</p>
                   <p className="text-sm font-black text-slate-900 mt-1">CÔNG TY TNHH PEAKSNEAKER VIỆT NAM</p>
-                  <p className="text-slate-600 mt-0.5">Phòng Quản lý Kho vận & Đảm bảo Chất lượng (QA/QC)</p>
+                  <p className="text-slate-600 mt-0.5">Phòng Quản lý Kho vận & Kiểm định Chất lượng</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold text-slate-400 uppercase">Nhà cung cấp chịu trách nhiệm (Supplier)</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase">Nhà cung cấp chịu trách nhiệm</p>
                   <p className="text-sm font-black text-purple-900 mt-1">{claimData.supplierName}</p>
                   <p className="text-slate-600 mt-0.5">Mã PO: {claimData.poNumber || 'Chưa cung cấp'}</p>
                 </div>

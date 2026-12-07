@@ -24,6 +24,7 @@ import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 import { AdminBrandService, type BrandResponse as AdminBrandResponse } from '../../services/admin/adminBrandService';
 import { AdminCategoryService } from '../../services/admin/adminCategoryService';
 import type { CategoryResponse } from '../../services/categoryService';
@@ -211,6 +212,8 @@ export default function AdminForecastPage() {
   const [items, setItems] = useState<InventoryForecastItem[]>([]);
   const [summary, setSummary] = useState<InventoryForecastSummary>(EMPTY_SUMMARY);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
+  const [syncingForecast, setSyncingForecast] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
@@ -432,6 +435,19 @@ export default function AdminForecastPage() {
     });
   };
 
+  const handleSyncForecast = async () => {
+    setSyncingForecast(true);
+    try {
+      const synced = await AdminBatchesService.syncForecastSnapshots(appliedFilters.days);
+      toast.success(`Đã đồng bộ snapshot dự báo cho ${synced} biến thể.`);
+      await loadForecastData();
+    } catch {
+      toast.error('Không thể đồng bộ snapshot dự báo tồn kho.');
+    } finally {
+      setSyncingForecast(false);
+    }
+  };
+
   const handleQuickRestock = (item: InventoryForecastItem) => {
     const qty = item.suggestedReorderQty > 0 ? item.suggestedReorderQty : Math.max(5, item.safetyStockThreshold);
     navigate(`/admin/inventory?productId=${item.productId}&variantId=${item.variantId}&action=import&suggestedQty=${qty}`);
@@ -475,6 +491,14 @@ export default function AdminForecastPage() {
                 Tùy chỉnh
               </button>
             </div>
+            <button
+              type="button"
+              disabled={syncingForecast}
+              onClick={() => void handleSyncForecast()}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              {syncingForecast ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Đồng bộ dự báo
+            </button>
             <button
               type="button"
               onClick={() => void loadForecastData()}
@@ -605,9 +629,9 @@ export default function AdminForecastPage() {
                         className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none focus:border-slate-400"
                       >
                         <option value="">Tất cả mức độ</option>
-                        <option value="CRITICAL">Cần nhập gấp (Đã hết / Cạn trong ≤ 7 ngày)</option>
-                        <option value="WARNING">Sắp hết hàng (Chạm mức tối thiểu)</option>
-                        <option value="FAST_MOVING">Đang bán chạy (Sức mua cao)</option>
+                        <option value="CRITICAL">Cần nhập gấp</option>
+                        <option value="WARNING">Sắp hết hàng</option>
+                        <option value="FAST_MOVING">Đang bán chạy</option>
                         <option value="SLOW_MOVING">Tồn nhiều, bán chậm</option>
                         <option value="HEALTHY">Tồn kho ổn định</option>
                       </select>
@@ -714,13 +738,19 @@ export default function AdminForecastPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={6} className="px-3 py-16 text-center text-sm text-slate-500">
-                        <Loader2 className="mr-2 inline h-5 w-5 animate-spin" />
-                        Đang phân tích dữ liệu dự báo tồn kho...
-                      </td>
-                    </tr>
+                  {loading && (showLoading || items.length === 0) ? (
+                    showLoading ? (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-16 text-center text-sm text-slate-500">
+                          <Loader2 className="mr-2 inline h-5 w-5 animate-spin" />
+                          Đang phân tích dữ liệu dự báo tồn kho...
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-16" />
+                      </tr>
+                    )
                   ) : items.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-3 py-16 text-center">
@@ -845,11 +875,15 @@ export default function AdminForecastPage() {
             </div>
 
             <div className="divide-y divide-slate-100 lg:hidden">
-              {loading ? (
-                <div className="py-14 text-center text-sm text-slate-500">
-                  <Loader2 className="mr-2 inline h-5 w-5 animate-spin" />
-                  Đang tải dự báo...
-                </div>
+              {loading && (showLoading || items.length === 0) ? (
+                showLoading ? (
+                  <div className="py-14 text-center text-sm text-slate-500">
+                    <Loader2 className="mr-2 inline h-5 w-5 animate-spin" />
+                    Đang tải dự báo...
+                  </div>
+                ) : (
+                  <div className="py-14" />
+                )
               ) : (
                 items.map((item) => {
                   const badge = getForecastBadge(item.forecastStatus, item.stock);
@@ -1042,27 +1076,34 @@ export default function AdminForecastPage() {
 
               <footer className="space-y-2 border-t border-slate-200 bg-white p-3">
                 {selectedItem.forecastStatus === 'SLOW_MOVING' && (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDiscountModal(selectedItem)}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-red-700"
+                    >
+                      <Tag className="h-4 w-4" />
+                      Áp dụng Giảm giá Xả kho (-20%, -30%...)
+                    </button>
+                    <Link
+                      to="/admin/vouchers"
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100"
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      Tạo chiến dịch Voucher xả kho
+                    </Link>
+                  </div>
+                )}
+                {selectedItem.forecastStatus !== 'SLOW_MOVING' && selectedItem.suggestedReorderQty > 0 && (
                   <button
                     type="button"
-                    onClick={() => handleOpenDiscountModal(selectedItem)}
-                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-red-700"
+                    onClick={() => handleQuickRestock(selectedItem)}
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800"
                   >
-                    <Tag className="h-4 w-4" />
-                    Áp dụng Giảm giá Xả kho (-20%, -30%...)
+                    <ArrowUpRight className="h-4 w-4" />
+                    Nhập thêm hàng ngay (+{selectedItem.suggestedReorderQty} SP)
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleQuickRestock(selectedItem)}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800"
-                >
-                  <ArrowUpRight className="h-4 w-4" />
-                  Nhập thêm hàng ngay (
-                  {selectedItem.suggestedReorderQty > 0
-                    ? `+${selectedItem.suggestedReorderQty} SP`
-                    : `+${Math.max(5, selectedItem.safetyStockThreshold)} SP`}
-                  )
-                </button>
                 <div className="grid grid-cols-2 gap-2">
                   <Link
                     to={`/admin/inventory?productId=${selectedItem.productId}&variantId=${selectedItem.variantId}`}

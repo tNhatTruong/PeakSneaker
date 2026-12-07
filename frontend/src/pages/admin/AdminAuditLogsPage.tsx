@@ -18,6 +18,7 @@ import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 import {
   AdminBatchesService,
   type AuditLogItem,
@@ -77,14 +78,21 @@ const getActionMetadata = (changeType: string) => {
     case 'RESTOCK':
     case 'RETURN_RESTOCK':
       return {
-        label: 'Hoàn kho (Hủy đơn/RMA)',
+        label: 'Hoàn kho',
         badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
         icon: RotateCcw,
         iconClass: 'text-purple-600',
         direction: 'IN',
       };
-    case 'ADJUSTMENT':
     case 'DEFECT':
+      return {
+        label: 'Phong tỏa / Hàng lỗi',
+        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        icon: Activity,
+        iconClass: 'text-rose-600',
+        direction: 'OUT',
+      };
+    case 'ADJUSTMENT':
     case 'DEMO_NORMALIZE':
       return {
         label: 'Điều chỉnh kiểm kê',
@@ -140,6 +148,7 @@ export default function AdminAuditLogsPage() {
   const [totalElements, setTotalElements] = useState(0);
 
   const [loading, setLoading] = useState(false);
+  const showLoading = useDelayedLoading(loading);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -384,13 +393,19 @@ export default function AdminAuditLogsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400">
-                      <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-slate-400" />
-                      <p className="text-xs font-semibold">Đang tải dữ liệu nhật ký...</p>
-                    </td>
-                  </tr>
+                {loading && (showLoading || items.length === 0) ? (
+                  showLoading ? (
+                    <tr>
+                      <td colSpan={6} className="py-12 text-center text-slate-400">
+                        <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-slate-400" />
+                        <p className="text-xs font-semibold">Đang tải dữ liệu nhật ký...</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr>
+                      <td colSpan={6} className="py-12" />
+                    </tr>
+                  )
                 ) : items.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-slate-400">
