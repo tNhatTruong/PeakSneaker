@@ -21,6 +21,7 @@ export interface ProductResponse {
   totalStock?: number;
   gender?: 'MEN' | 'WOMEN' | 'UNISEX' | 'KIDS';
   totalSold?: number;
+  similarityScore?: number;
 }
 
 export interface ImageResponse {
@@ -99,6 +100,13 @@ export const ProductService = {
 
   getSaleProducts: async (limit: number = 12) => {
     const response = await apiClient.get<ApiResponse<ProductResponse[]>>('/products/sale', {
+      params: { limit },
+    });
+    return response.data as ProductResponse[];
+  },
+
+  getRecommendedProducts: async (productId: number, limit: number = 10) => {
+    const response = await apiClient.get<ApiResponse<ProductResponse[]>>(`/products/${productId}/recommendations`, {
       params: { limit },
     });
     return response.data as ProductResponse[];

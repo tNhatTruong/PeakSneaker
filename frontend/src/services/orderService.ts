@@ -39,6 +39,8 @@ export interface OrderItemResponse {
   productName: string;
   sku: string;
   variantName: string;
+  color?: string | null;
+  size?: string | null;
   quantity: number;
   unitPrice: number;
   subtotal: number;

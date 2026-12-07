@@ -76,6 +76,15 @@ export const ReturnService = {
     const response = await apiClient.get<ApiResponse<OrderReturnItem>>(`/orders/returns/${id}`);
     return response.data as OrderReturnItem;
   },
+
+  uploadEvidenceImage: async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<ApiResponse<string>>('/orders/returns/evidence-images', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data as string;
+  },
 };
 
 export default ReturnService;

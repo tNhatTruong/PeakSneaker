@@ -1,5 +1,7 @@
 import apiClient, { type ApiResponse } from './api';
 
+export type ContactStatusType = 'PENDING' | 'IN_PROGRESS' | 'REPLIED' | 'RESOLVED' | 'CLOSED';
+
 export interface ContactPayload {
   fullName: string;
   email: string;
@@ -15,8 +17,19 @@ export interface ContactResponse {
   phoneNumber: string | null;
   subject: string;
   message: string;
-  status: 'PENDING' | 'RESOLVED' | 'CLOSED';
+  status: ContactStatusType;
   createdAt: string;
+}
+
+export interface SpringPage<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
 }
 
 export const ContactService = {
@@ -25,15 +38,20 @@ export const ContactService = {
     return response.data as ContactResponse;
   },
 
-  getAdminContacts: async (params?: { status?: string; page?: number; size?: number }) => {
-    const response = await apiClient.get<ApiResponse<any>>('/admin/contacts', { params });
-    return response.data;
+  getAdminContacts: async (params?: { status?: ContactStatusType; page?: number; size?: number }) => {
+    const response = await apiClient.get<ApiResponse<SpringPage<ContactResponse>>>('/admin/contacts', { params });
+    return response.data as SpringPage<ContactResponse>;
   },
 
-  updateStatus: async (id: number, status: string) => {
+  updateStatus: async (id: number, status: ContactStatusType) => {
     const response = await apiClient.patch<ApiResponse<ContactResponse>>(`/admin/contacts/${id}/status`, null, {
       params: { status },
     });
+    return response.data as ContactResponse;
+  },
+
+  replyContact: async (id: number, message: string) => {
+    const response = await apiClient.post<ApiResponse<ContactResponse>>(`/admin/contacts/${id}/reply`, { message });
     return response.data as ContactResponse;
   },
 };

@@ -36,10 +36,14 @@ export interface DashboardSummaryResponse {
   periodEnd: string;
   totalRevenue: number;
   revenueChange: number;
+  grossProfit: number;
+  grossProfitChange: number;
+  grossMarginPercent: number;
   totalOrders: number;
   ordersChange: number;
   processingOrders: number;
   shippingOrders: number;
+  deliveredOrders: number;
   completedOrders: number;
   cancelledOrders: number;
   paidOrders: number;
@@ -83,10 +87,14 @@ const normalizeDashboardSummary = (
   periodEnd: payload?.periodEnd ?? fallbackPeriod?.to ?? "",
   totalRevenue: toFiniteNumber(payload?.totalRevenue),
   revenueChange: toFiniteNumber(payload?.revenueChange),
+  grossProfit: toFiniteNumber(payload?.grossProfit),
+  grossProfitChange: toFiniteNumber(payload?.grossProfitChange),
+  grossMarginPercent: toFiniteNumber(payload?.grossMarginPercent),
   totalOrders: toFiniteNumber(payload?.totalOrders),
   ordersChange: toFiniteNumber(payload?.ordersChange),
   processingOrders: toFiniteNumber(payload?.processingOrders),
   shippingOrders: toFiniteNumber(payload?.shippingOrders),
+  deliveredOrders: toFiniteNumber(payload?.deliveredOrders),
   completedOrders: toFiniteNumber(payload?.completedOrders),
   cancelledOrders: toFiniteNumber(payload?.cancelledOrders),
   paidOrders: toFiniteNumber(payload?.paidOrders),

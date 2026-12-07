@@ -17,7 +17,7 @@ export interface CreateProductPayload {
   attributes?: string;
   basePrice: number;
   discountPercent?: number;
-  silhouetteId: number;
+  silhouetteId?: number;
   categoryId?: number;
   gender?: 'MEN' | 'WOMEN' | 'UNISEX' | 'KIDS';
   productType?: ProductType;

@@ -6,7 +6,7 @@
 
 // --- TẦNG PHẢN HỒI API CHUẨN (API WRAPPERS) ---
 export interface ApiResponse<T> {
-  status: number;
+  status: 'success' | 'error' | number;
   message: string;
   data: T;
   timestamp?: string;
@@ -116,8 +116,8 @@ export interface Product {
   slug: string;
   description?: string;
   basePrice: number;
-  gender: 'MEN' | 'WOMEN' | 'UNISEX';
-  productType: 'SNEAKER' | 'ACCESSORY';
+  gender: 'MEN' | 'WOMEN' | 'UNISEX' | 'KIDS';
+  productType: 'SNEAKER' | 'ACCESSORY' | 'SHOE_CARE';
   isFeatured: boolean;
   isDeleted: boolean;
   variants?: ProductVariant[];
@@ -135,7 +135,7 @@ export type OrderStatus =
   | 'COMPLETED'
   | 'CANCELLED';
 
-export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED' | 'FAILED';
+export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'REFUNDED' | 'FAILED';
 export type PaymentMethod = 'COD' | 'VNPAY';
 
 export interface OrderItem {
@@ -145,6 +145,8 @@ export interface OrderItem {
   productName: string;
   sku: string;
   variantName: string;
+  color?: string;
+  size?: string;
   quantity: number;
   unitPrice: number;
   subtotal: number;
@@ -256,8 +258,11 @@ export interface ProductReview {
   rating: number;
   comment?: string;
   isVerifiedPurchase: boolean;
-  status: 'APPROVED' | 'HIDDEN';
+  status: 'APPROVED' | 'HIDDEN' | 'REJECTED';
   images?: string[];
+  adminReply?: string | null;
+  repliedBy?: string | null;
+  repliedAt?: string | null;
   createdAt: string;
 }
 
@@ -268,7 +273,7 @@ export interface ContactMessage {
   phoneNumber?: string;
   subject: string;
   message: string;
-  status: 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
+  status: 'PENDING' | 'IN_PROGRESS' | 'REPLIED' | 'RESOLVED' | 'CLOSED';
   createdAt: string;
 }
 

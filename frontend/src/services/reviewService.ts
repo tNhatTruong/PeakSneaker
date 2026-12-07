@@ -2,7 +2,7 @@ import apiClient, { type ApiResponse } from "./api";
 
 export interface PaginatedResponse<T> {
   content: T[];
-  pageable: any;
+  pageable: unknown;
   last: boolean;
   totalPages: number;
   totalElements: number;
@@ -17,8 +17,16 @@ export interface ReviewResponse {
   id: number;
   userId: number;
   userName: string;
+  productId?: number;
+  productName?: string;
   rating: number;
   comment: string;
+  isVerifiedPurchase?: boolean;
+  status?: string;
+  imageUrls?: string[];
+  adminReply?: string | null;
+  repliedBy?: string | null;
+  repliedAt?: string | null;
   createdAt: string;
 }
 
@@ -31,6 +39,7 @@ export interface ReviewRequest {
   productId: number;
   rating: number;
   comment?: string;
+  imageUrls?: string[];
 }
 
 export const ReviewService = {
@@ -51,6 +60,15 @@ export const ReviewService = {
     return response.data as ReviewResponse;
   },
 
+  uploadReviewImages: async (files: File[]) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append("images", file));
+    const response = await apiClient.post<ApiResponse<string[]>>(`/reviews/images`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return (response.data as string[]) || [];
+  },
+
   getMyReview: async (productId: number) => {
     const response = await apiClient.get<ApiResponse<ReviewResponse>>(`/reviews/product/${productId}/me`);
     return response.data as ReviewResponse;
@@ -59,5 +77,26 @@ export const ReviewService = {
   checkCanReview: async (productId: number) => {
     const response = await apiClient.get<ApiResponse<boolean>>(`/reviews/product/${productId}/can-review`);
     return response.data as boolean;
-  }
+  },
+
+  getAdminReviews: async (params?: { status?: string; page?: number; size?: number }) => {
+    const response = await apiClient.get<ApiResponse<PaginatedResponse<ReviewResponse>>>(`/reviews/admin`, {
+      params,
+    });
+    return response.data;
+  },
+
+  replyToReview: async (reviewId: number, reply: string) => {
+    const response = await apiClient.patch<ApiResponse<ReviewResponse>>(`/reviews/admin/${reviewId}/reply`, {
+      reply,
+    });
+    return response.data as ReviewResponse;
+  },
+
+  updateReviewStatusAdmin: async (reviewId: number, status: "APPROVED" | "HIDDEN" | "REJECTED") => {
+    const response = await apiClient.patch<ApiResponse<ReviewResponse>>(`/reviews/admin/${reviewId}/status`, null, {
+      params: { status },
+    });
+    return response.data as ReviewResponse;
+  },
 };

@@ -57,6 +57,7 @@ export interface LoginResponse {
   token: string;
   userId: number;
   fullName: string;
+  avatarUrl?: string | null;
   role: string;
   hasPassword?: boolean;
   permissions?: string[];
@@ -65,13 +66,16 @@ export interface LoginResponse {
 export interface UserResponse {
   id: number;
   email: string;
+  firstName?: string | null;
+  lastName?: string | null;
   fullName: string;
   phone: string;
-  address: string;
+  avatarUrl?: string | null;
+  address?: string;
   role: string;
   hasPassword?: boolean;
   permissions?: string[];
-  createdAt: string;
+  createdAt?: string;
 }
 
 export const AuthService = {
@@ -106,6 +110,15 @@ export const AuthService = {
 
   updateMe: async (data: { firstName: string; lastName: string; phone: string }) => {
     const response = await apiClient.put<ApiResponse<UserResponse>>('/auth/me', data);
+    return response.data as UserResponse;
+  },
+
+  uploadAvatar: async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<ApiResponse<UserResponse>>('/auth/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return response.data as UserResponse;
   },
 

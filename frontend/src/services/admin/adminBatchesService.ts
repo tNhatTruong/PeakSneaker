@@ -339,6 +339,11 @@ export const AdminBatchesService = {
     const response = await apiClient.get<ApiResponse<LowStockVariantItem[]>>('/admin/batches/low-stock', { params: { threshold } });
     return Array.isArray(response.data) ? response.data : [];
   },
+
+  syncForecastSnapshots: async (days: number = 30): Promise<number> => {
+    const response = await apiClient.post<ApiResponse<number>>('/admin/batches/forecast/sync', null, { params: { days } });
+    return Number(response.data ?? 0);
+  },
 };
 
 export default AdminBatchesService;
