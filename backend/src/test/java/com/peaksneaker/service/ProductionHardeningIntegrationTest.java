@@ -418,13 +418,15 @@ class ProductionHardeningIntegrationTest {
                 .orElseThrow();
 
         UpdateStaffPermissionsRequest permReq = new UpdateStaffPermissionsRequest();
-        permReq.setPermissions(List.of("PROMOTION_MANAGE", "INVENTORY_VIEW"));
+        permReq.setPermissions(List.of("PAGE_VOUCHERS", "PAGE_ORDERS"));
         staffService.updateStaffPermissions(staffProfile.getId(), permReq, "admin@peaksneaker.com");
 
         UserDetails loadedDetails = userDetailsService.loadUserByUsername(staffProfile.getUser().getEmail());
         List<String> authorities = loadedDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .toList();
-        assertTrue(authorities.contains("PROMOTION_MANAGE"));
+        assertTrue(authorities.contains("PAGE_VOUCHERS"));
+        assertTrue(authorities.contains("PAGE_ORDERS"));
+        assertTrue(!authorities.contains("PAGE_INVENTORY"));
     }
 }

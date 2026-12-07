@@ -23,7 +23,7 @@ class StaffManagementIntegrationTest {
     private StaffService staffService;
 
     @Test
-    void getAllRolesReturnsSystemRolesAndHierarchy() {
+    void getAllRolesReturnsSystemRolesWithPagePermissions() {
         List<RoleResponse> roles = staffService.getAllRoles();
         assertThat(roles).isNotEmpty();
 
@@ -37,38 +37,34 @@ class StaffManagementIntegrationTest {
                 "ROLE_MARKETING"
         );
 
-        // Super Admin must have maximum permissions (26)
+        // Super Admin must have access to all 13 admin pages
         RoleResponse superAdmin = roles.stream()
                 .filter(r -> "ROLE_SUPER_ADMIN".equals(r.getCode()))
                 .findFirst()
                 .orElseThrow();
         assertThat(superAdmin.getHierarchyLevel()).isEqualTo(1);
-        assertThat(superAdmin.getPermissions()).hasSize(26);
+        assertThat(superAdmin.getPermissions()).hasSize(13);
     }
 
     @Test
-    void getAllPermissionsReturns26FineGrainedPermissionsAcross6Modules() {
+    void getAllPermissionsReturns13PagePermissionsAcross4Groups() {
         List<PermissionResponse> permissions = staffService.getAllPermissions();
-        assertThat(permissions).hasSize(26);
+        assertThat(permissions).hasSize(13);
 
         List<String> modules = permissions.stream().map(PermissionResponse::getModule).distinct().toList();
         assertThat(modules).containsExactlyInAnyOrder(
-                "DASHBOARD",
-                "ORDER",
-                "PRODUCT",
-                "INVENTORY",
-                "MARKETING",
-                "STAFF"
+                "WORKSPACE",
+                "OPERATIONS",
+                "CATALOG_INVENTORY",
+                "BUSINESS_SYSTEM"
         );
 
         List<String> codes = permissions.stream().map(PermissionResponse::getCode).toList();
-        assertThat(codes).contains(
-                "DASHBOARD_VIEW", "DASHBOARD_FINANCIAL",
-                "ORDER_VIEW", "ORDER_PRINT_WAYBILL", "ORDER_RETURN_MANAGE",
-                "PRODUCT_VIEW", "PRODUCT_CREATE",
-                "INVENTORY_VIEW", "INVENTORY_IMPORT", "INVENTORY_FORECAST",
-                "PROMOTION_VIEW", "PROMOTION_MANAGE",
-                "STAFF_VIEW", "STAFF_PERMISSION_ASSIGN", "AUDIT_LOG_VIEW"
+        assertThat(codes).containsExactlyInAnyOrder(
+                "PAGE_DASHBOARD", "PAGE_FORECAST",
+                "PAGE_ORDERS", "PAGE_RETURNS",
+                "PAGE_PRODUCTS", "PAGE_INVENTORY", "PAGE_BATCHES", "PAGE_CATEGORIES", "PAGE_BRANDS",
+                "PAGE_CUSTOMERS", "PAGE_STAFF", "PAGE_VOUCHERS", "PAGE_AUDIT_LOGS"
         );
     }
 
@@ -88,21 +84,21 @@ class StaffManagementIntegrationTest {
 
     @Test
     @Transactional
-    void updateStaffPermissionsCustomizesEffectivePermissions() {
+    void updateStaffPermissionsGrantsSelectedPagesAndRevokesUncheckedDefaultPages() {
         PaginatedResponse<StaffResponse> staffPage = staffService.getStaffList(
-                null, null, null, null, PageRequest.of(0, 5));
+                null, null, null, null, PageRequest.of(0, 10));
         assertThat(staffPage.getItems()).isNotEmpty();
 
         StaffResponse staff = staffPage.getItems().stream()
                 .filter(s -> !"ROLE_SUPER_ADMIN".equals(s.getRole()))
                 .findFirst()
-                .orElse(staffPage.getItems().getFirst());
+                .orElseThrow();
 
         UpdateStaffPermissionsRequest request = new UpdateStaffPermissionsRequest();
-        request.setPermissions(List.of("DASHBOARD_VIEW", "ORDER_VIEW", "ORDER_PRINT_WAYBILL"));
+        request.setPermissions(List.of("PAGE_ORDERS", "PAGE_VOUCHERS"));
 
         StaffResponse updated = staffService.updateStaffPermissions(staff.getId(), request, "TEST_RUNNER");
-        assertThat(updated.getPermissions()).contains("DASHBOARD_VIEW", "ORDER_VIEW", "ORDER_PRINT_WAYBILL");
+        assertThat(updated.getPermissions()).containsExactlyInAnyOrder("PAGE_ORDERS", "PAGE_VOUCHERS");
     }
 
     @Test
@@ -126,4 +122,3 @@ class StaffManagementIntegrationTest {
         assertThat(restored.getIsActive()).isTrue();
     }
 }
-
