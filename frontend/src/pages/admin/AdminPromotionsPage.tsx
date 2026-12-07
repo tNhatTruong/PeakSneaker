@@ -24,6 +24,8 @@ import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
+import { useConfirm } from '../../hooks/useConfirm';
 import {
   VoucherService,
   type DiscountType,
@@ -139,8 +141,10 @@ function DetailRow({ label, value, emphasize = false }: { label: string; value: 
 }
 
 export default function AdminPromotionsPage() {
+  const { confirm } = useConfirm();
   const [items, setItems] = useState<VoucherResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [draft, setDraft] = useState<FilterDraft>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<FilterDraft>(EMPTY_FILTERS);
@@ -153,6 +157,7 @@ export default function AdminPromotionsPage() {
   const [detailId, setDetailId] = useState<number | null>(null);
   const [detail, setDetail] = useState<VoucherDetailResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const showLoadingDetail = useDelayedLoading(loadingDetail);
   const [detailTab, setDetailTab] = useState<'info' | 'conditions' | 'scope' | 'effect'>('info');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<VoucherResponse | null>(null);
@@ -191,17 +196,14 @@ export default function AdminPromotionsPage() {
 
   const loadCounts = useCallback(async () => {
     try {
-      const statuses: VoucherStatus[] = ['ACTIVE', 'UPCOMING', 'EXPIRED', 'PAUSED'];
-      const [all, ...grouped] = await Promise.all([
-        VoucherService.getVouchers({ page: 0, size: 1 }),
-        ...statuses.map((status) => VoucherService.getVouchers({ page: 0, size: 1, status })),
-      ]);
+      const response = await VoucherService.getVouchers({ page: 0, size: 200 });
+      const allItems = response.items || [];
       setStatusCounts({
-        ALL: all.totalElements || 0,
-        ACTIVE: grouped[0]?.totalElements || 0,
-        UPCOMING: grouped[1]?.totalElements || 0,
-        EXPIRED: grouped[2]?.totalElements || 0,
-        PAUSED: grouped[3]?.totalElements || 0,
+        ALL: response.totalElements || allItems.length,
+        ACTIVE: allItems.filter((v) => v.status === 'ACTIVE').length,
+        UPCOMING: allItems.filter((v) => v.status === 'UPCOMING').length,
+        EXPIRED: allItems.filter((v) => v.status === 'EXPIRED').length,
+        PAUSED: allItems.filter((v) => v.status === 'PAUSED').length,
       });
     } catch {
       // Danh sách chính vẫn là nguồn dữ liệu bắt buộc; số đếm tab là thông tin hỗ trợ.
@@ -243,9 +245,12 @@ export default function AdminPromotionsPage() {
     setPage(0);
   };
 
+  const [editorError, setEditorError] = useState('');
+
   const openEditor = (voucher?: VoucherResponse) => {
     setEditingVoucher(voucher || null);
     setForm(voucher ? requestFromVoucher(voucher) : { ...EMPTY_FORM });
+    setEditorError('');
     setEditorOpen(true);
   };
 
@@ -260,12 +265,41 @@ export default function AdminPromotionsPage() {
 
   const submitVoucher = async (event: FormEvent) => {
     event.preventDefault();
+    setEditorError('');
+    if (!form.code.trim() || !form.name.trim()) {
+      const msg = 'Vui lòng nhập đầy đủ mã và tên chương trình khuyến mãi.';
+      setEditorError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!form.discountValue || form.discountValue <= 0) {
+      const msg = 'Giá trị giảm phải lớn hơn 0.';
+      setEditorError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (form.discountType === 'PERCENTAGE' && form.discountValue > 100) {
+      const msg = 'Mức giảm phần trăm không được vượt quá 100%.';
+      setEditorError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (form.minOrderAmount < 0) {
+      const msg = 'Đơn hàng tối thiểu không được âm.';
+      setEditorError(msg);
+      toast.error(msg);
+      return;
+    }
     if (!form.startAt || !form.expireAt) {
-      toast.error('Vui lòng chọn đầy đủ thời gian áp dụng.');
+      const msg = 'Vui lòng chọn đầy đủ thời gian áp dụng.';
+      setEditorError(msg);
+      toast.error(msg);
       return;
     }
     if (new Date(form.expireAt) <= new Date(form.startAt)) {
-      toast.error('Thời gian kết thúc phải sau thời gian bắt đầu.');
+      const msg = 'Thời gian kết thúc phải sau thời gian bắt đầu.';
+      setEditorError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -315,7 +349,13 @@ export default function AdminPromotionsPage() {
   };
 
   const deleteVoucher = async (voucher: VoucherResponse) => {
-    if (!window.confirm(`Xóa chương trình khuyến mãi "${voucher.code}"?`)) return;
+    const accepted = await confirm({
+      title: 'Xóa chương trình khuyến mãi',
+      message: `Bạn có chắc muốn xóa mã khuyến mãi "${voucher.code}"? Hành động này không thể hoàn tác.`,
+      confirmLabel: 'Xóa chương trình',
+      tone: 'danger',
+    });
+    if (!accepted) return;
     try {
       await VoucherService.deleteVoucher(voucher.id);
       toast.success(`Đã xóa chương trình ${voucher.code}`);
@@ -397,7 +437,7 @@ export default function AdminPromotionsPage() {
           <table className="w-full min-w-[820px] table-fixed text-left text-xs">
             <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-wide text-slate-500"><tr><th className="w-[14%] px-4 py-3">Mã khuyến mãi</th><th className="w-[20%] px-4 py-3">Tên chương trình</th><th className="w-[11%] px-4 py-3">Loại</th><th className="w-[10%] px-4 py-3">Giảm giá</th><th className="w-[17%] px-4 py-3">Điều kiện áp dụng</th><th className="w-[14%] px-4 py-3">Thời gian</th><th className="w-[8%] px-4 py-3">Lượt dùng</th><th className="w-[12%] px-4 py-3">Trạng thái</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? <tr><td colSpan={8} className="h-56 text-center text-sm font-semibold text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải dữ liệu...</td></tr>
+              {loading && (showLoading || items.length === 0) ? (showLoading ? <tr><td colSpan={8} className="h-56 text-center text-sm font-semibold text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải dữ liệu...</td></tr> : <tr><td colSpan={8} className="h-56" /></tr>)
                 : items.length === 0 ? <tr><td colSpan={8} className="h-56 text-center"><TicketPercent className="mx-auto h-9 w-9 text-slate-300" /><p className="mt-3 font-bold text-slate-700">Không tìm thấy chương trình phù hợp</p><p className="mt-1 text-xs text-slate-400">Thử điều chỉnh điều kiện lọc hoặc tạo chương trình mới.</p></td></tr>
                 : items.map((voucher) => {
                   const used = voucher.usedCount || 0;
@@ -432,7 +472,7 @@ export default function AdminPromotionsPage() {
       {detailId !== null ? <AdminDetailPanel ariaLabel="Chi tiết khuyến mãi" className="flex flex-col">
         <section aria-labelledby="voucher-detail-title" className="flex min-h-0 flex-1 flex-col">
           <header className="flex h-11 items-center justify-between border-b border-slate-200 px-4"><h2 id="voucher-detail-title" className="text-sm font-black text-slate-950">Chi tiết khuyến mãi</h2><button type="button" onClick={() => setDetailId(null)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-4 w-4" /></button></header>
-          {loadingDetail || !detail ? <div className="grid min-h-80 place-items-center"><p className="text-sm font-semibold text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải chi tiết...</p></div> : <>
+          {loadingDetail || !detail ? (showLoadingDetail ? <div className="grid min-h-80 place-items-center"><p className="text-sm font-semibold text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải chi tiết...</p></div> : <div className="min-h-80" />) : <>
             <div className="overflow-y-auto">
               <div className="p-4">
                 <div className="flex min-w-0 items-center gap-3">
@@ -518,7 +558,12 @@ export default function AdminPromotionsPage() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) setEditorOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="voucher-editor-title" className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><div><p className="text-xs font-black uppercase tracking-wide text-blue-600">Khuyến mãi</p><h2 id="voucher-editor-title" className="mt-1 text-lg font-black text-slate-950">{editingVoucher ? 'Chỉnh sửa chương trình' : 'Tạo chương trình mới'}</h2></div><button type="button" disabled={submitting} onClick={() => setEditorOpen(false)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></header>
-            <form id="voucher-editor-form" onSubmit={submitVoucher} className="overflow-y-auto p-5 sm:p-6">
+            <form id="voucher-editor-form" noValidate onSubmit={submitVoucher} className="overflow-y-auto p-5 sm:p-6">
+              {editorError && (
+                <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+                  {editorError}
+                </div>
+              )}
               <div className="grid gap-4 sm:grid-cols-2"><label><FieldLabel>Mã khuyến mãi *</FieldLabel><input required maxLength={50} value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value.toUpperCase().replace(/\s+/g, '') }))} placeholder="SNEAKER10" className="h-10 w-full rounded-lg border border-slate-200 px-3 font-mono text-sm font-bold outline-none focus:border-blue-400" /></label><label><FieldLabel>Tên chương trình *</FieldLabel><input required maxLength={160} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Giảm 10% toàn bộ đơn hàng" className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" /></label></div>
               <label className="mt-4 block"><FieldLabel>Mô tả</FieldLabel><textarea rows={3} value={form.description || ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Mô tả ngắn gọn điều kiện và mục tiêu chương trình..." className="w-full resize-none rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-blue-400" /></label>
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><label><FieldLabel>Loại khuyến mãi *</FieldLabel><select value={form.discountType} onChange={(event) => setForm((current) => ({ ...current, discountType: event.target.value as DiscountType }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold"><option value="PERCENTAGE">Giảm theo phần trăm</option><option value="FIXED_AMOUNT">Giảm số tiền cố định</option></select></label><label><FieldLabel>Giá trị giảm *</FieldLabel><input required type="number" min="0.01" max={form.discountType === 'PERCENTAGE' ? 100 : undefined} step="0.01" value={form.discountValue} onChange={(event) => setForm((current) => ({ ...current, discountValue: Number(event.target.value) }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-bold outline-none focus:border-blue-400" /></label><label><FieldLabel>Giảm tối đa</FieldLabel><input type="number" min="1" disabled={form.discountType !== 'PERCENTAGE'} value={form.maxDiscountAmount ?? ''} onChange={(event) => setForm((current) => ({ ...current, maxDiscountAmount: event.target.value ? Number(event.target.value) : null }))} placeholder="Không giới hạn" className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none disabled:bg-slate-50 disabled:text-slate-400" /></label></div>
