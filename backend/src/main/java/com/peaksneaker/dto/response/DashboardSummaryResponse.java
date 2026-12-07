@@ -19,10 +19,14 @@ public class DashboardSummaryResponse {
     private LocalDate periodEnd;
     private BigDecimal totalRevenue;
     private Double revenueChange;
+    private BigDecimal grossProfit;
+    private Double grossProfitChange;
+    private Double grossMarginPercent;
     private Long totalOrders;
     private Double ordersChange;
     private Long processingOrders;
     private Long shippingOrders;
+    private Long deliveredOrders;
     private Long completedOrders;
     private Long cancelledOrders;
     private Long paidOrders;

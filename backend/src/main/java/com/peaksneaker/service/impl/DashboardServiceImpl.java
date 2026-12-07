@@ -81,7 +81,8 @@ public class DashboardServiceImpl implements DashboardService {
                 OrderStatus.PENDING,
                 OrderStatus.CONFIRMED,
                 OrderStatus.PROCESSING);
-        long shippingOrders = countOrdersByStatuses(period, OrderStatus.SHIPPING, OrderStatus.DELIVERED);
+        long shippingOrders = countOrdersByStatuses(period, OrderStatus.SHIPPING);
+        long deliveredOrders = countOrdersByStatuses(period, OrderStatus.DELIVERED);
         long completedOrders = countOrdersByStatuses(period, OrderStatus.COMPLETED);
         long previousCompletedOrders = countOrdersByStatuses(previousPeriod, OrderStatus.COMPLETED);
         long cancelledOrders = countOrdersByStatuses(period, OrderStatus.CANCELLED);
@@ -114,15 +115,28 @@ public class DashboardServiceImpl implements DashboardService {
         Map<String, Long> orderStatusCounts = buildOrderStatusCounts(period);
         Map<String, Long> paymentMethodCounts = buildPaymentMethodCounts(period);
 
+        BigDecimal currentCogs = calculateCompletedCogs(period);
+        BigDecimal previousCogs = calculateCompletedCogs(previousPeriod);
+        BigDecimal currentGrossProfit = currentRevenue.subtract(currentCogs);
+        BigDecimal previousGrossProfit = previousRevenue.subtract(previousCogs);
+        double grossMarginPercent = currentRevenue.compareTo(BigDecimal.ZERO) > 0
+                ? roundOneDecimal(currentGrossProfit.divide(currentRevenue, 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100)).doubleValue())
+                : 0.0;
+
         return DashboardSummaryResponse.builder()
                 .periodStart(period.startDate())
                 .periodEnd(period.endDate())
                 .totalRevenue(currentRevenue)
                 .revenueChange(calculatePercentageChange(currentRevenue, previousRevenue))
+                .grossProfit(currentGrossProfit)
+                .grossProfitChange(calculatePercentageChange(currentGrossProfit, previousGrossProfit))
+                .grossMarginPercent(grossMarginPercent)
                 .totalOrders(currentOrders)
                 .ordersChange(calculatePercentageChange(currentOrders, previousOrders))
                 .processingOrders(processingOrders)
                 .shippingOrders(shippingOrders)
+                .deliveredOrders(deliveredOrders)
                 .completedOrders(completedOrders)
                 .cancelledOrders(cancelledOrders)
                 .paidOrders(paidOrders)
@@ -156,7 +170,9 @@ public class DashboardServiceImpl implements DashboardService {
 
         LocalDate bucketStart = period.startDate();
         while (!bucketStart.isAfter(period.endDate())) {
-            LocalDate bucketEnd = bucketStart.plusDays(bucketDays - 1L);
+            LocalDate bucketEnd = bucketDays >= 30
+                    ? bucketStart.withDayOfMonth(bucketStart.lengthOfMonth())
+                    : bucketStart.plusDays(bucketDays - 1L);
             if (bucketEnd.isAfter(period.endDate())) {
                 bucketEnd = period.endDate();
             }
@@ -193,6 +209,36 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         return new DashboardPeriod(resolvedStart, resolvedEnd);
+    }
+
+    private BigDecimal calculateCompletedCogs(DashboardPeriod period) {
+        List<Object[]> rows = orderItemRepository.findCompletedItemsForProfitBetween(
+                period.startInstant(), period.endInstant());
+        if (rows == null || rows.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        Map<Long, BigDecimal> unitCostCache = new java.util.HashMap<>();
+        BigDecimal totalCogs = BigDecimal.ZERO;
+        for (Object[] row : rows) {
+            Long variantId = row[0] != null ? ((Number) row[0]).longValue() : null;
+            int qty = row[1] != null ? ((Number) row[1]).intValue() : 0;
+            BigDecimal unitPrice = row[2] instanceof BigDecimal value ? value : BigDecimal.ZERO;
+            if (qty <= 0) continue;
+
+            BigDecimal unitCost = BigDecimal.ZERO;
+            if (variantId != null) {
+                unitCost = unitCostCache.computeIfAbsent(variantId, id ->
+                        inventoryBatchRepository.findTopByVariantIdOrderByReceivedDateDescIdDesc(id)
+                                .map(b -> b.getUnitCost() != null ? b.getUnitCost() : BigDecimal.ZERO)
+                                .filter(c -> c.compareTo(BigDecimal.ZERO) > 0)
+                                .orElseGet(() -> unitPrice.multiply(BigDecimal.valueOf(0.65)).setScale(2, RoundingMode.HALF_UP))
+                );
+            } else {
+                unitCost = unitPrice.multiply(BigDecimal.valueOf(0.65)).setScale(2, RoundingMode.HALF_UP);
+            }
+            totalCogs = totalCogs.add(unitCost.multiply(BigDecimal.valueOf(qty)));
+        }
+        return totalCogs;
     }
 
     private long countCustomers(DashboardPeriod period) {
