@@ -38,3 +38,10 @@ out/
 ### VS Code ###
 .vscode/
 .idea/
+
+### Local Integration Runtime Credentials ###
+src/main/resources/application-ghn.properties
+src/main/resources/application-google.properties
+src/main/resources/application-vnpay.properties
+src/main/resources/application-cloudinary.properties
+src/main/resources/application-mail.properties
