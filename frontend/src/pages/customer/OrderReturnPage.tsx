@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageBackButton from '../../components/common/PageBackButton';
+import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 import { getOrderById, type OrderResponse } from '../../services/orderService';
 import { ReturnService, type OrderReturnItem, type ReturnReasonCode } from '../../services/returnService';
 
@@ -38,6 +39,7 @@ export default function OrderReturnPage() {
   const [order, setOrder] = useState<OrderResponse | null>(null);
   const [existingReturns, setExistingReturns] = useState<OrderReturnItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [submitting, setSubmitting] = useState(false);
   const [evaluatedAt] = useState(() => Date.now());
 
@@ -48,6 +50,7 @@ export default function OrderReturnPage() {
   const [reasonDetail, setReasonDetail] = useState<string>('');
   const [imageUrlInput, setImageUrlInput] = useState<string>('');
   const [evidenceImages, setEvidenceImages] = useState<string[]>([]);
+  const [uploadingImage, setUploadingImage] = useState<boolean>(false);
 
   const reasonOptions: Array<{ value: ReturnReasonCode; label: string }> = [
     { value: 'WRONG_SIZE', label: 'Kích thước không phù hợp' },
@@ -103,6 +106,33 @@ export default function OrderReturnPage() {
     setEvidenceImages(evidenceImages.filter((_, i) => i !== index));
   };
 
+  const handleUploadEvidenceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const slots = 5 - evidenceImages.length;
+    if (slots <= 0) {
+      toast.error('Chỉ được đính kèm tối đa 5 ảnh bằng chứng.');
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of files.slice(0, slots)) {
+        const url = await ReturnService.uploadEvidenceImage(file);
+        if (url) uploaded.push(url);
+      }
+      if (uploaded.length > 0) {
+        setEvidenceImages((prev) => [...prev, ...uploaded].slice(0, 5));
+        toast.success(`Đã tải lên ${uploaded.length} ảnh bằng chứng.`);
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Không thể tải ảnh bằng chứng lên.'));
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!order) return;
@@ -144,10 +174,13 @@ export default function OrderReturnPage() {
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
   if (loading) {
+    if (!showLoading) {
+      return <main className="min-h-[calc(100dvh-72px)] bg-zinc-50" />;
+    }
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center bg-zinc-50 text-zinc-950">
-        <Loader2 className="mb-4 h-10 w-10 animate-spin" />
-        <p className="text-sm text-zinc-500">Đang tải thông tin đổi trả...</p>
+        <Loader2 className="mb-3 h-7 w-7 animate-spin" />
+        <p className="text-xs font-medium text-zinc-500">Đang tải thông tin đổi trả...</p>
       </div>
     );
   }
@@ -218,14 +251,14 @@ export default function OrderReturnPage() {
                     <span className="text-sm text-zinc-600">{item.reason}</span>
                   </div>
                   <span
-                    className={`text-xs font-bold uppercase px-3 py-1 rounded-full ${
+                    className={`border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${
                       item.status === 'COMPLETED'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                         : item.status === 'APPROVED'
-                        ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                        ? 'border-zinc-950 bg-zinc-950 text-white'
                         : item.status === 'REJECTED'
-                        ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                        : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        ? 'border-red-200 bg-red-50 text-red-700'
+                        : 'border-amber-200 bg-amber-50 text-amber-800'
                     }`}
                   >
                     {RETURN_STATUS_LABELS[item.status]}
@@ -382,16 +415,21 @@ export default function OrderReturnPage() {
           {/* Step 3: Evidence Images */}
           <div>
             <label className="mb-2 flex items-center justify-between text-sm font-bold text-zinc-950">
-              <span>3. Liên kết ảnh bằng chứng</span>
+              <span>3. Hình ảnh bằng chứng</span>
               <span className="text-xs font-normal text-zinc-500">{evidenceImages.length}/5</span>
             </label>
 
-            <div className="flex gap-2 mb-3">
+            <div className="mb-3 flex flex-wrap gap-2">
+              <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-sm font-bold text-zinc-800 transition hover:bg-zinc-100 ${uploadingImage || evidenceImages.length >= 5 ? 'pointer-events-none opacity-50' : ''}`}>
+                {uploadingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
+                <span>{uploadingImage ? 'Đang tải ảnh...' : 'Tải ảnh từ máy'}</span>
+                <input type="file" accept="image/*" multiple className="hidden" onChange={handleUploadEvidenceFile} disabled={uploadingImage || evidenceImages.length >= 5} />
+              </label>
               <input
                 type="url"
                 value={imageUrlInput}
                 onChange={(e) => setImageUrlInput(e.target.value)}
-                placeholder="Dán đường dẫn URL hình ảnh (ví dụ: https://i.imgur.com/...)"
+                placeholder="Hoặc dán đường dẫn URL hình ảnh..."
                 className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 transition focus:border-zinc-950 focus:outline-none"
               />
               <button
@@ -400,7 +438,7 @@ export default function OrderReturnPage() {
                 className="flex items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-zinc-800"
               >
                 <Plus className="w-4 h-4" />
-                <span>Thêm</span>
+                <span>Thêm URL</span>
               </button>
             </div>
 

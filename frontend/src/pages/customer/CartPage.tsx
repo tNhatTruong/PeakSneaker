@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import PageBackButton from "../../components/common/PageBackButton";
+import { useCart } from "../../context/CartContext";
+import { useConfirm } from "../../hooks/useConfirm";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { CartService, type CartItemResponse, type CartResponse } from "../../services/cartService";
 
 const formatPrice = (price: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price);
@@ -10,7 +13,11 @@ const formatPrice = (price: number) => new Intl.NumberFormat("vi-VN", { style: "
 export default function CartPage() {
   const [cart, setCart] = useState<CartResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [clearingAll, setClearingAll] = useState(false);
+  const { fetchCart: syncHeaderCart } = useCart();
+  const { confirm } = useConfirm();
   const navigate = useNavigate();
 
   const fetchCart = async () => {
@@ -26,14 +33,16 @@ export default function CartPage() {
     }
   };
 
-  useEffect(() => { void fetchCart(); }, []);
+  useEffect(() => {
+    void fetchCart();
+  }, []);
 
   const updateQuantity = async (item: CartItemResponse, quantity: number) => {
     if (quantity < 1) return;
     setUpdatingId(item.id);
     try {
       await CartService.updateCartItem(item.id, quantity);
-      await fetchCart();
+      await Promise.all([fetchCart(), syncHeaderCart()]);
     } catch (error: any) {
       toast.error(error.response?.data?.message || "Không thể cập nhật số lượng");
     } finally {
@@ -45,7 +54,7 @@ export default function CartPage() {
     setUpdatingId(itemId);
     try {
       await CartService.removeCartItem(itemId);
-      await fetchCart();
+      await Promise.all([fetchCart(), syncHeaderCart()]);
       toast.success("Đã xóa sản phẩm khỏi giỏ hàng");
     } catch {
       toast.error("Không thể xóa sản phẩm");
@@ -54,11 +63,34 @@ export default function CartPage() {
     }
   };
 
-  if (loading) return (
-    <div className="grid min-h-[65vh] place-items-center bg-zinc-50">
-      <div className="text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin" /><p className="mt-3 text-sm text-zinc-500">Đang tải giỏ hàng...</p></div>
-    </div>
-  );
+  const handleClearAll = async () => {
+    const accepted = await confirm({
+      title: "Làm trống giỏ hàng",
+      message: "Bạn có chắc muốn xóa toàn bộ sản phẩm trong giỏ hàng?",
+      confirmLabel: "Xóa tất cả",
+      tone: "danger",
+    });
+    if (!accepted) return;
+    setClearingAll(true);
+    try {
+      await CartService.clearCart();
+      await Promise.all([fetchCart(), syncHeaderCart()]);
+      toast.success("Đã làm trống giỏ hàng");
+    } catch {
+      toast.error("Không thể làm trống giỏ hàng");
+    } finally {
+      setClearingAll(false);
+    }
+  };
+
+  if (loading) {
+    if (!showLoading) return <main className="min-h-[65vh] bg-zinc-50" />;
+    return (
+      <div className="grid min-h-[65vh] place-items-center bg-zinc-50">
+        <div className="text-center"><Loader2 className="mx-auto h-7 w-7 animate-spin" /><p className="mt-3 text-xs text-zinc-500">Đang tải giỏ hàng...</p></div>
+      </div>
+    );
+  }
 
   const items = cart?.items || [];
   const subtotal = cart?.totalPrice || 0;
@@ -72,7 +104,20 @@ export default function CartPage() {
             <h1 className="text-3xl font-black uppercase tracking-[-0.04em] sm:text-4xl">Giỏ hàng</h1>
             <p className="mt-2 text-sm text-zinc-500">{cart?.totalQuantity || 0} sản phẩm đang chờ bạn hoàn tất đơn hàng.</p>
           </div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-600"><ShieldCheck className="h-5 w-5" /> Thanh toán an toàn</div>
+          <div className="flex flex-wrap items-center gap-4">
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                disabled={clearingAll}
+                className="inline-flex items-center gap-1.5 border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-zinc-600 transition hover:border-red-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              >
+                {clearingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                Xóa tất cả
+              </button>
+            )}
+            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-600"><ShieldCheck className="h-5 w-5" /> Thanh toán an toàn</div>
+          </div>
         </header>
 
         {items.length === 0 ? (
@@ -102,7 +147,7 @@ export default function CartPage() {
                       <div className="inline-flex h-10 items-center border border-zinc-300">
                         <button type="button" onClick={() => updateQuantity(item, item.quantity - 1)} disabled={item.quantity <= 1 || updatingId === item.id} className="grid h-full w-10 place-items-center hover:bg-zinc-100 disabled:opacity-30"><Minus className="h-3.5 w-3.5" /></button>
                         <span className="grid h-full min-w-10 place-items-center border-x border-zinc-300 text-sm font-bold">{updatingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : item.quantity}</span>
-                        <button type="button" onClick={() => updateQuantity(item, item.quantity + 1)} disabled={updatingId === item.id} className="grid h-full w-10 place-items-center hover:bg-zinc-100 disabled:opacity-30"><Plus className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => updateQuantity(item, item.quantity + 1)} disabled={updatingId === item.id || (typeof item.stockQuantity === "number" && item.stockQuantity > 0 && item.quantity >= item.stockQuantity)} className="grid h-full w-10 place-items-center hover:bg-zinc-100 disabled:opacity-30"><Plus className="h-3.5 w-3.5" /></button>
                       </div>
                       <button type="button" onClick={() => removeItem(item.id)} disabled={updatingId === item.id} className="inline-flex h-10 items-center gap-2 px-3 text-xs font-bold text-zinc-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /> Xóa</button>
                     </div>

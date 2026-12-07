@@ -11,6 +11,7 @@ import type { AddressResponse } from "../../services/addressService";
 import { checkout, type CheckoutRequest } from "../../services/orderService";
 import { VoucherService } from "../../services/voucherService";
 import PageBackButton from "../../components/common/PageBackButton";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 
 interface BuyNowLocationState {
   buyNowVariantId?: number;
@@ -31,6 +32,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState("VNPAY");
   const { cart, loading, fetchCart } = useCart();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const showAuthLoading = useDelayedLoading(authLoading);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -285,7 +287,7 @@ export default function CheckoutPage() {
         setIsOrderSuccessful(true);
         toast.success("Đặt hàng thành công!", { id: toastId });
         await fetchCart(); // Cập nhật lại giỏ hàng
-        navigate("/order-success", { state: { orderId: checkoutRes.data.orderId } });
+        navigate("/order-success", { state: { orderId: checkoutRes.data.orderId, paymentMethod } });
       }
 
     } catch (error) {
@@ -297,9 +299,12 @@ export default function CheckoutPage() {
   };
 
   if (authLoading || (!isAuthenticated && !isOrderSuccessful)) {
+    if (!showAuthLoading) {
+      return <div className="min-h-[60vh] bg-zinc-50" />;
+    }
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader2 className="w-10 h-10 animate-spin text-zinc-400" />
+        <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
       </div>
     );
   }
@@ -375,7 +380,7 @@ export default function CheckoutPage() {
                   <input type="text" value={streetDetail} onChange={e => setStreetDetail(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-0 outline-none transition-colors" placeholder="Số nhà, Tên đường..." />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">Ghi chú (Tùy chọn)</label>
+                  <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">Ghi chú</label>
                   <textarea rows={3} value={note} onChange={e => setNote(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-0 outline-none transition-colors" placeholder="Ghi chú thêm cho người giao hàng..."></textarea>
                 </div>
               </form>
@@ -401,7 +406,7 @@ export default function CheckoutPage() {
                     />
                     <div className="ml-4 flex-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-zinc-900">Thanh toán trực tuyến (VNPAY)</span>
+                        <span className="font-bold text-zinc-900">Thanh toán trực tuyến VNPay</span>
                         <span className="bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-sm tracking-wider">VNPAY</span>
                       </div>
                       <p className="text-sm text-zinc-500 mt-1">Chuyển hướng đến cổng thanh toán an toàn VNPAY. Hỗ trợ thẻ ATM, Visa, MasterCard và QR Code.</p>
@@ -425,7 +430,7 @@ export default function CheckoutPage() {
                     />
                     <div className="ml-4 flex-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-zinc-900">Thanh toán khi nhận hàng (COD)</span>
+                        <span className="font-bold text-zinc-900">Thanh toán khi nhận hàng</span>
                         <Banknote className="h-5 w-5 text-zinc-400" />
                       </div>
                       <p className="text-sm text-zinc-500 mt-1">Thanh toán bằng tiền mặt trực tiếp khi người giao hàng đưa sản phẩm tới tay bạn.</p>
@@ -524,7 +529,7 @@ export default function CheckoutPage() {
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-green-600 font-semibold">
-                    <span>Giảm giá (Voucher)</span>
+                    <span>Giảm giá</span>
                     <span>-{formatPrice(discountAmount)}</span>
                   </div>
                 )}
