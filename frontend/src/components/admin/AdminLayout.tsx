@@ -19,19 +19,32 @@ import {
   ShieldCheck,
   History,
   ShieldAlert,
+  MessageSquare,
+  AlertTriangle,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { isStaffOrAdminRole, getRoleDisplayName } from "../../services/authService";
+import apiClient from "../../services/api";
 import logo from "../../assets/logo.png";
+
+interface OperationalNotificationItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  count: number;
+  path: string;
+  tone: "amber" | "rose" | "blue" | "emerald";
+}
 
 interface AdminNavItem {
   name: string;
   path: string;
   icon: LucideIcon;
-  roles?: string[]; // Danh sách vai trò được phép truy cập (nếu rỗng/undefined thì cho phép tất cả nhân sự)
-  permissions?: string[]; // Quyền nguyên tử cho phép mở khóa truy cập động từ user_permissions
+  roles?: string[]; // Danh sách vai trò mặc định (dự phòng khi phiên đăng nhập cũ chưa có mảng permissions)
+  pagePermission: string; // Mã quyền truy cập trang (1 trang = 1 quyền, vào trang là dùng trọn vẹn tính năng)
 }
 
 interface AdminNavGroup {
@@ -42,8 +55,23 @@ interface AdminNavGroup {
 export default function AdminLayout() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [notifItems, setNotifItems] = useState<OperationalNotificationItem[]>([]);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
   const location = useLocation();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const showAuthLoading = useDelayedLoading(isLoading);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setIsNotifOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const desktopMedia = window.matchMedia("(min-width: 1280px)");
@@ -56,22 +84,12 @@ export default function AdminLayout() {
     return () => desktopMedia.removeEventListener("change", handleViewportChange);
   }, []);
 
-  if (isLoading) {
-    return <div className="flex min-h-[100dvh] items-center justify-center bg-zinc-50">Đang tải...</div>;
-  }
-
   const isStaffOrAdmin = isStaffOrAdminRole(user?.role);
-
-  if (!isAuthenticated || !isStaffOrAdmin) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
   const userRole = (user?.role || "").trim().toUpperCase();
-  const userPermissions = user?.permissions || [];
 
   const isRoleAllowedForItem = (item: AdminNavItem): boolean => {
     if (!userRole) return false;
-    // Super Admin & Admin có toàn quyền truy cập tất cả các phân hệ
+    // Super Admin & Admin có toàn quyền truy cập tất cả 13 trang
     if (
       userRole === "ROLE_SUPER_ADMIN" ||
       userRole === "SUPER_ADMIN" ||
@@ -80,9 +98,9 @@ export default function AdminLayout() {
     ) {
       return true;
     }
-    // Nếu người dùng đã có danh sách quyền hiệu lực từ Backend (bao gồm ghi đè user_permissions), ưu tiên đối chiếu theo permission
-    if (userPermissions.length > 0 && item.permissions && item.permissions.length > 0) {
-      return item.permissions.some((perm) => userPermissions.includes(perm));
+    // Đối chiếu trực tiếp theo danh sách trang được phép truy cập từ Backend
+    if (Array.isArray(user?.permissions)) {
+      return user.permissions.includes(item.pagePermission);
     }
     if (!item.roles || item.roles.length === 0) return true;
     return item.roles.some((r) => {
@@ -100,14 +118,14 @@ export default function AdminLayout() {
           path: "/admin/dashboard",
           icon: LayoutDashboard,
           roles: ["SUPER_ADMIN", "ADMIN", "STAFF_MANAGER", "WAREHOUSE", "SALES", "SUPPORT", "MARKETING"],
-          permissions: ["DASHBOARD_VIEW", "DASHBOARD_FINANCIAL"],
+          pagePermission: "PAGE_DASHBOARD",
         },
         {
           name: "Dự báo & Cảnh báo",
           path: "/admin/forecast",
           icon: TrendingUp,
           roles: ["SUPER_ADMIN", "ADMIN", "WAREHOUSE"],
-          permissions: ["INVENTORY_FORECAST", "INVENTORY_VIEW"],
+          pagePermission: "PAGE_FORECAST",
         },
       ],
     },
@@ -119,14 +137,14 @@ export default function AdminLayout() {
           path: "/admin/orders",
           icon: Package,
           roles: ["SUPER_ADMIN", "ADMIN", "SALES", "SUPPORT"],
-          permissions: ["ORDER_VIEW", "ORDER_CREATE", "ORDER_UPDATE_STATUS"],
+          pagePermission: "PAGE_ORDERS",
         },
         {
-          name: "Đổi trả (RMA)",
+          name: "Đổi trả hàng",
           path: "/admin/returns",
           icon: RotateCcw,
           roles: ["SUPER_ADMIN", "ADMIN", "SALES", "SUPPORT", "WAREHOUSE"],
-          permissions: ["ORDER_RETURN_MANAGE", "ORDER_VIEW"],
+          pagePermission: "PAGE_RETURNS",
         },
       ],
     },
@@ -138,35 +156,35 @@ export default function AdminLayout() {
           path: "/admin/products",
           icon: ShoppingBag,
           roles: ["SUPER_ADMIN", "ADMIN", "MARKETING", "WAREHOUSE", "SALES", "SUPPORT"],
-          permissions: ["PRODUCT_VIEW", "PRODUCT_CREATE", "PRODUCT_EDIT"],
+          pagePermission: "PAGE_PRODUCTS",
         },
         {
           name: "Tồn kho & Biến thể",
           path: "/admin/inventory",
           icon: Layers,
           roles: ["SUPER_ADMIN", "ADMIN", "WAREHOUSE"],
-          permissions: ["INVENTORY_VIEW", "INVENTORY_IMPORT", "INVENTORY_ADJUST"],
+          pagePermission: "PAGE_INVENTORY",
         },
         {
           name: "Lô hàng & Truy xuất",
           path: "/admin/batches",
           icon: Boxes,
           roles: ["SUPER_ADMIN", "ADMIN", "WAREHOUSE"],
-          permissions: ["INVENTORY_VIEW", "INVENTORY_IMPORT"],
+          pagePermission: "PAGE_BATCHES",
         },
         {
           name: "Danh mục",
           path: "/admin/categories",
           icon: FolderTree,
           roles: ["SUPER_ADMIN", "ADMIN", "MARKETING"],
-          permissions: ["BRAND_CATEGORY_MANAGE", "PRODUCT_CREATE", "PRODUCT_EDIT"],
+          pagePermission: "PAGE_CATEGORIES",
         },
         {
           name: "Thương hiệu",
           path: "/admin/brands",
           icon: Tags,
           roles: ["SUPER_ADMIN", "ADMIN", "MARKETING"],
-          permissions: ["BRAND_CATEGORY_MANAGE", "PRODUCT_CREATE", "PRODUCT_EDIT"],
+          pagePermission: "PAGE_BRANDS",
         },
       ],
     },
@@ -178,28 +196,28 @@ export default function AdminLayout() {
           path: "/admin/customers",
           icon: Users,
           roles: ["SUPER_ADMIN", "ADMIN", "STAFF_MANAGER", "SALES", "SUPPORT"],
-          permissions: ["CUSTOMER_VIEW", "CUSTOMER_MANAGE"],
+          pagePermission: "PAGE_CUSTOMERS",
         },
         {
           name: "Nhân sự & Phân quyền",
           path: "/admin/staff",
           icon: ShieldCheck,
           roles: ["SUPER_ADMIN", "ADMIN", "STAFF_MANAGER"],
-          permissions: ["STAFF_VIEW", "STAFF_MANAGE", "STAFF_PERMISSION_ASSIGN"],
+          pagePermission: "PAGE_STAFF",
         },
         {
           name: "Khuyến mãi",
           path: "/admin/vouchers",
           icon: Ticket,
           roles: ["SUPER_ADMIN", "ADMIN", "MARKETING", "SALES"],
-          permissions: ["PROMOTION_VIEW", "PROMOTION_MANAGE"],
+          pagePermission: "PAGE_VOUCHERS",
         },
         {
           name: "Nhật ký Hoạt động",
           path: "/admin/audit-logs",
           icon: History,
           roles: ["SUPER_ADMIN", "ADMIN", "STAFF_MANAGER"],
-          permissions: ["AUDIT_LOG_VIEW"],
+          pagePermission: "PAGE_AUDIT_LOGS",
         },
       ],
     },
@@ -236,6 +254,128 @@ export default function AdminLayout() {
     );
 
   const fallbackPath = allowedNavItems[0]?.path || "/admin/dashboard";
+  const allowedPermKey = allowedNavItems.map((i) => i.pagePermission).join(",");
+
+  const loadOperationalNotifications = useCallback(async () => {
+    if (!isAuthenticated || !isStaffOrAdmin) return;
+    const permSet = new Set(allowedPermKey ? allowedPermKey.split(",") : []);
+    setNotifLoading(true);
+    const items: OperationalNotificationItem[] = [];
+    try {
+      const tasks: Promise<void>[] = [];
+      if (permSet.has("PAGE_ORDERS")) {
+        tasks.push(
+          apiClient
+            .get<{ data?: { totalElements?: number } }>("/admin/orders", { params: { status: "PENDING", page: 0, size: 1 } })
+            .then((res) => {
+              const count = Number(res?.data?.totalElements ?? 0);
+              if (count > 0) {
+                items.push({
+                  id: "pending-orders",
+                  title: `${count} đơn hàng chờ xác nhận`,
+                  subtitle: "Cần kiểm duyệt và lên vận đơn GHN",
+                  count,
+                  path: "/admin/orders?status=PENDING",
+                  tone: "amber",
+                });
+              }
+            })
+            .catch(() => {})
+        );
+      }
+      if (permSet.has("PAGE_RETURNS")) {
+        tasks.push(
+          apiClient
+            .get<{ data?: { totalElements?: number; content?: unknown[] } }>("/admin/returns", { params: { status: "REQUESTED", page: 0, size: 1 } })
+            .then((res) => {
+              const count = Number(res?.data?.totalElements ?? res?.data?.content?.length ?? 0);
+              if (count > 0) {
+                items.push({
+                  id: "pending-returns",
+                  title: `${count} yêu cầu đổi trả mới`,
+                  subtitle: "Khách hàng đang chờ phản hồi xử lý",
+                  count,
+                  path: "/admin/returns?status=REQUESTED",
+                  tone: "rose",
+                });
+              }
+            })
+            .catch(() => {})
+        );
+      }
+      if (permSet.has("PAGE_FORECAST")) {
+        tasks.push(
+          apiClient
+            .get<{ data?: { criticalCount?: number; warningCount?: number } }>("/admin/batches/forecast/summary", { params: { days: 30 } })
+            .then((res) => {
+              const critical = Number(res?.data?.criticalCount ?? 0);
+              const warning = Number(res?.data?.warningCount ?? 0);
+              const totalAlert = critical + warning;
+              if (totalAlert > 0) {
+                items.push({
+                  id: "critical-stock",
+                  title: `${totalAlert} SKU cần nhập bổ sung (${critical} cạn kho)`,
+                  subtitle: "Cần lên kế hoạch nhập bổ sung sớm",
+                  count: totalAlert,
+                  path: "/admin/forecast?risk=CRITICAL",
+                  tone: "rose",
+                });
+              }
+            })
+            .catch(() => {})
+        );
+      }
+      if (permSet.has("PAGE_CUSTOMERS")) {
+        tasks.push(
+          apiClient
+            .get<{ data?: { totalElements?: number } }>("/admin/contacts", { params: { status: "PENDING", page: 0, size: 1 } })
+            .then((res) => {
+              const count = Number(res?.data?.totalElements ?? 0);
+              if (count > 0) {
+                items.push({
+                  id: "pending-contacts",
+                  title: `${count} liên hệ khách hàng chờ phản hồi`,
+                  subtitle: "Mở phân hệ Khách hàng > Liên hệ hỗ trợ",
+                  count,
+                  path: "/admin/customers?tab=contacts",
+                  tone: "blue",
+                });
+              }
+            })
+            .catch(() => {})
+        );
+      }
+      await Promise.all(tasks);
+      setNotifItems(items);
+    } finally {
+      setNotifLoading(false);
+    }
+  }, [isAuthenticated, isStaffOrAdmin, allowedPermKey]);
+
+  useEffect(() => {
+    void loadOperationalNotifications();
+  }, [loadOperationalNotifications]);
+
+  if (isLoading) {
+    if (!showAuthLoading) {
+      return <div className="min-h-[100dvh] bg-zinc-50" />;
+    }
+    return <div className="flex min-h-[100dvh] items-center justify-center bg-zinc-50 text-sm text-zinc-500">Đang tải...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!isStaffOrAdmin) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (currentPath === "/admin" || currentPath === "/admin/") {
+    return <Navigate to={fallbackPath} replace />;
+  }
+
+  const totalNotifBadge = notifItems.length;
 
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-zinc-50 font-sans">
@@ -247,7 +387,7 @@ export default function AdminLayout() {
         ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
       `}>
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
-          <Link to="/admin/dashboard" className="flex items-center gap-3 text-white">
+          <Link to={fallbackPath} className="flex items-center gap-3 text-white">
             <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-lg bg-white p-1.5">
               <img src={logo} alt="" className="h-full w-full object-contain" />
             </span>
@@ -336,10 +476,79 @@ export default function AdminLayout() {
               <span>Xem cửa hàng</span>
             </Link>
 
-            <button className="relative p-2 text-zinc-400 hover:text-zinc-600 transition-colors" title="Thông báo">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-            </button>
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !isNotifOpen;
+                  setIsNotifOpen(next);
+                  if (next) void loadOperationalNotifications();
+                }}
+                className="relative p-2 text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-slate-100 transition-colors"
+                title="Thông báo vận hành"
+                aria-label="Thông báo vận hành"
+              >
+                <Bell className="w-5 h-5" />
+                {totalNotifBadge > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-red-600 text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                    {totalNotifBadge > 99 ? "99+" : totalNotifBadge}
+                  </span>
+                )}
+              </button>
+
+              {isNotifOpen && (
+                <div className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                    <span className="text-xs font-black uppercase tracking-wider text-slate-900">
+                      Thông báo vận hành
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                      {notifItems.length} hạng mục
+                    </span>
+                  </div>
+                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                    {notifLoading && notifItems.length === 0 ? (
+                      <div className="px-4 py-6 text-center text-xs text-slate-400">
+                        Đang kiểm tra hàng đợi vận hành...
+                      </div>
+                    ) : notifItems.length === 0 ? (
+                      <div className="px-4 py-6 text-center text-xs text-slate-500">
+                        Không có cảnh báo tồn đọng nào cần xử lý ngay.
+                      </div>
+                    ) : (
+                      notifItems.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={item.path}
+                          onClick={() => setIsNotifOpen(false)}
+                          className="flex items-start gap-3 px-4 py-3 transition hover:bg-slate-50"
+                        >
+                          <span
+                            className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg ${
+                              item.tone === "rose"
+                                ? "bg-rose-50 text-rose-600"
+                                : item.tone === "amber"
+                                  ? "bg-amber-50 text-amber-600"
+                                  : "bg-blue-50 text-blue-600"
+                            }`}
+                          >
+                            {item.id === "pending-contacts" ? (
+                              <MessageSquare className="h-3.5 w-3.5" />
+                            ) : (
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-slate-900">{item.title}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-500">{item.subtitle}</p>
+                          </div>
+                        </Link>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-2 pl-2 border-l border-zinc-200">
               <div className="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">

@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
 import {
   Area,
   ComposedChart,
@@ -37,6 +36,7 @@ import AdminDateRangeFilter from "../../components/admin/AdminDateRangeFilter";
 import AdminMetricCard, { type AdminMetricTone } from "../../components/admin/AdminMetricCard";
 import AdminPanel from "../../components/admin/AdminPanel";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import {
   createAdminDateRange,
   getAdminDateRangeError,
@@ -133,13 +133,6 @@ function EmptyChart({ message }: { message: string }) {
 }
 
 export default function AdminDashboardPage() {
-  const { user } = useAuth();
-  const isSuperAdmin =
-    user?.role === "ROLE_SUPER_ADMIN" ||
-    user?.role === "SUPER_ADMIN" ||
-    user?.role === "ROLE_ADMIN" ||
-    user?.role === "ADMIN";
-
   const [range, setRange] = useState<AdminDateRangeValue>(() => createAdminDateRange("thirtyDays"));
   const [isDateFilterOpen, setDateFilterOpen] = useState(true);
   const rangeError = getAdminDateRangeError(range, 366);
@@ -151,6 +144,7 @@ export default function AdminDashboardPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [hasPartialData, setHasPartialData] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const showInitialSkeleton = useDelayedLoading(isInitialLoading);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
@@ -251,7 +245,7 @@ export default function AdminDashboardPage() {
   }, [exportDashboardCsv]);
 
   if (isInitialLoading) {
-    return <DashboardSkeleton />;
+    return showInitialSkeleton ? <DashboardSkeleton /> : <div className="min-h-[460px]" />;
   }
 
   if (!summary || error) {
@@ -289,11 +283,19 @@ export default function AdminDashboardPage() {
   const metrics: DashboardMetric[] = [
     {
       label: "Tổng doanh thu",
-      value: isSuperAdmin ? formatVND(summary.totalRevenue) : "•••••••• ₫",
-      change: isSuperAdmin ? summary.revenueChange : undefined,
-      helper: isSuperAdmin ? "so với kỳ trước" : "Bảo mật Ban Giám Đốc",
+      value: formatVND(summary.totalRevenue),
+      change: summary.revenueChange,
+      helper: "chỉ tính đơn hoàn thành",
       icon: CircleDollarSign,
-      tone: isSuperAdmin ? "emerald" : "slate",
+      tone: "emerald",
+    },
+    {
+      label: "Lợi nhuận gộp",
+      value: formatVND(summary.grossProfit),
+      change: summary.grossProfitChange,
+      helper: `Biên LN gộp ${summary.grossMarginPercent}%`,
+      icon: WalletCards,
+      tone: "emerald",
     },
     {
       label: "Tổng đơn hàng",
@@ -305,11 +307,11 @@ export default function AdminDashboardPage() {
     },
     {
       label: "Giá trị TB / đơn",
-      value: isSuperAdmin ? formatVND(summary.averageOrderValue) : "•••••••• ₫",
-      change: isSuperAdmin ? summary.averageOrderValueChange : undefined,
-      helper: isSuperAdmin ? "trên đơn hoàn thành" : "Bảo mật Ban Giám Đốc",
+      value: formatVND(summary.averageOrderValue),
+      change: summary.averageOrderValueChange,
+      helper: "trên đơn hoàn thành",
       icon: WalletCards,
-      tone: isSuperAdmin ? "orange" : "slate",
+      tone: "orange",
     },
     {
       label: "Khách hàng mới",
@@ -376,7 +378,8 @@ export default function AdminDashboardPage() {
   const orderStatusData = [
     { label: "Chờ xác nhận", value: summary.orderStatusCounts.PENDING ?? 0, color: "bg-amber-400" },
     { label: "Đang xử lý", value: (summary.orderStatusCounts.CONFIRMED ?? 0) + (summary.orderStatusCounts.PROCESSING ?? 0), color: "bg-blue-500" },
-    { label: "Đang giao", value: (summary.orderStatusCounts.SHIPPING ?? 0) + (summary.orderStatusCounts.DELIVERED ?? 0), color: "bg-violet-500" },
+    { label: "Đang giao", value: summary.orderStatusCounts.SHIPPING ?? 0, color: "bg-violet-500" },
+    { label: "Đã giao", value: summary.orderStatusCounts.DELIVERED ?? 0, color: "bg-cyan-500" },
     { label: "Hoàn thành", value: summary.orderStatusCounts.COMPLETED ?? 0, color: "bg-emerald-500" },
     { label: "Đã hủy", value: summary.orderStatusCounts.CANCELLED ?? 0, color: "bg-red-500" },
   ];
@@ -466,15 +469,13 @@ export default function AdminDashboardPage() {
 
       <section className="grid gap-2.5 2xl:grid-cols-12">
         <AdminPanel
-          title={isSuperAdmin ? "Doanh thu & số đơn hàng" : "Biến động số lượng đơn hàng"}
-          description={isSuperAdmin ? "Doanh thu hoàn tất và tổng số đơn phát sinh trong kỳ" : "Theo dõi lượng đơn phát sinh trong kỳ (Doanh thu tài chính bảo mật Ban Giám Đốc)"}
+          title="Doanh thu & số đơn hàng"
+          description="Doanh thu hoàn tất và tổng số đơn phát sinh trong kỳ"
           className="2xl:col-span-7"
           contentClassName="px-3 pb-2 pt-1"
         >
           <div className="mb-1 flex gap-4 text-[10px] font-semibold text-slate-500">
-            {isSuperAdmin && (
-              <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-500" />Doanh thu</span>
-            )}
+            <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-500" />Doanh thu</span>
             <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-blue-500" />Số đơn hàng</span>
           </div>
           <div className="h-52">
@@ -489,23 +490,17 @@ export default function AdminDashboardPage() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 9 }} />
-                  {isSuperAdmin && (
-                    <YAxis yAxisId="revenue" axisLine={false} tickLine={false} width={58} tick={{ fill: "#94a3b8", fontSize: 9 }} tickFormatter={formatCompactVND} />
-                  )}
-                  <YAxis yAxisId="orders" orientation={isSuperAdmin ? "right" : "left"} axisLine={false} tickLine={false} width={28} allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 9 }} />
+                  <YAxis yAxisId="revenue" axisLine={false} tickLine={false} width={58} tick={{ fill: "#94a3b8", fontSize: 9 }} tickFormatter={formatCompactVND} />
+                  <YAxis yAxisId="orders" orientation="right" axisLine={false} tickLine={false} width={28} allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 9 }} />
                   <Tooltip
                     formatter={(value, name) =>
                       name === "orderCount"
                         ? [`${Number(value)} đơn`, "Số đơn"]
-                        : isSuperAdmin
-                        ? [formatVND(Number(value)), "Doanh thu"]
-                        : ["Bảo mật", "Doanh thu"]
+                        : [formatVND(Number(value)), "Doanh thu"]
                     }
                     contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11 }}
                   />
-                  {isSuperAdmin && (
-                    <Area yAxisId="revenue" type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2.5} fill="url(#dashboardRevenueFill)" />
-                  )}
+                  <Area yAxisId="revenue" type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2.5} fill="url(#dashboardRevenueFill)" />
                   <Line yAxisId="orders" type="monotone" dataKey="orderCount" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 4 }} />
                 </ComposedChart>
               </ResponsiveContainer>
