@@ -12,6 +12,7 @@ export default function OtpVerifyPage() {
   const [email, setEmail] = useState(emailParam);
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -31,6 +32,7 @@ export default function OtpVerifyPage() {
     const newOtp = [...otp];
     newOtp[index] = value.slice(-1);
     setOtp(newOtp);
+    if (otpError) setOtpError(null);
 
     // Focus ô kế tiếp nếu có nhập số
     if (value && index < 5) {
@@ -66,6 +68,7 @@ export default function OtpVerifyPage() {
       return;
     }
 
+    setOtpError(null);
     setLoading(true);
     try {
       await AuthService.verifyOtp(email, otpCode);
@@ -74,6 +77,7 @@ export default function OtpVerifyPage() {
       navigate('/login?verified=true');
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Mã xác thực không hợp lệ hoặc đã hết hạn';
+      setOtpError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -90,6 +94,7 @@ export default function OtpVerifyPage() {
       toast.success('Mã OTP mới đã được gửi đến email của bạn!');
       setCountdown(60);
       setCanResend(false);
+      setOtpError(null);
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (err: any) {
@@ -131,6 +136,11 @@ export default function OtpVerifyPage() {
                 className="block w-full pl-10 pr-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-900 placeholder-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm transition-colors"
               />
             </div>
+            {otpError && (
+              <p className="mt-3 text-center text-xs font-medium text-red-600" role="alert">
+                {otpError}
+              </p>
+            )}
           </div>
 
           <div>
@@ -152,6 +162,11 @@ export default function OtpVerifyPage() {
                 />
               ))}
             </div>
+            {otpError && (
+              <p className="mt-3 text-center text-xs font-medium text-red-600" role="alert">
+                {otpError}
+              </p>
+            )}
           </div>
 
           <button

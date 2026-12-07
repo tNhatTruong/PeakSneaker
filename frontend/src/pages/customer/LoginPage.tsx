@@ -33,7 +33,7 @@ export default function LoginPage() {
         toast.success("Đăng nhập bằng Google thành công!");
         
         if (isStaffOrAdminRole(data.role)) {
-          navigate("/admin/dashboard", { replace: true });
+          navigate("/admin", { replace: true });
         } else {
           const from = location.state?.from?.pathname || "/";
           navigate(from, { replace: true });
@@ -62,9 +62,9 @@ export default function LoginPage() {
 
       toast.success("Đăng nhập thành công!");
       
-      // Redirect to admin dashboard if role is admin/staff
+      // Redirect to admin workspace (auto-routes to first granted page)
       if (isStaffOrAdminRole(data.role)) {
-        navigate("/admin/dashboard", { replace: true });
+        navigate("/admin", { replace: true });
       } else {
         // Redirect to previous page or home
         const from = location.state?.from?.pathname || "/";
@@ -89,8 +89,16 @@ export default function LoginPage() {
         
         <form className="mt-8 space-y-6" onSubmit={handleLogin}>
           {error && (
-            <div className="bg-red-50 text-red-500 p-3 rounded-md text-sm text-center">
-              {error}
+            <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm text-center space-y-2">
+              <p>{error}</p>
+              {error.toLowerCase().includes("otp") && email.trim() && (
+                <Link
+                  to={`/verify-otp?email=${encodeURIComponent(email.trim().toLowerCase())}`}
+                  className="inline-block font-bold underline text-zinc-900 hover:text-zinc-700"
+                >
+                  Đi tới trang xác thực OTP ngay →
+                </Link>
+              )}
             </div>
           )}
 

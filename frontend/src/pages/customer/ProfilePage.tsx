@@ -1,5 +1,5 @@
-import { User, Package, MapPin, Settings, Loader2, ShieldCheck, LogOut } from "lucide-react";
-import { useState, useEffect } from "react";
+import { User, Package, MapPin, Settings, Loader2, ShieldCheck, LogOut, Camera } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import OrderHistoryPage from "./OrderHistoryPage";
 import AddressBookTab from "./AddressBookTab";
@@ -13,24 +13,40 @@ export default function ProfilePage() {
   const [user, setUser] = useState<UserResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, logout, checkAuth } = useAuth();
 
-  // Form State
+  // Form State (chuẩn đồng bộ với RegisterPage & Google OAuth2: Họ = lastName, Tên = firstName)
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
     const fetchUser = async () => {
       try {
         setLoading(true);
         const data = await AuthService.getMe();
         setUser(data);
-        if (data.fullName) {
-          const parts = data.fullName.split(" ");
-          setFirstName(parts.shift() || "");
-          setLastName(parts.join(" ") || "");
+        if (data.firstName || data.lastName) {
+          setFirstName((data.firstName || "").trim());
+          setLastName((data.lastName || "").trim());
+        } else if (data.fullName) {
+          const parts = data.fullName.trim().split(/\s+/);
+          if (parts.length > 1) {
+            setLastName(parts.slice(0, -1).join(" "));
+            setFirstName(parts[parts.length - 1]);
+          } else {
+            setFirstName(parts[0] || "");
+            setLastName("");
+          }
         }
         setPhone(data.phone || "");
       } catch (err) {
@@ -40,27 +56,56 @@ export default function ProfilePage() {
         setLoading(false);
       }
     };
-    fetchUser();
-  }, []);
+    void fetchUser();
+  }, [authLoading, isAuthenticated, navigate]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName || !lastName || !phone) {
+    if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
       toast.error("Vui lòng điền đầy đủ thông tin bắt buộc.");
       return;
     }
     try {
       setIsSaving(true);
-      await AuthService.updateMe({ firstName, lastName, phone });
+      const updated = await AuthService.updateMe({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+      });
+      setUser(updated);
+      await checkAuth();
       toast.success("Cập nhật thông tin thành công!");
-      // reload user info
-      const data = await AuthService.getMe();
-      setUser(data);
     } catch (err) {
       console.error(err);
       toast.error("Cập nhật thông tin thất bại.");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ảnh đại diện tối đa 5MB.");
+      return;
+    }
+    try {
+      setIsUploadingAvatar(true);
+      const updated = await AuthService.uploadAvatar(file);
+      setUser(updated);
+      await checkAuth();
+      toast.success("Cập nhật ảnh đại diện thành công!");
+    } catch (err) {
+      console.error(err);
+      toast.error("Không thể tải ảnh đại diện lên.");
+    } finally {
+      setIsUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
     }
   };
 
@@ -82,11 +127,37 @@ export default function ProfilePage() {
         <div className="w-full flex-shrink-0 lg:w-64">
           <div className="bg-zinc-50 p-6 rounded-xl border border-zinc-200">
             <div className="flex items-center space-x-4 mb-6">
-              <div className="w-12 h-12 bg-black text-white rounded-full flex items-center justify-center font-bold text-lg uppercase">
-                {user?.fullName ? user.fullName.charAt(0) : "U"}
+              <div className="relative shrink-0">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName || "Avatar"}
+                    className="w-14 h-14 rounded-full object-cover border border-zinc-200"
+                  />
+                ) : (
+                  <div className="w-14 h-14 bg-black text-white rounded-full flex items-center justify-center font-bold text-lg uppercase">
+                    {user?.firstName ? user.firstName.charAt(0) : user?.fullName ? user.fullName.charAt(0) : "U"}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={isUploadingAvatar}
+                  onClick={() => avatarInputRef.current?.click()}
+                  title="Đổi ảnh đại diện"
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-zinc-300 shadow-sm flex items-center justify-center text-zinc-700 hover:bg-zinc-100 disabled:opacity-50"
+                >
+                  {isUploadingAvatar ? <Loader2 className="w-3 h-3 animate-spin" /> : <Camera className="w-3 h-3" />}
+                </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarFileChange}
+                />
               </div>
-              <div>
-                <h3 className="font-bold text-zinc-900">{user?.fullName || "Người dùng"}</h3>
+              <div className="min-w-0">
+                <h3 className="font-bold text-zinc-900 truncate">{user?.fullName || "Người dùng"}</h3>
                 {(() => {
 
                   const isAdmin = isStaffOrAdminRole(user?.role);
@@ -104,7 +175,7 @@ export default function ProfilePage() {
               const isAdmin = isStaffOrAdminRole(user?.role);
               return isAdmin ? (
                 <Link
-                  to="/admin/dashboard"
+                  to="/admin"
                   className="mb-4 flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-lg transition-colors shadow-sm"
                 >
                   <ShieldCheck className="w-4 h-4 text-zinc-950" />
@@ -146,11 +217,11 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-zinc-700 mb-2">Họ</label>
-                    <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} required className="w-full px-4 py-2.5 border border-zinc-300 rounded-md focus:ring-zinc-900 focus:border-zinc-900" />
+                    <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} required className="w-full px-4 py-2.5 border border-zinc-300 rounded-md focus:ring-zinc-900 focus:border-zinc-900" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-zinc-700 mb-2">Tên</label>
-                    <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} required className="w-full px-4 py-2.5 border border-zinc-300 rounded-md focus:ring-zinc-900 focus:border-zinc-900" />
+                    <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} required className="w-full px-4 py-2.5 border border-zinc-300 rounded-md focus:ring-zinc-900 focus:border-zinc-900" />
                   </div>
                 </div>
                 <div>
@@ -158,7 +229,7 @@ export default function ProfilePage() {
                   <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} required className="w-full px-4 py-2.5 border border-zinc-300 rounded-md focus:ring-zinc-900 focus:border-zinc-900" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700 mb-2">Email (Không thể thay đổi)</label>
+                  <label className="block text-sm font-medium text-zinc-700 mb-2">Email</label>
                   <input type="email" value={user?.email || ""} disabled className="w-full px-4 py-2.5 border border-zinc-200 bg-zinc-50 rounded-md text-zinc-500" />
                 </div>
                 <div className="pt-4 flex items-center gap-4">

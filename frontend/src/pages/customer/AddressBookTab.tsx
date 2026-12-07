@@ -5,8 +5,10 @@ import type { AddressResponse, AddressRequest } from "../../services/addressServ
 import { getProvinces, getDistricts, getWards } from "../../services/shippingService";
 import type { Province, District, Ward } from "../../services/shippingService";
 import toast from "react-hot-toast";
+import { useConfirm } from "../../hooks/useConfirm";
 
 export default function AddressBookTab() {
+  const { confirm } = useConfirm();
   const [addresses, setAddresses] = useState<AddressResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -129,7 +131,13 @@ export default function AddressBookTab() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm("Bạn có chắc muốn xóa địa chỉ này?")) return;
+    const accepted = await confirm({
+      title: "Xóa địa chỉ",
+      message: "Bạn có chắc muốn xóa địa chỉ này khỏi sổ địa chỉ?",
+      confirmLabel: "Xóa địa chỉ",
+      tone: "danger",
+    });
+    if (!accepted) return;
     try {
       await deleteAddress(id);
       toast.success("Xóa địa chỉ thành công");
@@ -253,7 +261,7 @@ export default function AddressBookTab() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Địa chỉ cụ thể (Số nhà, tên đường) <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Địa chỉ cụ thể <span className="text-red-500">*</span></label>
             <input type="text" value={streetDetail} onChange={e => setStreetDetail(e.target.value)} className="w-full px-3 py-2 border border-zinc-300 rounded focus:ring-black focus:border-black" placeholder="Ví dụ: Số 12, Ngõ 10" required />
           </div>
 
