@@ -54,10 +54,6 @@ public class User {
     @Builder.Default
     private Boolean isActive = true;
 
-    @Transient
-    @Builder.Default
-    private Boolean hasPassword = false;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();

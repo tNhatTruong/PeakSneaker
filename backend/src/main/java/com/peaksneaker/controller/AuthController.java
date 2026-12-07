@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -59,6 +60,18 @@ public class AuthController {
         }
         UserResponse response = authService.updateMe(userDetails.getId(), request);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật thông tin thành công!", response));
+    }
+
+    @PostMapping("/avatar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<UserResponse>> updateAvatar(
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @RequestParam("file") MultipartFile file) {
+        if (userDetails == null) {
+            throw new IllegalArgumentException("Người dùng chưa được xác thực.");
+        }
+        UserResponse response = authService.updateAvatar(userDetails.getId(), file);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật ảnh đại diện thành công!", response));
     }
     @PostMapping("/password")
     @PreAuthorize("isAuthenticated()")

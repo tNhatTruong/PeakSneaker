@@ -17,6 +17,8 @@ import com.peaksneaker.security.JwtUtils;
 import com.peaksneaker.security.UserDetailsImpl;
 import com.peaksneaker.service.AuthService;
 import com.peaksneaker.service.EmailService;
+import com.peaksneaker.service.cloudservice.CloudinaryService;
+import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
@@ -40,7 +42,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -55,6 +56,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final EmailService emailService;
+    private final CloudinaryService cloudinaryService;
 
     // Cache lưu trữ mã OTP trong bộ nhớ với thời hạn 5 phút
     private static final Map<String, TokenEntry> OTP_CACHE = new ConcurrentHashMap<>();
@@ -72,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
-    private List<String> resolveEffectivePermissions(User user) {
+    private UserDetailsImpl buildUserDetailsWithPermissions(User user) {
         List<String> granted = new ArrayList<>();
         List<String> revoked = new ArrayList<>();
         if (userPermissionRepository != null && user.getId() != null) {
@@ -85,10 +87,41 @@ public class AuthServiceImpl implements AuthService {
                 }
             }
         }
-        UserDetailsImpl details = UserDetailsImpl.build(user, granted, revoked);
+        return UserDetailsImpl.build(user, granted, revoked);
+    }
+
+    private String resolveAvatarUrl(String storedAvatar) {
+        if (storedAvatar == null || storedAvatar.isBlank()) {
+            return null;
+        }
+        if (storedAvatar.startsWith("http://") || storedAvatar.startsWith("https://")) {
+            return storedAvatar;
+        }
+        return cloudinaryService != null ? cloudinaryService.creteImageUrl(storedAvatar) : storedAvatar;
+    }
+
+    private UserResponse buildUserResponse(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .fullName(user.getFullname())
+                .phone(user.getPhone())
+                .avatarUrl(resolveAvatarUrl(user.getAvatarUrl()))
+                .role(user.getRole())
+                .isVerified(user.getIsVerified())
+                .isActive(user.getIsActive())
+                .hasPassword(user.getHasPassword())
+                .permissions(resolveEffectivePermissions(user))
+                .build();
+    }
+
+    private List<String> resolveEffectivePermissions(User user) {
+        UserDetailsImpl details = buildUserDetailsWithPermissions(user);
         return details.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .filter(auth -> !auth.startsWith("ROLE_"))
+                .filter(auth -> auth.startsWith("PAGE_"))
                 .sorted()
                 .toList();
     }
@@ -115,7 +148,6 @@ public class AuthServiceImpl implements AuthService {
                 .role(Role.USER)
                 .isActive(true)
                 .isVerified(false)
-                .hasPassword(true)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -184,8 +216,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginResponse login(LoginRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        User existingUser = userRepository.findByEmail(normalizedEmail).orElse(null);
+        if (existingUser != null && !Boolean.TRUE.equals(existingUser.getHasPassword())) {
+            throw new BadRequestException("Tài khoản này đăng nhập bằng Google và chưa thiết lập mật khẩu. Vui lòng đăng nhập với Google hoặc dùng tính năng Quên mật khẩu.");
+        }
+
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail().trim().toLowerCase(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
 
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
@@ -203,6 +241,7 @@ public class AuthServiceImpl implements AuthService {
                 .token(jwt)
                 .userId(user.getId())
                 .fullName(user.getFullname())
+                .avatarUrl(resolveAvatarUrl(user.getAvatarUrl()))
                 .role(user.getRole())
                 .hasPassword(user.getHasPassword())
                 .permissions(resolveEffectivePermissions(user))
@@ -215,15 +254,7 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
 
-        return UserResponse.builder()
-                .id(user.getId())
-                .email(user.getEmail())
-                .fullName(user.getFullname())
-                .phone(user.getPhone())
-                .role(user.getRole())
-                .hasPassword(user.getHasPassword())
-                .permissions(resolveEffectivePermissions(user))
-                .build();
+        return buildUserResponse(user);
     }
 
     @Override
@@ -250,20 +281,23 @@ public class AuthServiceImpl implements AuthService {
             String email = ((String) payload.get("email")).toLowerCase();
             String firstName = (String) payload.get("given_name");
             String lastName = (String) payload.get("family_name");
+            String googleId = payload.get("sub") != null ? String.valueOf(payload.get("sub")) : null;
+            String pictureUrl = payload.get("picture") instanceof String pic && !pic.isBlank() ? pic : null;
 
             User user = userRepository.findByEmail(email).orElse(null);
 
             if (user == null) {
                 user = User.builder()
                         .email(email)
-                        .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
-                        .firstName(firstName != null ? firstName : "User")
+                        .passwordHash(null)
+                        .googleId(googleId)
+                        .avatarUrl(pictureUrl)
+                        .firstName(firstName != null && !firstName.isBlank() ? firstName : "User")
                         .lastName(lastName != null ? lastName : "")
                         .phone(null)
                         .role(Role.USER)
                         .isActive(true)
                         .isVerified(true)
-                        .hasPassword(false)
                         .build();
                 user = userRepository.save(user);
 
@@ -276,13 +310,25 @@ public class AuthServiceImpl implements AuthService {
                 if (Boolean.FALSE.equals(user.getIsActive())) {
                     throw new BadRequestException("Tài khoản đã bị tạm khóa hoặc ngừng hoạt động.");
                 }
+                boolean updated = false;
                 if (Boolean.FALSE.equals(user.getIsVerified())) {
                     user.setIsVerified(true);
+                    updated = true;
+                }
+                if (user.getGoogleId() == null && googleId != null) {
+                    user.setGoogleId(googleId);
+                    updated = true;
+                }
+                if ((user.getAvatarUrl() == null || user.getAvatarUrl().isBlank()) && pictureUrl != null) {
+                    user.setAvatarUrl(pictureUrl);
+                    updated = true;
+                }
+                if (updated) {
                     user = userRepository.save(user);
                 }
             }
 
-            UserDetails userDetails = UserDetailsImpl.build(user);
+            UserDetails userDetails = buildUserDetailsWithPermissions(user);
             Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(authentication);
             String jwt = jwtUtils.generateJwtToken(authentication);
@@ -291,11 +337,14 @@ public class AuthServiceImpl implements AuthService {
                 .token(jwt)
                 .userId(user.getId())
                 .fullName(user.getFullname())
+                .avatarUrl(resolveAvatarUrl(user.getAvatarUrl()))
                 .role(user.getRole())
                 .hasPassword(user.getHasPassword())
                 .permissions(resolveEffectivePermissions(user))
                 .build();
 
+        } catch (BadRequestException e) {
+            throw e;
         } catch (Exception e) {
             throw new BadRequestException("Lỗi xác thực Google: " + e.getMessage());
         }
@@ -310,15 +359,24 @@ public class AuthServiceImpl implements AuthService {
         user.updateProfile(request.getFirstName(), request.getLastName(), request.getPhone());
         userRepository.save(user);
         
-        return UserResponse.builder()
-                .id(user.getId())
-                .email(user.getEmail())
-                .fullName(user.getFullname())
-                .phone(user.getPhone())
-                .role(user.getRole())
-                .hasPassword(user.getHasPassword())
-                .permissions(resolveEffectivePermissions(user))
-                .build();
+        return buildUserResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateAvatar(Long userId, MultipartFile file) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
+        try {
+            String uploadedImageName = cloudinaryService.upload(file);
+            user.setAvatarUrl(cloudinaryService.creteImageUrl(uploadedImageName));
+            userRepository.save(user);
+            return buildUserResponse(user);
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BadRequestException("Không thể tải ảnh đại diện lên: " + e.getMessage());
+        }
     }
 
     @Override
@@ -344,7 +402,6 @@ public class AuthServiceImpl implements AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        user.setHasPassword(true);
         userRepository.save(user);
     }
 
@@ -386,7 +443,6 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "email", email));
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        user.setHasPassword(true);
         userRepository.save(user);
         RESET_PASSWORD_CACHE.remove(email);
     }

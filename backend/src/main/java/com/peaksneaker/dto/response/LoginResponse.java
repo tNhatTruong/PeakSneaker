@@ -14,6 +14,7 @@ public class LoginResponse {
     private String token;
     private Long userId;
     private String fullName;
+    private String avatarUrl;
     private Role role;
     private Boolean hasPassword;
     private java.util.List<String> permissions;
