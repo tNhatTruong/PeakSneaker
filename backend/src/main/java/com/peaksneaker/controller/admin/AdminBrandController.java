@@ -8,6 +8,7 @@ import com.peaksneaker.service.BrandService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +21,7 @@ public class AdminBrandController {
     private final BrandService brandService;
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('PAGE_BRANDS', 'PAGE_PRODUCTS', 'PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<BrandResponse>>> searchBrands(
             @RequestParam(required = false) String keyword) {
         List<BrandResponse> brands = brandService.searchBrands(keyword);
@@ -27,12 +29,14 @@ public class AdminBrandController {
     }
 
     @PostMapping(consumes = "multipart/form-data")
+    @PreAuthorize("hasAnyAuthority('PAGE_BRANDS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<BrandResponse>> createBrand(@Valid @ModelAttribute BrandRequest request) {
         BrandResponse brand = brandService.createBrand(request);
         return ResponseEntity.ok(ApiResponse.success("Thêm mới thương hiệu thành công", brand));
     }
 
     @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    @PreAuthorize("hasAnyAuthority('PAGE_BRANDS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<BrandResponse>> updateBrand(
             @PathVariable Long id,
             @Valid @ModelAttribute BrandRequest request) {
@@ -41,6 +45,7 @@ public class AdminBrandController {
     }
 
     @PatchMapping("/{id}/visibility")
+    @PreAuthorize("hasAnyAuthority('PAGE_BRANDS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<BrandResponse>> updateVisibility(
             @PathVariable Long id,
             @Valid @RequestBody BrandVisibilityRequest request) {
@@ -49,6 +54,7 @@ public class AdminBrandController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('PAGE_BRANDS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteBrand(@PathVariable Long id) {
         brandService.deleteBrand(id);
         return ResponseEntity.ok(ApiResponse.success("Xóa thương hiệu thành công", null));

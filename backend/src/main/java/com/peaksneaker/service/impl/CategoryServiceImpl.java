@@ -27,17 +27,34 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional(readOnly = true)
     public List<CategoryResponse> getAllCategories() {
-        return categoryRepository.findAllByIsActiveTrue().stream()
-                .map(this::toResponse)
+        List<Category> categories = categoryRepository.findAllByIsActiveTrue();
+        java.util.Map<Long, Long> countsByCategoryId = getActiveProductCountsMap();
+        return categories.stream()
+                .map(c -> CategoryResponse.fromEntity(c, countsByCategoryId.getOrDefault(c.getId(), 0L)))
                 .collect(Collectors.toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CategoryResponse> getAllCategoriesForAdmin() {
-        return categoryRepository.findAll().stream()
-                .map(this::toResponse)
+        List<Category> categories = categoryRepository.findAll();
+        java.util.Map<Long, Long> countsByCategoryId = getActiveProductCountsMap();
+        return categories.stream()
+                .map(c -> CategoryResponse.fromEntity(c, countsByCategoryId.getOrDefault(c.getId(), 0L)))
                 .collect(Collectors.toList());
+    }
+
+    private java.util.Map<Long, Long> getActiveProductCountsMap() {
+        java.util.Map<Long, Long> map = new java.util.HashMap<>();
+        List<Object[]> rows = productRepository.countActiveProductsGroupByCategory();
+        if (rows != null) {
+            for (Object[] row : rows) {
+                if (row != null && row.length >= 2 && row[0] instanceof Number id && row[1] instanceof Number cnt) {
+                    map.put(id.longValue(), cnt.longValue());
+                }
+            }
+        }
+        return map;
     }
 
     @Override

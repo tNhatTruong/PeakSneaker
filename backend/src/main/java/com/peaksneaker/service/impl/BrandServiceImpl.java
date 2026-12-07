@@ -37,10 +37,7 @@ public class BrandServiceImpl implements BrandService {
     @Override
     public List<BrandResponse> getAllActiveBrands() {
         List<Brand> brands = brandRepository.findAllPubliclyVisible();
-        Map<Long, String> imageUrls = resolveSilhouetteImages(brands);
-        return brands.stream()
-                .map(brand -> mapToResponse(brand, imageUrls))
-                .collect(Collectors.toList());
+        return mapBrandsBatch(brands);
     }
 
     @Override
@@ -48,10 +45,7 @@ public class BrandServiceImpl implements BrandService {
         List<Brand> matchingBrands = brandRepository.findAllByOrderByNameAsc().stream()
                 .filter(b -> keyword == null || keyword.isEmpty() || b.getName().toLowerCase().contains(keyword.toLowerCase()))
                 .collect(Collectors.toList());
-        Map<Long, String> imageUrls = resolveSilhouetteImages(matchingBrands);
-        return matchingBrands.stream()
-                .map(brand -> mapToResponse(brand, imageUrls))
-                .collect(Collectors.toList());
+        return mapBrandsBatch(matchingBrands);
     }
 
     @Override
@@ -127,8 +121,44 @@ public class BrandServiceImpl implements BrandService {
         brandRepository.delete(brand);
     }
 
+    private List<BrandResponse> mapBrandsBatch(List<Brand> brands) {
+        if (brands.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, String> imageUrls = resolveSilhouetteImages(brands);
+        Map<Long, Long> brandCounts = toCountMap(productRepository.countActiveProductsGroupByBrand());
+        Map<Long, Long> silhouetteCounts = toCountMap(productRepository.countActiveProductsGroupBySilhouette());
+        return brands.stream()
+                .map(brand -> mapToResponse(brand, imageUrls, brandCounts, silhouetteCounts))
+                .collect(Collectors.toList());
+    }
+
+    private Map<Long, Long> toCountMap(List<Object[]> rows) {
+        Map<Long, Long> result = new java.util.HashMap<>();
+        if (rows != null) {
+            for (Object[] row : rows) {
+                if (row != null && row.length >= 2 && row[0] instanceof Number id && row[1] instanceof Number cnt) {
+                    result.put(id.longValue(), cnt.longValue());
+                }
+            }
+        }
+        return result;
+    }
+
     private BrandResponse mapToResponse(Brand brand, Map<Long, String> silhouetteImageUrls) {
         long activeProductCount = productRepository.countByBrandIdAndIsDeletedFalse(brand.getId());
+        Map<Long, Long> brandCounts = Map.of(brand.getId(), activeProductCount);
+        Map<Long, Long> silhouetteCounts = brand.getSilhouettes() == null ? Map.of() : toCountMap(productRepository.countActiveProductsGroupBySilhouette());
+        return mapToResponse(brand, silhouetteImageUrls, brandCounts, silhouetteCounts);
+    }
+
+    private BrandResponse mapToResponse(
+            Brand brand,
+            Map<Long, String> silhouetteImageUrls,
+            Map<Long, Long> brandCounts,
+            Map<Long, Long> silhouetteCounts
+    ) {
+        long activeProductCount = brandCounts.getOrDefault(brand.getId(), 0L);
         List<SilhouetteResponse> silhouetteResponses = null;
         if (brand.getSilhouettes() != null) {
             silhouetteResponses = brand.getSilhouettes().stream()
@@ -137,7 +167,7 @@ public class BrandServiceImpl implements BrandService {
                             .name(s.getName())
                             .slug(s.getSlug())
                             .imageUrl(silhouetteImageUrls.get(s.getId()))
-                            .activeProductCount(productRepository.countBySilhouetteIdAndIsDeletedFalse(s.getId()))
+                            .activeProductCount(silhouetteCounts.getOrDefault(s.getId(), 0L))
                             .build())
                     .collect(Collectors.toList());
         }
