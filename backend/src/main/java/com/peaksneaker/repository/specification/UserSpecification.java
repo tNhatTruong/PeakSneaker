@@ -28,10 +28,15 @@ public class UserSpecification {
             }
 
             if (role != null) {
-                if (role == Role.USER || role == Role.ROLE_CUSTOMER) {
-                    predicates.add(root.get("role").in(Role.USER, Role.ROLE_CUSTOMER));
-                } else {
-                    predicates.add(root.get("role").in(Role.ADMIN, Role.ROLE_ADMIN));
+                switch (role) {
+                    case USER, ROLE_CUSTOMER -> predicates.add(root.get("role").in(Role.USER, Role.ROLE_CUSTOMER));
+                    case SUPER_ADMIN, ROLE_SUPER_ADMIN -> predicates.add(root.get("role").in(Role.SUPER_ADMIN, Role.ROLE_SUPER_ADMIN));
+                    case STAFF_MANAGER, ROLE_STAFF_MANAGER -> predicates.add(root.get("role").in(Role.STAFF_MANAGER, Role.ROLE_STAFF_MANAGER));
+                    case WAREHOUSE, ROLE_WAREHOUSE -> predicates.add(root.get("role").in(Role.WAREHOUSE, Role.ROLE_WAREHOUSE));
+                    case SALES, ROLE_SALES -> predicates.add(root.get("role").in(Role.SALES, Role.ROLE_SALES));
+                    case SUPPORT, ROLE_SUPPORT -> predicates.add(root.get("role").in(Role.SUPPORT, Role.ROLE_SUPPORT));
+                    case MARKETING, ROLE_MARKETING -> predicates.add(root.get("role").in(Role.MARKETING, Role.ROLE_MARKETING));
+                    case ADMIN, ROLE_ADMIN -> predicates.add(root.get("role").in(Role.ADMIN, Role.ROLE_ADMIN));
                 }
             }
 

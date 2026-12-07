@@ -119,7 +119,7 @@ public class StaffServiceImpl implements StaffService {
         StaffProfile savedProfile = staffProfileRepository.save(profile);
 
         if (request.getCustomPermissions() != null && !request.getCustomPermissions().isEmpty()) {
-            saveCustomPermissions(savedUser, request.getCustomPermissions());
+            savePagePermissions(savedUser, request.getCustomPermissions());
         }
 
         return mapToStaffResponse(savedProfile);
@@ -191,6 +191,7 @@ public class StaffServiceImpl implements StaffService {
 
         // Reset user custom permissions to inherit role defaults
         userPermissionRepository.deleteByUserId(user.getId());
+        userPermissionRepository.flush();
 
         return mapToStaffResponse(profile);
     }
@@ -203,16 +204,20 @@ public class StaffServiceImpl implements StaffService {
 
         User user = profile.getUser();
 
-        // Không ai được phép can thiệp quyền của Super Admin
-        if (user.getRole() == Role.ROLE_SUPER_ADMIN || user.getRole() == Role.SUPER_ADMIN) {
-            throw new BadRequestException("Không thể thay đổi quyền hạn của Quản trị viên tối cao (SUPER_ADMIN).");
+        // Không ai được phép can thiệp quyền của Super Admin / Admin
+        if (user.getRole() == Role.ROLE_SUPER_ADMIN || user.getRole() == Role.SUPER_ADMIN
+                || user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ADMIN) {
+            throw new BadRequestException("Không thể thay đổi quyền hạn của Quản trị viên (SUPER_ADMIN).");
+        }
+
+        if (user.getEmail().equalsIgnoreCase(performedBy)) {
+            throw new BadRequestException("Không thể tự thay đổi quyền truy cập trang của chính mình.");
         }
 
         userPermissionRepository.deleteByUserId(user.getId());
+        userPermissionRepository.flush();
 
-        if (request.getPermissions() != null) {
-            saveCustomPermissions(user, request.getPermissions());
-        }
+        savePagePermissions(user, request != null ? request.getPermissions() : List.of());
 
         return mapToStaffResponse(profile);
     }
@@ -275,36 +280,50 @@ public class StaffServiceImpl implements StaffService {
                 .collect(Collectors.toList());
     }
 
-    private void saveCustomPermissions(User user, List<String> permissionCodes) {
-        for (String code : permissionCodes) {
-            permissionRepository.findByCode(code.trim()).ifPresent(p -> {
-                UserPermission up = UserPermission.builder()
-                        .id(new UserPermission.UserPermissionId(user.getId(), p.getId()))
-                        .user(user)
-                        .permission(p)
-                        .isGranted(true)
-                        .build();
-                userPermissionRepository.save(up);
-            });
+    private void savePagePermissions(User user, List<String> permissionCodes) {
+        Set<String> requestedCodes = permissionCodes == null
+                ? Set.of()
+                : permissionCodes.stream()
+                        .filter(Objects::nonNull)
+                        .map(String::trim)
+                        .collect(Collectors.toSet());
+
+        List<Permission> allPagePermissions = permissionRepository.findAll();
+        for (Permission perm : allPagePermissions) {
+            boolean granted = requestedCodes.contains(perm.getCode());
+            UserPermission up = UserPermission.builder()
+                    .id(new UserPermission.UserPermissionId(user.getId(), perm.getId()))
+                    .user(user)
+                    .permission(perm)
+                    .isGranted(granted)
+                    .build();
+            userPermissionRepository.save(up);
         }
+        userPermissionRepository.flush();
     }
 
     private StaffResponse mapToStaffResponse(StaffProfile profile) {
         User user = profile.getUser();
         String roleStr = user.getRole() != null ? user.getRole().name() : "ROLE_WAREHOUSE";
 
-        // Collect effective permissions: Role permissions + User granted permissions
+        // Collect effective page permissions: Admin gets all pages; Staff gets Role defaults + User overrides
         Set<String> effectivePermissions = new HashSet<>();
-        appRoleRepository.findByCode(roleStr).ifPresent(r -> {
-            r.getPermissions().forEach(p -> effectivePermissions.add(p.getCode()));
-        });
+        if ("ROLE_SUPER_ADMIN".equals(roleStr) || "SUPER_ADMIN".equals(roleStr)
+                || "ROLE_ADMIN".equals(roleStr) || "ADMIN".equals(roleStr)) {
+            permissionRepository.findAll().forEach(p -> effectivePermissions.add(p.getCode()));
+        } else {
+            appRoleRepository.findByCode(roleStr).ifPresent(r -> {
+                r.getPermissions().forEach(p -> effectivePermissions.add(p.getCode()));
+            });
 
-        List<UserPermission> userPerms = userPermissionRepository.findByUserId(user.getId());
-        for (UserPermission up : userPerms) {
-            if (Boolean.TRUE.equals(up.getIsGranted())) {
-                effectivePermissions.add(up.getPermission().getCode());
-            } else {
-                effectivePermissions.remove(up.getPermission().getCode());
+            List<UserPermission> userPerms = userPermissionRepository.findByUserId(user.getId());
+            for (UserPermission up : userPerms) {
+                if (up.getPermission() == null || up.getPermission().getCode() == null) continue;
+                if (Boolean.TRUE.equals(up.getIsGranted())) {
+                    effectivePermissions.add(up.getPermission().getCode());
+                } else {
+                    effectivePermissions.remove(up.getPermission().getCode());
+                }
             }
         }
 
