@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import AdminLayout from "./components/admin/AdminLayout";
 import Layout from "./components/common/Layout";
 import ScrollToTop from "./components/common/ScrollToTop";
+import { useDelayedLoading } from "./hooks/useDelayedLoading";
 
 const HomePage = lazy(() => import("./pages/customer/HomePage"));
 const ShopPage = lazy(() => import("./pages/customer/ShopPage"));
@@ -27,6 +28,7 @@ const VnpayReturnPage = lazy(() =>
 const OrderSuccessPage = lazy(() =>
   import("./pages/customer/OrderSuccessPage").then((module) => ({ default: module.OrderSuccessPage })),
 );
+const NotFoundPage = lazy(() => import("./pages/customer/NotFoundPage"));
 
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
 const AdminOrdersPage = lazy(() => import("./pages/admin/AdminOrdersPage"));
@@ -42,11 +44,17 @@ const AdminPromotionsPage = lazy(() => import("./pages/admin/AdminPromotionsPage
 const AdminCategoriesPage = lazy(() => import("./pages/admin/AdminCategoriesPage"));
 const AdminStaffPage = lazy(() => import("./pages/admin/AdminStaffPage"));
 
-const PageFallback = () => (
-  <div className="flex min-h-[40vh] items-center justify-center text-sm text-gray-500" role="status">
-    Đang tải nội dung...
-  </div>
-);
+const PageFallback = () => {
+  const showFallback = useDelayedLoading(true, 180);
+  if (!showFallback) {
+    return <div className="min-h-[40vh]" aria-hidden="true" />;
+  }
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center text-sm text-zinc-500" role="status">
+      Đang tải...
+    </div>
+  );
+};
 
 function App() {
   return (
@@ -74,9 +82,11 @@ function App() {
             <Route path="vouchers" element={<VouchersPage />} />
             <Route path="vnpay-return" element={<VnpayReturnPage />} />
             <Route path="order-success" element={<OrderSuccessPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
 
           <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={null} />
             <Route path="dashboard" element={<AdminDashboardPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="returns" element={<AdminReturnsPage />} />

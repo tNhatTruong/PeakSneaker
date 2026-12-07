@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { AuthService, type UserResponse } from '../services/authService';
+import { WishlistService } from '../services/wishlistService';
 interface AuthContextType {
   user: UserResponse | null;
   isAuthenticated: boolean;
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     localStorage.removeItem('token');
+    WishlistService.clearCache();
     setUser(null);
     
     // Clear cart context
