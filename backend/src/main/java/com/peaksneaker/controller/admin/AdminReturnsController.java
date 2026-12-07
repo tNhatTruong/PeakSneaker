@@ -27,7 +27,7 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/v1/admin/returns")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyAuthority('ORDER_RETURN_MANAGE', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN', 'ROLE_WAREHOUSE', 'WAREHOUSE', 'ROLE_SUPPORT', 'SUPPORT', 'ROLE_STAFF_MANAGER', 'STAFF_MANAGER', 'ROLE_SALES', 'SALES')")
+@PreAuthorize("hasAnyAuthority('PAGE_RETURNS', 'PAGE_DASHBOARD', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
 public class AdminReturnsController {
 
     private final OrderReturnService orderReturnService;
@@ -73,6 +73,7 @@ public class AdminReturnsController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyAuthority('PAGE_RETURNS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<OrderReturnResponse>> processReturn(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetailsImpl userDetails,

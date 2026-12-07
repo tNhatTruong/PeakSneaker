@@ -17,6 +17,7 @@ import java.time.Instant;
 public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, Long>, JpaSpecificationExecutor<InventoryBatch> {
     List<InventoryBatch> findByVariantId(Long variantId);
     List<InventoryBatch> findByVariantIdOrderByReceivedDateDescIdDesc(Long variantId);
+    Optional<InventoryBatch> findTopByVariantIdOrderByReceivedDateDescIdDesc(Long variantId);
     List<InventoryBatch> findByVariantIdAndQuantityRemainingGreaterThanOrderByReceivedDateAscIdAsc(
             Long variantId, Integer quantityRemaining);
     List<InventoryBatch> findByVariantIdAndQuantityRemainingGreaterThanAndIsQuarantinedFalseOrderByReceivedDateAscIdAsc(

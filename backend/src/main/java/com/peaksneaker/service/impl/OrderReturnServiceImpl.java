@@ -295,10 +295,17 @@ public class OrderReturnServiceImpl implements OrderReturnService {
             }
             validateQuantities(item);
 
-            if (orderReturn.getReturnType() == ReturnType.EXCHANGE
-                    && nextStatus == ReturnStatus.COMPLETED
-                    && item.getReplacementVariant() == null) {
-                throw new BadRequestException("Vui lòng chọn biến thể thay thế cho từng mặt hàng đổi");
+            if (orderReturn.getReturnType() == ReturnType.EXCHANGE && nextStatus == ReturnStatus.COMPLETED) {
+                if (item.getReplacementVariant() == null) {
+                    throw new BadRequestException("Vui lòng chọn biến thể thay thế cho từng mặt hàng đổi");
+                }
+                ProductVariant originalVariant = item.getOrderItem().getProductVariant();
+                if (originalVariant != null
+                        && originalVariant.getProduct() != null
+                        && item.getReplacementVariant().getProduct() != null
+                        && !item.getReplacementVariant().getProduct().getId().equals(originalVariant.getProduct().getId())) {
+                    throw new BadRequestException("Biến thể thay thế phải thuộc cùng sản phẩm đã mua");
+                }
             }
         }
     }

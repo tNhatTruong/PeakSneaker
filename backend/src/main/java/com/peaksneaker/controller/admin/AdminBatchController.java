@@ -21,12 +21,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/admin/batches")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyAuthority('INVENTORY_VIEW', 'INVENTORY_IMPORT', 'INVENTORY_ADJUST', 'INVENTORY_FORECAST', 'AUDIT_LOG_VIEW', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN', 'ROLE_WAREHOUSE', 'WAREHOUSE', 'ROLE_STAFF_MANAGER', 'STAFF_MANAGER')")
 public class AdminBatchController {
 
     private final InventoryService inventoryService;
 
     @PostMapping
+    @PreAuthorize("hasAnyAuthority('PAGE_BATCHES', 'PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<BatchResponse>> createBatch(
             @Valid @RequestBody CreateBatchRequest request) {
         BatchResponse response = inventoryService.createBatch(request);
@@ -34,6 +34,7 @@ public class AdminBatchController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('PAGE_BATCHES', 'PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PaginatedResponse<BatchResponse>>> getBatches(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long variantId,
@@ -46,6 +47,7 @@ public class AdminBatchController {
     }
 
     @PostMapping("/{id}/quarantine")
+    @PreAuthorize("hasAnyAuthority('PAGE_BATCHES', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<BatchResponse>> toggleQuarantine(
             @PathVariable Long id,
             @Valid @RequestBody com.peaksneaker.dto.request.QuarantineBatchRequest request,
@@ -59,6 +61,7 @@ public class AdminBatchController {
     }
 
     @GetMapping("/trace")
+    @PreAuthorize("hasAnyAuthority('PAGE_BATCHES', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<com.peaksneaker.dto.response.BatchTraceabilityResponse>> traceBatch(
             @RequestParam String query) {
         com.peaksneaker.dto.response.BatchTraceabilityResponse response = inventoryService.traceBatch(query);
@@ -66,6 +69,7 @@ public class AdminBatchController {
     }
 
     @GetMapping("/{id}/supplier-claim")
+    @PreAuthorize("hasAnyAuthority('PAGE_BATCHES', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<com.peaksneaker.dto.response.SupplierClaimResponse>> getSupplierClaim(
             @PathVariable Long id,
             @org.springframework.security.core.annotation.AuthenticationPrincipal com.peaksneaker.security.UserDetailsImpl userDetails) {
@@ -75,6 +79,7 @@ public class AdminBatchController {
     }
 
     @GetMapping("/audit-logs")
+    @PreAuthorize("hasAnyAuthority('PAGE_AUDIT_LOGS', 'PAGE_DASHBOARD', 'PAGE_BATCHES', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PaginatedResponse<AuditLogResponse>>> getAuditLogs(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long variantId,
@@ -98,6 +103,7 @@ public class AdminBatchController {
     }
 
     @GetMapping("/audit-logs/summary")
+    @PreAuthorize("hasAnyAuthority('PAGE_AUDIT_LOGS', 'PAGE_DASHBOARD', 'PAGE_BATCHES', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<AuditLogSummaryResponse>> getAuditLogSummary() {
         return ResponseEntity.ok(ApiResponse.success(
                 "Lấy thống kê nhật ký hoạt động thành công",
@@ -105,6 +111,7 @@ public class AdminBatchController {
     }
 
     @GetMapping("/forecast")
+    @PreAuthorize("hasAnyAuthority('PAGE_FORECAST', 'PAGE_DASHBOARD', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PaginatedResponse<InventoryForecastItemResponse>>> getInventoryForecast(
             @RequestParam(defaultValue = "30") int days,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -125,6 +132,7 @@ public class AdminBatchController {
     }
 
     @GetMapping("/forecast/summary")
+    @PreAuthorize("hasAnyAuthority('PAGE_FORECAST', 'PAGE_DASHBOARD', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<InventoryForecastSummaryResponse>> getInventoryForecastSummary(
             @RequestParam(defaultValue = "30") int days,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -137,7 +145,18 @@ public class AdminBatchController {
                 inventoryService.getInventoryForecastSummary(days, startDate, endDate)));
     }
 
+    @PostMapping("/forecast/sync")
+    @PreAuthorize("hasAnyAuthority('PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
+    public ResponseEntity<ApiResponse<Integer>> syncInventoryForecast(
+            @RequestParam(defaultValue = "30") int days) {
+        int synced = inventoryService.syncInventoryForecastSnapshots(days);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Đã đồng bộ " + synced + " bản ghi dự báo tồn kho vào CSDL",
+                synced));
+    }
+
     @GetMapping("/low-stock")
+    @PreAuthorize("hasAnyAuthority('PAGE_DASHBOARD', 'PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<ProductVariantResponse>>> getLowStock(
             @RequestParam(defaultValue = "10") Integer threshold) {
         List<ProductVariantResponse> response = inventoryService.getLowStockVariants(threshold);

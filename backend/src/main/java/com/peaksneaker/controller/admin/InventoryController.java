@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -25,6 +26,7 @@ import java.time.Instant;
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyAuthority('PAGE_INVENTORY', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
 public class InventoryController {
 
     private final InventoryService inventoryService;
@@ -61,6 +63,7 @@ public class InventoryController {
     }
 
     @PostMapping("/products/{productId}/variants")
+    @PreAuthorize("hasAnyAuthority('PAGE_INVENTORY', 'PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductVariantResponse>> createVariant(
             @PathVariable Long productId,
             @Valid @RequestBody CreateVariantRequest request) {

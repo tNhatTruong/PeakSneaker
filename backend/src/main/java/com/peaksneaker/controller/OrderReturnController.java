@@ -6,6 +6,7 @@ import com.peaksneaker.dto.response.OrderReturnResponse;
 import com.peaksneaker.dto.response.PaginatedResponse;
 import com.peaksneaker.security.UserDetailsImpl;
 import com.peaksneaker.service.OrderReturnService;
+import com.peaksneaker.service.cloudservice.CloudinaryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -14,7 +15,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -23,6 +26,19 @@ import java.util.List;
 public class OrderReturnController {
 
     private final OrderReturnService orderReturnService;
+    private final CloudinaryService cloudinaryService;
+
+    @PostMapping("/evidence-images")
+    public ResponseEntity<ApiResponse<String>> uploadEvidenceImage(
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @RequestParam("file") MultipartFile file) throws IOException {
+        if (userDetails == null) {
+            return ResponseEntity.status(401).body(ApiResponse.error("Vui lòng đăng nhập để tải ảnh bằng chứng"));
+        }
+        String imageName = cloudinaryService.upload(file);
+        String url = cloudinaryService.creteImageUrl(imageName);
+        return ResponseEntity.ok(ApiResponse.success("Tải ảnh bằng chứng thành công", url));
+    }
 
     @PostMapping
     public ResponseEntity<ApiResponse<OrderReturnResponse>> createReturnRequest(

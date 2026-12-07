@@ -80,6 +80,7 @@ public interface InventoryService {
     );
     InventoryForecastSummaryResponse getInventoryForecastSummary(int days);
     InventoryForecastSummaryResponse getInventoryForecastSummary(int days, LocalDate startDate, LocalDate endDate);
+    int syncInventoryForecastSnapshots(int days);
     List<ProductVariantResponse> getLowStockVariants(Integer threshold);
     void deductBatchesFifo(Long variantId, int quantityToDeduct);
     void restoreBatchesFifo(Long variantId, int quantityToRestore);

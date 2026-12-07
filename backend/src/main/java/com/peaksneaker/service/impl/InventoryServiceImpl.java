@@ -61,6 +61,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final ProductVariantRepository productVariantRepository;
     private final InventoryBatchRepository inventoryBatchRepository;
     private final InventoryAuditLogRepository inventoryAuditLogRepository;
+    private final InventoryForecastRepository inventoryForecastRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderReturnRepository orderReturnRepository;
     private final OrderRepository orderRepository;
@@ -499,7 +500,7 @@ public class InventoryServiceImpl implements InventoryService {
             productVariantRepository.save(variant);
         }
 
-        String actionText = isQuarantined ? "PHONG TỎA LÔ HÀNG" : "GIẢI PHÓA PHONG TỎA";
+        String actionText = isQuarantined ? "PHONG TỎA LÔ HÀNG" : "GIẢI PHÓNG PHONG TỎA";
         String note = String.format("[%s] Mã lô: %s. Lý do: %s. Tồn còn lại của lô: %d đôi.",
                 actionText, batch.getBatchCode(), (reason != null ? reason : "Không có ghi chú"), batchRemaining);
 
@@ -936,6 +937,48 @@ public class InventoryServiceImpl implements InventoryService {
                 .totalSuggestedUnits(totalSuggestedUnits)
                 .totalEstimatedRestockCost(totalEstimatedCost)
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public int syncInventoryForecastSnapshots(int days) {
+        int safeDays = days <= 0 ? 30 : Math.min(days, 366);
+        List<InventoryForecastItemResponse> allItems = computeAllForecastItems(safeDays, null, null);
+        Map<Long, ProductVariant> variantsById = productVariantRepository.findAllActiveWithProductAndImages()
+                .stream()
+                .collect(Collectors.toMap(ProductVariant::getId, v -> v, (a, b) -> a));
+        Map<Long, InventoryForecast> existingByVariantId = inventoryForecastRepository.findAll()
+                .stream()
+                .filter(f -> f.getVariant() != null && f.getVariant().getId() != null)
+                .collect(Collectors.toMap(f -> f.getVariant().getId(), f -> f, (a, b) -> a));
+
+        String periodLabel = safeDays + "_DAYS";
+        List<InventoryForecast> toSave = new ArrayList<>();
+        for (InventoryForecastItemResponse item : allItems) {
+            ProductVariant variant = variantsById.get(item.getVariantId());
+            if (variant == null) continue;
+            boolean deadstock = "SLOW_MOVING".equalsIgnoreCase(item.getForecastStatus());
+            int predictedDemand = (int) Math.ceil(item.getDailyVelocity() * safeDays);
+            BigDecimal velocity = BigDecimal.valueOf(item.getDailyVelocity()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal recommendedDiscount = deadstock ? BigDecimal.valueOf(15) : BigDecimal.ZERO;
+
+            InventoryForecast entity = existingByVariantId.getOrDefault(
+                    variant.getId(),
+                    InventoryForecast.builder().variant(variant).generatedAt(Instant.now()).build()
+            );
+            entity.setSalesVelocity(velocity);
+            entity.setDaysUntilOutOfStock(item.getDaysUntilStockout());
+            entity.setForecastPeriod(periodLabel);
+            entity.setPredictedDemand(predictedDemand);
+            entity.setReorderPoint(item.getReorderPoint());
+            entity.setSuggestedPoQuantity(item.getSuggestedReorderQty());
+            entity.setIsDeadstock(deadstock);
+            entity.setRecommendedDiscountPercent(recommendedDiscount);
+            entity.setAlgorithm("MOVING_VELOCITY_REORDER_POINT");
+            toSave.add(entity);
+        }
+        inventoryForecastRepository.saveAll(toSave);
+        return toSave.size();
     }
 
     private List<InventoryForecastItemResponse> computeAllForecastItems(int days, LocalDate startDate, LocalDate endDate) {
