@@ -24,6 +24,8 @@ public interface OrderRepository extends JpaRepository<Order, Long>, org.springf
 
     java.util.List<Order> findByUserIdOrderByCreatedAtDesc(Long userId);
 
+    java.util.List<Order> findByUserIdInOrderByCreatedAtDesc(java.util.Collection<Long> userIds);
+
     Optional<Order> findByUserIdAndCheckoutKey(Long userId, String checkoutKey);
 
     Optional<Order> findByOrderCode(String orderCode);

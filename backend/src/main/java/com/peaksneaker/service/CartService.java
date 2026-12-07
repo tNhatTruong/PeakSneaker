@@ -9,4 +9,5 @@ public interface CartService {
     CartResponse addToCart(Long userId, AddToCartRequest request);
     CartResponse updateCartItem(Long userId, Long itemId, UpdateCartItemRequest request);
     CartResponse removeCartItem(Long userId, Long itemId);
+    CartResponse clearCart(Long userId);
 }

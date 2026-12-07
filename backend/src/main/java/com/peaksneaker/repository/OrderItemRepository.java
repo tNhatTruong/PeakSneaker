@@ -74,7 +74,18 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             SELECT COALESCE(SUM(oi.quantity), 0)
             FROM OrderItem oi
             WHERE oi.productVariant.product.id = :productId
-              AND oi.order.status <> com.peaksneaker.enums.OrderStatus.CANCELLED
+              AND oi.order.status = com.peaksneaker.enums.OrderStatus.COMPLETED
             """)
     Integer countTotalSoldByProductId(@Param("productId") Long productId);
+
+    @Query("""
+            SELECT oi.productVariant.id, oi.quantity, oi.unitPrice, oi.subtotal
+            FROM OrderItem oi
+            WHERE oi.order.status = com.peaksneaker.enums.OrderStatus.COMPLETED
+              AND oi.order.createdAt BETWEEN :start AND :end
+            """)
+    List<Object[]> findCompletedItemsForProfitBetween(
+            @Param("start") Instant start,
+            @Param("end") Instant end
+    );
 }

@@ -149,6 +149,27 @@ public class CartServiceImpl implements CartService {
         return mapToResponse(updatedCart);
     }
 
+    @Override
+    @Transactional
+    public CartResponse clearCart(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
+
+        Cart cart = cartRepository.findByUser(user)
+                .orElseGet(() -> cartRepository.save(Cart.builder()
+                        .user(user)
+                        .items(new ArrayList<>())
+                        .build()));
+
+        if (cart.getItems() != null && !cart.getItems().isEmpty()) {
+            cartItemRepository.deleteAll(new ArrayList<>(cart.getItems()));
+            cart.getItems().clear();
+            cartRepository.save(cart);
+        }
+
+        return mapToResponse(cart);
+    }
+
     private CartResponse mapToResponse(Cart cart) {
         List<CartItemResponse> items = cart.getItems().stream()
                 .map(item -> {

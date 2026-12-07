@@ -52,4 +52,11 @@ public class CartController {
         CartResponse response = cartService.removeCartItem(userDetails.getId(), itemId);
         return ResponseEntity.ok(ApiResponse.success("Xóa sản phẩm khỏi giỏ hàng thành công!", response));
     }
+
+    @DeleteMapping("/items")
+    public ResponseEntity<ApiResponse<CartResponse>> clearCart(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        CartResponse response = cartService.clearCart(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Đã xóa toàn bộ sản phẩm trong giỏ hàng!", response));
+    }
 }

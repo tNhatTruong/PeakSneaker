@@ -714,6 +714,8 @@ public class OrderServiceImpl implements OrderService {
                         .productName(item.getProductName())
                         .sku(item.getSku())
                         .variantName(item.getVariantName())
+                        .color(item.getProductVariant() != null ? item.getProductVariant().getColor() : null)
+                        .size(item.getProductVariant() != null ? item.getProductVariant().getSize() : null)
                         .quantity(item.getQuantity())
                         .unitPrice(item.getUnitPrice())
                         .subtotal(item.getSubtotal())

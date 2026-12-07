@@ -18,6 +18,8 @@ public class OrderItemResponse {
     private String productName;
     private String sku;
     private String variantName;
+    private String color;
+    private String size;
     private Integer quantity;
     private BigDecimal unitPrice;
     private BigDecimal subtotal;

@@ -1,5 +1,7 @@
 package com.peaksneaker.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peaksneaker.config.VnpayConfig;
 import com.peaksneaker.dto.response.VnpayIpnResponse;
 import com.peaksneaker.entity.Order;
@@ -10,26 +12,29 @@ import com.peaksneaker.repository.OrderRepository;
 import com.peaksneaker.repository.PaymentRepository;
 import com.peaksneaker.service.PaymentService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Collections;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.TimeZone;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PaymentServiceImpl implements PaymentService {
+    private static final ZoneId VNPAY_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final DateTimeFormatter VNPAY_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
     private final VnpayConfig vnpayConfig;
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
+    private final ObjectMapper objectMapper;
 
     @Override
     public String createPaymentUrl(Order order, String ipAddress) {
@@ -49,11 +54,9 @@ public class PaymentServiceImpl implements PaymentService {
         params.put("vnp_ReturnUrl", vnpayConfig.vnp_ReturnUrl);
         params.put("vnp_IpAddr", ipAddress == null || ipAddress.isBlank() ? "127.0.0.1" : ipAddress);
 
-        Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("Etc/GMT+7"));
-        SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMddHHmmss");
-        params.put("vnp_CreateDate", formatter.format(calendar.getTime()));
-        calendar.add(Calendar.MINUTE, 15);
-        params.put("vnp_ExpireDate", formatter.format(calendar.getTime()));
+        ZonedDateTime now = ZonedDateTime.now(VNPAY_ZONE);
+        params.put("vnp_CreateDate", VNPAY_DATE_FORMATTER.format(now));
+        params.put("vnp_ExpireDate", VNPAY_DATE_FORMATTER.format(now.plusMinutes(15)));
 
         String hashData = buildEncodedParameters(params);
         String secureHash = vnpayConfig.hmacSHA512(vnpayConfig.vnp_HashSecret, hashData);
@@ -79,7 +82,7 @@ public class PaymentServiceImpl implements PaymentService {
             return false;
         }
 
-        payment.setProviderResponse(fields.toString());
+        payment.setProviderResponse(serializeProviderResponse(fields));
         if ("00".equals(fields.get("vnp_ResponseCode"))) {
             if (payment.getStatus() != PaymentStatus.PAID) {
                 payment.markSuccess(payment.getTransactionId());
@@ -124,7 +127,7 @@ public class PaymentServiceImpl implements PaymentService {
             return new VnpayIpnResponse("02", "Order already confirmed");
         }
 
-        payment.setProviderResponse(fields.toString());
+        payment.setProviderResponse(serializeProviderResponse(fields));
         if ("00".equals(fields.get("vnp_ResponseCode"))) {
             payment.markSuccess(payment.getTransactionId());
             paymentRepository.save(payment);
@@ -135,6 +138,15 @@ public class PaymentServiceImpl implements PaymentService {
             paymentRepository.save(payment);
             orderRepository.save(payment.getOrder());
             return new VnpayIpnResponse("00", "Confirm Success");
+        }
+    }
+
+    private String serializeProviderResponse(Map<String, String> fields) {
+        try {
+            return objectMapper.writeValueAsString(fields);
+        } catch (JsonProcessingException e) {
+            log.warn("Không thể tuần tự hóa phản hồi VNPay sang JSON: {}", e.getMessage());
+            return "{}";
         }
     }
 
