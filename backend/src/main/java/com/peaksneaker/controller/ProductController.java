@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -65,6 +66,20 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.success("OK", productService.getProductById(id)));
     }
 
+    @GetMapping("/{id}/recommendations")
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> getRecommendedProducts(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(ApiResponse.success("OK", productService.getRecommendedProducts(id, limit)));
+    }
+
+    @GetMapping("/{id}/related")
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> getRelatedProducts(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(ApiResponse.success("OK", productService.getRecommendedProducts(id, limit)));
+    }
+
     @GetMapping
     public ResponseEntity<ApiResponse<PaginatedResponse<ProductResponse>>> filterProducts(
             @RequestParam(required = false) Long categoryId,
@@ -86,6 +101,7 @@ public class ProductController {
     }
 
     @GetMapping("/admin")
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PaginatedResponse<ProductResponse>>> getAdminProducts(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) AdminProductStatus status,
@@ -106,6 +122,7 @@ public class ProductController {
     }
 
     @PostMapping(value = "/admin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> createProduct(
             @Valid @RequestPart("data") CreateProductRequest request,
             @RequestPart(value = "images", required = false) List<MultipartFile> images) {
@@ -113,14 +130,16 @@ public class ProductController {
     }
 
     @PutMapping(value = "/admin/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> updateProduct(
             @PathVariable Long id,
-            @RequestPart("data") UpdateProductRequest request,
+            @Valid @RequestPart("data") UpdateProductRequest request,
             @RequestPart(value = "images", required = false) List<MultipartFile> images) {
         return ResponseEntity.ok(ApiResponse.success("Cập nhật sản phẩm thành công", productService.updateProduct(id, request, images)));
     }
 
     @PatchMapping("/admin/{id}/visibility")
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> updateProductVisibility(
             @PathVariable Long id,
             @RequestParam boolean isVisible) {
@@ -130,6 +149,7 @@ public class ProductController {
     }
 
     @PatchMapping("/admin/{id}/discount")
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> updateProductDiscount(
             @PathVariable Long id,
             @RequestParam BigDecimal discountPercent) {
@@ -139,11 +159,13 @@ public class ProductController {
     }
 
     @GetMapping("/admin/filter-options")
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<AdminProductFilterOptionResponse>>> getAdminFilterOptions() {
         return ResponseEntity.ok(ApiResponse.success("OK", productService.getAdminFilterOptions()));
     }
 
     @DeleteMapping("/admin/{id}")
+    @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<Void>> softDeleteProduct(@PathVariable Long id) {
         productService.softDeleteProduct(id);
         return ResponseEntity.ok(ApiResponse.success("Xóa sản phẩm thành công", null));

@@ -61,6 +61,7 @@ public interface ProductService {
     List<ProductResponse> getFeaturedProducts(int limit);
     List<ProductResponse> getNewArrivals(int limit);
     List<ProductResponse> getSaleProducts(int limit);
+    List<ProductResponse> getRecommendedProducts(Long id, int limit);
     ProductDetailResponse getProductById(Long id);
     ProductDetailResponse createProduct(CreateProductRequest request, List<MultipartFile> images);
     ProductDetailResponse updateProduct(Long id, UpdateProductRequest request, List<MultipartFile> newImages);

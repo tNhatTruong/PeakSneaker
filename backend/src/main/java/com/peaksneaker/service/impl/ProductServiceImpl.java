@@ -16,6 +16,7 @@ import com.peaksneaker.repository.ProductRepository;
 import com.peaksneaker.repository.ProductVariantRepository;
 import com.peaksneaker.repository.SilhouetteRepository;
 import com.peaksneaker.repository.specification.ProductSpecification;
+import com.peaksneaker.service.ProductRecommendationService;
 import com.peaksneaker.service.ProductService;
 import com.peaksneaker.service.cloudservice.CloudinaryService;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private final OrderItemRepository orderItemRepository;
     private final CloudinaryService cloudinaryService;
+    private final ProductRecommendationService productRecommendationService;
 
     private static final Pattern NONLATIN = Pattern.compile("[^\\w-]");
     private static final Pattern WHITESPACE = Pattern.compile("[\\s]");
@@ -170,6 +172,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public List<ProductResponse> getRecommendedProducts(Long id, int limit) {
+        return productRecommendationService.getRecommendationsForProduct(id, limit);
+    }
+
+    @Override
     public ProductDetailResponse getProductById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sản phẩm", "id", id));
@@ -179,8 +186,14 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public ProductDetailResponse createProduct(CreateProductRequest request, List<MultipartFile> images) {
-        Silhouette silhouette = silhouetteRepository.findById(request.getSilhouetteId())
-                .orElseThrow(() -> new ResourceNotFoundException("Dòng sản phẩm", "id", request.getSilhouetteId()));
+        ProductType productType = request.getProductType() != null ? request.getProductType() : ProductType.SNEAKER;
+        Silhouette silhouette = null;
+        if (request.getSilhouetteId() != null) {
+            silhouette = silhouetteRepository.findById(request.getSilhouetteId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Dòng sản phẩm", "id", request.getSilhouetteId()));
+        } else if (productType == ProductType.SNEAKER) {
+            throw new BadRequestException("Dòng sản phẩm không được để trống đối với giày Sneaker.");
+        }
 
         Category category = null;
         if (request.getCategoryId() != null) {
@@ -203,10 +216,10 @@ public class ProductServiceImpl implements ProductService {
                 .discountPercent(discount)
                 .price(price)
                 .silhouette(silhouette)
-                .brand(silhouette.getBrand())
+                .brand(silhouette != null ? silhouette.getBrand() : null)
                 .category(category)
                 .gender(request.getGender() != null ? request.getGender() : Gender.UNISEX)
-                .productType(request.getProductType() != null ? request.getProductType() : ProductType.SNEAKER)
+                .productType(productType)
                 .isFeatured(Boolean.TRUE.equals(request.getIsFeatured()))
                 .images(new ArrayList<>())
                 .variants(new ArrayList<>())

@@ -15,20 +15,19 @@ import java.math.BigDecimal;
 @Data
 public class CreateProductRequest {
 
-    @NotBlank(message = "Ten san pham khong duoc de trong")
+    @NotBlank(message = "Tên sản phẩm không được để trống")
     private String name;
 
     private String description;
 
     private String attributes;
 
-    @NotNull(message = "Gia san pham khong duoc de trong")
-    @DecimalMin(value = "0", inclusive = false, message = "Gia san pham phai lon hon 0")
+    @NotNull(message = "Giá sản phẩm không được để trống")
+    @DecimalMin(value = "0", inclusive = false, message = "Giá sản phẩm phải lớn hơn 0")
     private BigDecimal basePrice;
 
     private BigDecimal discountPercent;
 
-    @NotNull(message = "Dong san pham khong duoc de trong")
     private Long silhouetteId;
 
     private Long categoryId;

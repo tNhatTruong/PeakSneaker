@@ -48,8 +48,23 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     long countBySilhouetteIdAndIsDeletedFalse(Long silhouetteId);
 
+    @Query("""
+            SELECT DISTINCT p FROM Product p
+            LEFT JOIN FETCH p.category
+            LEFT JOIN FETCH p.brand
+            LEFT JOIN FETCH p.silhouette
+            WHERE p.isDeleted = false
+            """)
+    List<Product> findAllActiveForRecommendation();
+
     @Query("select p.silhouette.id, count(p) from Product p where p.isDeleted = false and p.silhouette is not null group by p.silhouette.id")
     List<Object[]> countActiveProductsGroupBySilhouette();
+
+    @Query("select p.brand.id, count(p) from Product p where p.isDeleted = false and p.brand is not null group by p.brand.id")
+    List<Object[]> countActiveProductsGroupByBrand();
+
+    @Query("select p.category.id, count(p) from Product p where p.isDeleted = false and p.category is not null group by p.category.id")
+    List<Object[]> countActiveProductsGroupByCategory();
 
     @Query("""
             select distinct new com.peaksneaker.dto.response.AdminProductFilterOptionResponse(

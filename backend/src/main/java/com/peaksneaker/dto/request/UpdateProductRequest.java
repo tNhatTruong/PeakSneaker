@@ -15,7 +15,7 @@ public class UpdateProductRequest {
 
     private String attributes;
 
-    @DecimalMin(value = "0", inclusive = false, message = "Gia san pham phai lon hon 0")
+    @DecimalMin(value = "0", inclusive = false, message = "Giá sản phẩm phải lớn hơn 0")
     private BigDecimal basePrice;
 
     private BigDecimal discountPercent;
