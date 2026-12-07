@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import StarRating from "./StarRating";
 import { ReviewService, type ReviewResponse } from "../../services/reviewService";
 import toast from "react-hot-toast";
-import { Loader2, LogIn, PackageCheck } from "lucide-react";
+import { ImagePlus, Loader2, LogIn, PackageCheck, X } from "lucide-react";
 
 interface ReviewFormProps {
   productId: number;
@@ -16,41 +16,70 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
 
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   const [canReview, setCanReview] = useState(false);
   const [existingReview, setExistingReview] = useState<ReviewResponse | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
   const isLoggedIn = !!localStorage.getItem("token");
 
-  useEffect(() => {
-    if (!isLoggedIn) {
-      setIsInitializing(false);
-      return;
-    }
-    checkReviewStatus();
-  }, [productId, isLoggedIn]);
-
-  const checkReviewStatus = async () => {
+  const checkReviewStatus = useCallback(async () => {
     try {
-      // 1. Kiểm tra quyền đánh giá (đã mua & đơn hàng đã giao DELIVERED hoặc COMPLETED)
       const resCanReview = await ReviewService.checkCanReview(productId);
       setCanReview(resCanReview);
 
-      // 2. Lấy đánh giá cũ nếu có
       const resMyReview = await ReviewService.getMyReview(productId);
       if (resMyReview) {
-        const reviewData = resMyReview;
-        setExistingReview(reviewData);
-        setRating(reviewData.rating);
-        setComment(reviewData.comment || "");
+        setExistingReview(resMyReview);
+        setRating(resMyReview.rating);
+        setComment(resMyReview.comment || "");
+        setImageUrls(resMyReview.imageUrls || []);
       }
     } catch (error) {
       console.error(error);
     } finally {
       setIsInitializing(false);
     }
+  }, [productId]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setIsInitializing(false);
+      return;
+    }
+    void checkReviewStatus();
+  }, [isLoggedIn, checkReviewStatus]);
+
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (selectedFiles.length === 0) return;
+
+    const remainingSlots = 5 - imageUrls.length;
+    if (remainingSlots <= 0) {
+      toast.error("Tối đa 5 hình ảnh cho mỗi đánh giá.");
+      return;
+    }
+
+    const toUpload = selectedFiles.slice(0, remainingSlots);
+    setUploadingImages(true);
+    try {
+      const uploadedUrls = await ReviewService.uploadReviewImages(toUpload);
+      setImageUrls((prev) => [...prev, ...uploadedUrls].slice(0, 5));
+      toast.success(`Đã tải lên ${uploadedUrls.length} ảnh đánh giá`);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Không thể tải ảnh lên lúc này.");
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setImageUrls((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,12 +101,14 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
         productId,
         rating,
         comment,
+        imageUrls,
       });
       toast.success(existingReview ? "Cập nhật đánh giá thành công!" : "Gửi đánh giá thành công!");
-      checkReviewStatus();
+      await checkReviewStatus();
       onReviewSubmitted();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "Đã có lỗi xảy ra.");
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Đã có lỗi xảy ra.");
     } finally {
       setLoading(false);
     }
@@ -91,7 +122,6 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     );
   }
 
-  // Trường hợp 1: Người dùng chưa đăng nhập
   if (!isLoggedIn) {
     return (
       <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-6 sm:p-8 text-center space-y-4">
@@ -126,7 +156,6 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     );
   }
 
-  // Trường hợp 2: Đã đăng nhập nhưng chưa mua hoặc đơn hàng chưa nhận (chưa DELIVERED / COMPLETED)
   if (!canReview && !existingReview) {
     return (
       <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-6 sm:p-8 text-center space-y-4">
@@ -139,8 +168,8 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
           </h3>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
             Bạn chỉ có thể đánh giá sản phẩm sau khi đã đặt mua thành công và đơn hàng chuyển sang trạng thái{" "}
-            <span className="font-bold text-zinc-900">Đã nhận hàng (DELIVERED)</span> hoặc{" "}
-            <span className="font-bold text-zinc-900">Hoàn tất (COMPLETED)</span>.
+            <span className="font-bold text-zinc-900">Đã giao hàng</span> hoặc{" "}
+            <span className="font-bold text-zinc-900">Hoàn thành</span>.
           </p>
         </div>
         <div className="pt-2 flex justify-center gap-3">
@@ -163,13 +192,12 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     );
   }
 
-  // Trường hợp 3: Đã đăng nhập và đủ điều kiện đánh giá (hoặc chỉnh sửa đánh giá cũ)
   return (
     <div className="text-left">
       <h3 className="text-lg sm:text-xl font-black uppercase tracking-wide text-zinc-950 mb-6">
         {existingReview ? "Chỉnh sửa đánh giá của bạn" : "Viết đánh giá sản phẩm"}
       </h3>
-      
+
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-2">
@@ -200,6 +228,45 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
           />
         </div>
 
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700">
+              Hình ảnh thực tế ({imageUrls.length}/5)
+            </label>
+            {imageUrls.length < 5 && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-bold text-zinc-700 transition hover:bg-zinc-50">
+                {uploadingImages ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
+                <span>Thêm ảnh</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={uploadingImages}
+                  onChange={handleImageSelect}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+          {imageUrls.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {imageUrls.map((url, idx) => (
+                <div key={`${url}-${idx}`} className="relative h-16 w-16 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+                  <img src={url} alt={`Ảnh ${idx + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(idx)}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white hover:bg-red-600"
+                    aria-label="Xóa ảnh"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="flex gap-3 justify-end pt-3 border-t border-zinc-100">
           <button
             type="button"
@@ -210,7 +277,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
           </button>
           <button
             type="submit"
-            disabled={loading || rating === 0}
+            disabled={loading || uploadingImages || rating === 0}
             className="px-6 py-2.5 bg-zinc-950 text-white text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 transition-colors flex items-center justify-center shadow-sm"
           >
             {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

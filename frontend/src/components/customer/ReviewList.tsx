@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import StarRating from "./StarRating";
 import { ReviewService, type ReviewResponse, type ReviewStatsResponse } from "../../services/reviewService";
 import { Loader2, ChevronLeft, ChevronRight, User, CheckCircle2, ThumbsUp, X, Star } from "lucide-react";
@@ -16,22 +16,18 @@ export default function ReviewList({ productId }: ReviewListProps) {
   const [loading, setLoading] = useState(true);
   const [isWriteModalOpen, setIsWriteModalOpen] = useState(false);
   const [likedReviews, setLikedReviews] = useState<Record<number, boolean>>({});
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchStats();
-    fetchReviews(page);
-  }, [productId, page]);
-
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const res = await ReviewService.getProductReviewStats(productId);
       setStats(res);
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [productId]);
 
-  const fetchReviews = async (pageNum: number) => {
+  const fetchReviews = useCallback(async (pageNum: number) => {
     try {
       setLoading(true);
       const res = await ReviewService.getProductReviews(productId, pageNum, 5);
@@ -42,7 +38,12 @@ export default function ReviewList({ productId }: ReviewListProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [productId]);
+
+  useEffect(() => {
+    void fetchStats();
+    void fetchReviews(page);
+  }, [fetchStats, fetchReviews, page]);
 
   const ratingCounts = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -207,6 +208,26 @@ export default function ReviewList({ productId }: ReviewListProps) {
                       {review.comment}
                     </p>
 
+                    {review.imageUrls && review.imageUrls.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {review.imageUrls.map((imgUrl, imgIdx) => (
+                          <button
+                            key={`${review.id}-img-${imgIdx}`}
+                            type="button"
+                            onClick={() => setPreviewImageUrl(imgUrl)}
+                            className="h-16 w-16 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 transition hover:border-zinc-900"
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={`Ảnh đánh giá ${imgIdx + 1}`}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="mt-3 flex items-center gap-2">
                       <button
                         type="button"
@@ -221,6 +242,25 @@ export default function ReviewList({ productId }: ReviewListProps) {
                         <span>{likeCount}</span>
                       </button>
                     </div>
+
+                    {review.adminReply && (
+                      <div className="mt-3.5 rounded-xl border border-zinc-200 bg-zinc-50/90 p-3.5 text-xs sm:text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-zinc-950 text-xs">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-zinc-900" />
+                            {review.repliedBy || "Phản hồi từ PeakSneaker"}
+                          </span>
+                          {review.repliedAt && (
+                            <span className="text-[11px] text-zinc-400">
+                              {new Date(review.repliedAt).toLocaleDateString("vi-VN")}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-zinc-700 leading-relaxed whitespace-pre-line">
+                          {review.adminReply}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -277,6 +317,29 @@ export default function ReviewList({ productId }: ReviewListProps) {
               }}
             />
           </div>
+        </div>
+      )}
+
+      {/* Review Image Lightbox */}
+      {previewImageUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewImageUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImageUrl(null)}
+            className="absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+            aria-label="Đóng ảnh xem trước"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={previewImageUrl}
+            alt="Ảnh thực tế từ khách hàng"
+            className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       )}
     </div>

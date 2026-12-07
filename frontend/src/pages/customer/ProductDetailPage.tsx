@@ -21,17 +21,20 @@ import {
   CheckCircle2,
   Search,
 } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { ProductService, type ProductDetailResponse, type ProductResponse } from "../../services/productService";
 import { ReviewService, type ReviewStatsResponse } from "../../services/reviewService";
 import { WishlistService } from "../../services/wishlistService";
+import { ContactService } from "../../services/contactService";
+import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import toast from "react-hot-toast";
 import ReviewList from "../../components/customer/ReviewList";
 import ProductCard from "../../components/customer/ProductCard";
 import sizeGuideImg from "../../assets/images/Size-guide.jpg";
 import PageBackButton from "../../components/common/PageBackButton";
+import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 
 const SIZE_COLLATOR = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
@@ -71,17 +74,57 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const { addToCart } = useCart();
 
   const [product, setProduct] = useState<ProductDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
   const [error, setError] = useState<string | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
   const [reviewStats, setReviewStats] = useState<ReviewStatsResponse | null>(null);
   const [wishlisted, setWishlisted] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [stockNotifySending, setStockNotifySending] = useState(false);
+  const [stockNotified, setStockNotified] = useState(false);
+  const [showStockNotifyModal, setShowStockNotifyModal] = useState(false);
+  const [guestNotifyEmail, setGuestNotifyEmail] = useState("");
+  const [guestNotifyName, setGuestNotifyName] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [relatedProducts, setRelatedProducts] = useState<ProductResponse[]>([]);
+  const relatedCarouselRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollRelatedLeft, setCanScrollRelatedLeft] = useState(false);
+  const [canScrollRelatedRight, setCanScrollRelatedRight] = useState(false);
+
+  const updateRelatedScrollButtons = useCallback(() => {
+    const el = relatedCarouselRef.current;
+    if (!el) return;
+    setCanScrollRelatedLeft(el.scrollLeft > 4);
+    setCanScrollRelatedRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  const handleScrollRelated = useCallback((direction: "left" | "right") => {
+    const el = relatedCarouselRef.current;
+    if (!el) return;
+    const step = Math.max(el.clientWidth * 0.85, 280);
+    el.scrollBy({
+      left: direction === "left" ? -step : step,
+      behavior: "smooth",
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = relatedCarouselRef.current;
+    if (el) {
+      el.scrollTo({ left: 0 });
+    }
+    const timer = window.setTimeout(updateRelatedScrollButtons, 50);
+    window.addEventListener("resize", updateRelatedScrollButtons);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", updateRelatedScrollButtons);
+    };
+  }, [relatedProducts, updateRelatedScrollButtons]);
 
   // Selection states
   const [selectedColor, setSelectedColor] = useState<string>("");
@@ -129,22 +172,25 @@ export default function ProductDetailPage() {
           console.error("Failed to fetch review stats", e);
         }
 
-        // Fetch related products (by brand or fallback to featured)
+        // Fetch top 10 recommendations using Cosine Similarity algorithm
         try {
-          if (data.brand?.id) {
+          const recs = await ProductService.getRecommendedProducts(Number(id), 10);
+          if (recs && recs.length > 0) {
+            setRelatedProducts(recs.slice(0, 10));
+          } else if (data.brand?.id) {
             const relatedRes = await ProductService.filterProducts({
               brandId: data.brand.id,
               page: 0,
-              size: 4,
+              size: 11,
             });
-            const filtered = (relatedRes.items || []).filter((p) => p.id !== Number(id)).slice(0, 4);
+            const filtered = (relatedRes.items || []).filter((p) => p.id !== Number(id)).slice(0, 10);
             setRelatedProducts(filtered);
           } else {
-            const featured = await ProductService.getFeaturedProducts(4);
-            setRelatedProducts(featured.filter((p) => p.id !== Number(id)).slice(0, 4));
+            const featured = await ProductService.getFeaturedProducts(11);
+            setRelatedProducts(featured.filter((p) => p.id !== Number(id)).slice(0, 10));
           }
         } catch {
-          // Non-blocking
+          // Non-blocking fallback
         }
       } catch (err: any) {
         setError(err.response?.data?.message || "Không thể tải thông tin sản phẩm.");
@@ -324,38 +370,52 @@ export default function ProductDetailPage() {
     setSelectedImageId(allImages[nextIndex]?.id ?? null);
   };
 
-  const productHighlights = [
-    {
-      label: "Chất liệu",
-      value: parsedAttributes?.material || "Canvas cao cấp dệt mật độ cao kết hợp da bảo vệ",
-    },
-    {
-      label: "Đế giày",
-      value: parsedAttributes?.sole || "Cao su lưu hóa bền bỉ, rãnh ma sát chống trơn trượt",
-    },
-    {
-      label: "Thiết kế",
-      value:
-        parsedAttributes?.design ||
-        (product?.silhouette?.name
-          ? `Cổ cao cổ điển, inspired by ${product.silhouette.name}`
-          : "Cổ điển thanh lịch, tôn dáng và phom chân thể thao"),
-    },
-    {
-      label: "Phù hợp",
-      value: parsedAttributes?.usage || "Đi học, đi chơi, dạo phố và phối đồ Streetwear thời thượng",
-    },
-  ];
+  const isNonSneaker = product?.productType === "ACCESSORY" || product?.productType === "SHOE_CARE";
+
+  const productHighlights = isNonSneaker
+    ? [
+        ...(parsedAttributes?.material ? [{ label: "Thành phần / Chất liệu", value: parsedAttributes.material }] : []),
+        ...(parsedAttributes?.design ? [{ label: "Đặc điểm", value: parsedAttributes.design }] : []),
+        {
+          label: "Công dụng",
+          value: parsedAttributes?.usage || "Chăm sóc, bảo vệ và giữ form bền đẹp cho giày sneaker chính hãng",
+        },
+      ]
+    : [
+        {
+          label: "Chất liệu",
+          value: parsedAttributes?.material || "Canvas cao cấp dệt mật độ cao kết hợp da bảo vệ",
+        },
+        {
+          label: "Đế giày",
+          value: parsedAttributes?.sole || "Cao su lưu hóa bền bỉ, rãnh ma sát chống trơn trượt",
+        },
+        {
+          label: "Thiết kế",
+          value:
+            parsedAttributes?.design ||
+            (product?.silhouette?.name
+              ? `Cổ điển hiện đại, lấy cảm hứng từ dòng ${product.silhouette.name}`
+              : "Cổ điển thanh lịch, tôn dáng và phom chân thể thao"),
+        },
+        {
+          label: "Phù hợp",
+          value: parsedAttributes?.usage || "Đi học, đi chơi, dạo phố và phối đồ Streetwear thời thượng",
+        },
+      ];
 
   const totalStock = product?.variants
     ? product.variants.reduce((sum, v) => sum + (v.stock || 0), 0)
     : 0;
 
   if (loading) {
+    if (!showLoading) {
+      return <div className="min-h-[70vh] bg-white" />;
+    }
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center bg-white">
-        <Loader2 className="h-10 w-10 animate-spin text-zinc-900" />
-        <p className="mt-4 text-xs font-bold uppercase tracking-widest text-zinc-500">
+        <Loader2 className="h-8 w-8 animate-spin text-zinc-900" />
+        <p className="mt-3 text-xs font-medium text-zinc-500">
           Đang tải thông tin sản phẩm...
         </p>
       </div>
@@ -556,7 +616,7 @@ export default function ProductDetailPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <RotateCcw className="h-3.5 w-3.5 text-zinc-600" />
-                <span>Đổi trả trong 30 ngày</span>
+                <span>Đổi trả trong 7 ngày</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Truck className="h-3.5 w-3.5 text-zinc-600" />
@@ -583,7 +643,11 @@ export default function ProductDetailPage() {
                   to={`/shop?gender=${product.gender}`}
                   className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-zinc-700 transition hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
                 >
-                  Giày {formatGenderVi(product.gender)}
+                  {product.productType === "SHOE_CARE"
+                    ? "Chăm sóc giày"
+                    : product.productType === "ACCESSORY"
+                      ? "Phụ kiện"
+                      : `Giày ${formatGenderVi(product.gender)}`}
                 </Link>
               )}
             </div>
@@ -818,13 +882,34 @@ export default function ProductDetailPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    toast.success("Đã ghi nhận! PeakSneaker sẽ gửi thông báo đến bạn khi có hàng trở lại.");
+                  disabled={stockNotifySending || stockNotified}
+                  onClick={async () => {
+                    if (!product) return;
+                    if (user?.email) {
+                      setStockNotifySending(true);
+                      try {
+                        await ContactService.submitContact({
+                          fullName: user.fullName || "Khách hàng",
+                          email: user.email,
+                          phoneNumber: user.phone || undefined,
+                          subject: `Đăng ký báo khi có hàng: ${product.name}`,
+                          message: `Khách hàng yêu cầu thông báo khi sản phẩm "${product.name}" (ID #${product.id}, màu ${selectedColor || "bất kỳ"}, size ${selectedSize || "bất kỳ"}) nhập kho trở lại.`,
+                        });
+                        setStockNotified(true);
+                        toast.success("Đã lưu yêu cầu! PeakSneaker sẽ gửi thông báo qua email khi có hàng trở lại.");
+                      } catch (err: any) {
+                        toast.error(err?.response?.data?.message || "Không thể gửi yêu cầu báo hàng lúc này.");
+                      } finally {
+                        setStockNotifySending(false);
+                      }
+                    } else {
+                      setShowStockNotifyModal(true);
+                    }
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-950 py-3.5 px-4 text-xs font-extrabold uppercase tracking-wider text-white transition duration-150 hover:bg-zinc-800 active:scale-[0.99]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-950 py-3.5 px-4 text-xs font-extrabold uppercase tracking-wider text-white transition duration-150 hover:bg-zinc-800 active:scale-[0.99] disabled:opacity-60"
                 >
-                  <Bell className="h-4 w-4" />
-                  Báo khi có hàng
+                  {stockNotifySending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
+                  {stockNotified ? "Đã đăng ký báo hàng" : "Báo khi có hàng"}
                 </button>
               </div>
             ) : (
@@ -1006,7 +1091,7 @@ export default function ProductDetailPage() {
                     <li>Vệ sinh định kỳ bằng bọt làm sạch chuyên dụng (Jason Markk, Crep Protect).</li>
                     <li>Không giặt máy hoặc ngâm trực tiếp trong nước xà phòng có chất tẩy mạnh.</li>
                     <li>Phơi giày ở nơi khô thoáng, tránh ánh nắng mặt trời trực tiếp hoặc sấy nhiệt độ cao.</li>
-                    <li>Sử dụng cây giữ form giày (shoe trees) hoặc giấy báo để giữ dáng chuẩn.</li>
+                    <li>Sử dụng cây giữ form giày hoặc giấy báo để giữ dáng chuẩn.</li>
                     <li>Cất trong hộp giày hai lớp khi không sử dụng để tránh ẩm mốc và bụi bẩn.</li>
                   </ul>
                 )}
@@ -1016,14 +1101,14 @@ export default function ProductDetailPage() {
             {/* Tab 4: Chính sách đổi trả */}
             {activeTab === "returns" && (
               <div className="max-w-3xl text-sm leading-relaxed text-zinc-700 space-y-3">
-                <p className="font-bold text-zinc-900">Quy định đổi trả trong 30 ngày:</p>
+                <p className="font-bold text-zinc-900">Quy định đổi trả trong 7 ngày:</p>
                 {parsedAttributes?.return_policy ? (
                   <p className="whitespace-pre-line text-xs sm:text-sm text-zinc-600 leading-relaxed">
-                    {parsedAttributes.return_policy}
+                    {String(parsedAttributes.return_policy).replace(/30\s*ngày/gi, "7 ngày")}
                   </p>
                 ) : (
                   <ul className="list-disc pl-5 space-y-1.5 text-zinc-600 text-xs sm:text-sm">
-                    <li>Hỗ trợ đổi size miễn phí trong vòng 30 ngày kể từ ngày nhận hàng thành công.</li>
+                    <li>Hỗ trợ đổi size miễn phí trong vòng 7 ngày kể từ ngày nhận hàng thành công.</li>
                     <li>Sản phẩm đổi trả phải còn nguyên tem mác, hóa đơn và hộp giày gốc không móp méo.</li>
                     <li>Được mở hộp đồng kiểm tra cùng nhân viên giao hàng trước khi thanh toán.</li>
                     <li>Miễn phí 100% phí ship 2 chiều nếu phát hiện lỗi từ nhà sản xuất hoặc giao sai mẫu.</li>
@@ -1040,39 +1125,61 @@ export default function ProductDetailPage() {
           <ReviewList productId={product.id} />
         </section>
 
-        {/* Recommended Sneakers Carousel/Grid */}
+        {/* Recommended Sneakers Carousel (Top 10 Cosine Similarity) */}
         {relatedProducts.length > 0 && (
           <section className="mt-20 border-t border-zinc-200 pt-12">
-            <div className="flex items-center justify-between mb-8">
+            <div className="flex items-end justify-between mb-8 gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-zinc-400">Gợi ý dành cho bạn</p>
                 <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-zinc-950 mt-1">
                   Có thể bạn cũng thích
                 </h3>
               </div>
-              <Link
-                to={`/shop?brand=${product.brand?.slug || ""}`}
-                className="text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-zinc-600 flex items-center gap-1 transition"
-              >
-                Xem tất cả <ChevronRight className="h-4 w-4" />
-              </Link>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleScrollRelated("left")}
+                  disabled={!canScrollRelatedLeft}
+                  aria-label="Xem sản phẩm gợi ý trước"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 bg-white text-zinc-900 transition hover:border-zinc-900 hover:bg-zinc-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-zinc-300 disabled:hover:bg-white disabled:hover:text-zinc-900"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleScrollRelated("right")}
+                  disabled={!canScrollRelatedRight}
+                  aria-label="Xem thêm sản phẩm gợi ý"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 bg-white text-zinc-900 transition hover:border-zinc-900 hover:bg-zinc-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-zinc-300 disabled:hover:bg-white disabled:hover:text-zinc-900"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
+            <div
+              ref={relatedCarouselRef}
+              onScroll={updateRelatedScrollButtons}
+              className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+            >
               {relatedProducts.map((relProduct) => (
-                <ProductCard
+                <div
                   key={relProduct.id}
-                  id={relProduct.id.toString()}
-                  name={relProduct.name}
-                  price={relProduct.price || relProduct.basePrice}
-                  basePrice={relProduct.basePrice}
-                  discountPercent={relProduct.discountPercent}
-                  totalStock={relProduct.totalStock}
-                  isNew={relProduct.isNew}
-                  isFeatured={relProduct.isFeatured}
-                  imageUrl={relProduct.defaultImageUrl}
-                  category={relProduct.brand?.name}
-                />
+                  className="w-[calc(50%-8px)] sm:w-[calc(50%-12px)] md:w-[calc(25%-18px)] shrink-0 snap-start"
+                >
+                  <ProductCard
+                    id={relProduct.id.toString()}
+                    name={relProduct.name}
+                    price={relProduct.price || relProduct.basePrice}
+                    basePrice={relProduct.basePrice}
+                    discountPercent={relProduct.discountPercent}
+                    totalStock={relProduct.totalStock}
+                    isNew={relProduct.isNew}
+                    isFeatured={relProduct.isFeatured}
+                    imageUrl={relProduct.defaultImageUrl}
+                    category={relProduct.brand?.name}
+                  />
+                </div>
               ))}
             </div>
           </section>
@@ -1161,6 +1268,92 @@ export default function ProductDetailPage() {
               <p className="font-bold text-zinc-900">• Lời khuyên chọn size từ PeakSneaker:</p>
               <p>Nếu bạn có bàn chân bè hoặc mu bàn chân dày, nên cân nhắc tăng thêm 0.5 - 1 size để có trải nghiệm êm ái nhất.</p>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Guest Stock Notification Modal */}
+      {showStockNotifyModal && product && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-100 pb-3 mb-4">
+              <h3 className="text-base font-black uppercase text-zinc-950">Đăng ký báo khi có hàng</h3>
+              <button
+                type="button"
+                onClick={() => setShowStockNotifyModal(false)}
+                className="rounded-full p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!guestNotifyEmail.trim()) {
+                  toast.error("Vui lòng nhập địa chỉ email nhận thông báo.");
+                  return;
+                }
+                setStockNotifySending(true);
+                try {
+                  await ContactService.submitContact({
+                    fullName: guestNotifyName.trim() || "Khách quan tâm",
+                    email: guestNotifyEmail.trim(),
+                    subject: `Đăng ký báo khi có hàng: ${product.name}`,
+                    message: `Khách hàng yêu cầu thông báo khi sản phẩm "${product.name}" (ID #${product.id}, màu ${selectedColor || "bất kỳ"}, size ${selectedSize || "bất kỳ"}) nhập kho trở lại.`,
+                  });
+                  setStockNotified(true);
+                  setShowStockNotifyModal(false);
+                  toast.success("Đã lưu yêu cầu! PeakSneaker sẽ gửi email cho bạn ngay khi có hàng.");
+                } catch (err: any) {
+                  toast.error(err?.response?.data?.message || "Không thể gửi đăng ký lúc này.");
+                } finally {
+                  setStockNotifySending(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <p className="text-xs text-zinc-600">
+                Nhập email để nhận thông báo sớm nhất khi <strong>{product.name}</strong> về hàng lại.
+              </p>
+              <div>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">Họ tên</label>
+                <input
+                  type="text"
+                  value={guestNotifyName}
+                  onChange={(e) => setGuestNotifyName(e.target.value)}
+                  placeholder="Nguyễn Văn A"
+                  className="w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">Email nhận thông báo *</label>
+                <input
+                  type="email"
+                  required
+                  value={guestNotifyEmail}
+                  onChange={(e) => setGuestNotifyEmail(e.target.value)}
+                  placeholder="email@example.com"
+                  className="w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowStockNotifyModal(false)}
+                  className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-bold uppercase text-zinc-700 hover:bg-zinc-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={stockNotifySending}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-5 py-2 text-xs font-bold uppercase text-white hover:bg-zinc-800 disabled:opacity-60"
+                >
+                  {stockNotifySending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Gửi đăng ký
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
