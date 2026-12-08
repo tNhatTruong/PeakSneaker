@@ -176,14 +176,17 @@ export default function HomePage() {
 
             {/* Right Pedestal Artwork */}
             <div className="relative flex justify-center lg:col-span-6 xl:col-span-5 lg:justify-end">
-              <div className="relative w-full max-w-md sm:max-w-lg lg:max-w-none overflow-hidden rounded-xl shadow-2xl">
+              <div className="relative w-full max-w-md sm:max-w-lg lg:max-w-none overflow-hidden rounded-2xl">
                 <img
                   src="/hero-pedestal-hq.jpg"
                   alt="The Culture Of Sneakers - PeakSneaker"
-                  className="w-full h-auto object-cover object-center filter drop-shadow-2xl transition-transform duration-700 hover:scale-105"
+                  className="w-full h-auto object-cover object-center transition-transform duration-700 hover:scale-105"
                 />
-                {/* Subtle soft gradient blend on the left edge */}
-                <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#121316] to-transparent hidden lg:block" />
+                {/* Seamless 4-edge blend into #121316 dark hero canvas */}
+                <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#121316] to-transparent" />
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-[#121316] to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#121316] to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#121316] to-transparent" />
               </div>
             </div>
           </div>
@@ -471,14 +474,15 @@ export default function HomePage() {
               </div>
 
               {/* Right Column with Pedestal Artwork */}
-              <div className="lg:col-span-6 relative flex items-center justify-center p-4 lg:p-0">
+              <div className="lg:col-span-6 relative flex items-center justify-center overflow-hidden lg:h-full">
                 <img
                   src="/banner-pedestal-hq.jpg"
                   alt="Minimal Essential Collection - PeakSneaker"
-                  className="w-full h-auto object-cover object-center filter drop-shadow-2xl transition-transform duration-700 hover:scale-105"
+                  className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
                 />
-                {/* Subtle soft gradient blend on the left edge */}
-                <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#0e0f11] to-transparent hidden lg:block" />
+                {/* Seamless gradient blend into obsidian banner background */}
+                <div className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0e0f11] to-transparent hidden lg:block" />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#0e0f11]/80 to-transparent lg:hidden" />
               </div>
             </div>
           </div>
