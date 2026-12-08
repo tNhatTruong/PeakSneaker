@@ -1,9 +1,11 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AdminLayout from "./components/admin/AdminLayout";
 import Layout from "./components/common/Layout";
 import ScrollToTop from "./components/common/ScrollToTop";
+import { useAuth } from "./context/AuthContext";
 import { useDelayedLoading } from "./hooks/useDelayedLoading";
+import { isStaffOrAdminRole } from "./services/authService";
 
 const HomePage = lazy(() => import("./pages/customer/HomePage"));
 const ShopPage = lazy(() => import("./pages/customer/ShopPage"));
@@ -56,6 +58,35 @@ const PageFallback = () => {
   );
 };
 
+const GUEST_ONLY_PATHS = new Set(["/login", "/register", "/verify-otp", "/forgot-password"]);
+
+const GuestOnlyRoute = ({ children }: { children: ReactNode }) => {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
+  const showFallback = useDelayedLoading(isLoading, 180);
+
+  if (isLoading) {
+    return showFallback ? (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-zinc-500" role="status">
+        Đang kiểm tra phiên đăng nhập...
+      </div>
+    ) : (
+      <div className="min-h-[40vh]" aria-hidden="true" />
+    );
+  }
+
+  if (isAuthenticated && user) {
+    if (isStaffOrAdminRole(user.role)) {
+      return <Navigate to="/admin" replace />;
+    }
+    const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+    const target = from && !GUEST_ONLY_PATHS.has(from) ? from : "/";
+    return <Navigate to={target} replace />;
+  }
+
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -74,10 +105,10 @@ function App() {
             <Route path="orders/:id/return" element={<OrderReturnPage />} />
             <Route path="brands" element={<BrandsPage />} />
             <Route path="contact" element={<ContactPage />} />
-            <Route path="login" element={<LoginPage />} />
-            <Route path="register" element={<RegisterPage />} />
-            <Route path="verify-otp" element={<OtpVerifyPage />} />
-            <Route path="forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="login" element={<GuestOnlyRoute><LoginPage /></GuestOnlyRoute>} />
+            <Route path="register" element={<GuestOnlyRoute><RegisterPage /></GuestOnlyRoute>} />
+            <Route path="verify-otp" element={<GuestOnlyRoute><OtpVerifyPage /></GuestOnlyRoute>} />
+            <Route path="forgot-password" element={<GuestOnlyRoute><ForgotPasswordPage /></GuestOnlyRoute>} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="vouchers" element={<VouchersPage />} />
             <Route path="vnpay-return" element={<VnpayReturnPage />} />
