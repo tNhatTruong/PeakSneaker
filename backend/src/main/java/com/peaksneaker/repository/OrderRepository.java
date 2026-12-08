@@ -60,7 +60,17 @@ public interface OrderRepository extends JpaRepository<Order, Long>, org.springf
             """)
     BigDecimal calculateVoucherDiscountTotal(@Param("voucherId") Long voucherId);
 
-    @Query("SELECT o FROM Order o WHERE o.status = com.peaksneaker.enums.OrderStatus.PENDING AND o.paymentMethod = com.peaksneaker.enums.PaymentMethod.VNPAY AND o.createdAt < :cutoff")
+    @Query("""
+            SELECT o FROM Order o
+            WHERE o.status = com.peaksneaker.enums.OrderStatus.PENDING
+              AND o.paymentMethod = com.peaksneaker.enums.PaymentMethod.VNPAY
+              AND o.paymentStatus NOT IN (com.peaksneaker.enums.PaymentStatus.PAID, com.peaksneaker.enums.PaymentStatus.REFUNDED)
+              AND o.createdAt < :cutoff
+              AND NOT EXISTS (
+                  SELECT p FROM Payment p
+                  WHERE p.order = o AND p.createdAt >= :cutoff
+              )
+            """)
     java.util.List<Order> findExpiredPendingOrders(@Param("cutoff") Instant cutoff);
 
     @Query("""

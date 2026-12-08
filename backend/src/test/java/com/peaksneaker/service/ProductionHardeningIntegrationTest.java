@@ -297,6 +297,27 @@ class ProductionHardeningIntegrationTest {
         expiredOrder.addItem(item);
         orderRepository.save(expiredOrder);
 
+        // Một đơn VNPay khác đã thanh toán thành công (PAID) quá 15 phút tuyệt đối không được bị hủy
+        Order paidPendingOrder = Order.builder()
+                .orderCode("PS-PAID-KEEP-" + UUID.randomUUID().toString().substring(0, 6))
+                .checkoutKey("PAID-KEY-" + UUID.randomUUID().toString().substring(0, 8))
+                .status(OrderStatus.PENDING)
+                .paymentStatus(PaymentStatus.PAID)
+                .paymentMethod(PaymentMethod.VNPAY)
+                .shippingName("Test Paid User")
+                .shippingPhone("0901234568")
+                .shippingProvince("HCM")
+                .shippingDistrict("Q1")
+                .shippingWard("Bến Nghé")
+                .shippingStreet("456 Lê Lợi")
+                .subtotalAmount(BigDecimal.valueOf(1_000_000))
+                .discountAmount(BigDecimal.ZERO)
+                .shippingFee(BigDecimal.ZERO)
+                .finalAmount(BigDecimal.valueOf(1_000_000))
+                .createdAt(Instant.now().minus(20, ChronoUnit.MINUTES))
+                .build();
+        orderRepository.save(paidPendingOrder);
+
         // Chạy tiến trình quét hủy đơn quá hạn
         int cancelledCount = orderService.cancelExpiredPendingOrders();
         assertTrue(cancelledCount >= 1);
@@ -304,6 +325,10 @@ class ProductionHardeningIntegrationTest {
         Order reloaded = orderRepository.findById(expiredOrder.getId()).orElseThrow();
         assertEquals(OrderStatus.CANCELLED, reloaded.getStatus());
         assertTrue(reloaded.getCancelReason().contains("15 phút"));
+
+        Order reloadedPaid = orderRepository.findById(paidPendingOrder.getId()).orElseThrow();
+        assertEquals(OrderStatus.PENDING, reloadedPaid.getStatus());
+        assertEquals(PaymentStatus.PAID, reloadedPaid.getPaymentStatus());
     }
 
     @Test

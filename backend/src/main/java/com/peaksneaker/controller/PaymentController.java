@@ -22,12 +22,16 @@ public class PaymentController {
     @GetMapping("/vnpay-return")
     public ResponseEntity<ApiResponse<String>> vnpayReturn(@RequestParam Map<String, String> queryParams) {
         boolean isSuccess = paymentService.processVnpayReturn(queryParams);
+        String orderId = paymentService.findOrderIdByTransactionId(queryParams.get("vnp_TxnRef"))
+                .map(String::valueOf)
+                .orElse(null);
         if (isSuccess) {
-            return ResponseEntity.ok(ApiResponse.success("Thanh toán thành công!", null));
+            return ResponseEntity.ok(ApiResponse.success("Thanh toán thành công!", orderId));
         } else {
             return ResponseEntity.badRequest().body(ApiResponse.<String>builder()
                     .status("error")
                     .message("Thanh toán thất bại hoặc chữ ký không hợp lệ!")
+                    .data(orderId)
                     .build());
         }
     }

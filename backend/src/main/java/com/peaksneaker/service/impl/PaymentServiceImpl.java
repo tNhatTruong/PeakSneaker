@@ -6,8 +6,11 @@ import com.peaksneaker.config.VnpayConfig;
 import com.peaksneaker.dto.response.VnpayIpnResponse;
 import com.peaksneaker.entity.Order;
 import com.peaksneaker.entity.Payment;
+import com.peaksneaker.enums.OrderStatus;
+import com.peaksneaker.enums.PaymentMethod;
 import com.peaksneaker.enums.PaymentStatus;
 import com.peaksneaker.exception.BadRequestException;
+import com.peaksneaker.exception.ResourceNotFoundException;
 import com.peaksneaker.repository.OrderRepository;
 import com.peaksneaker.repository.PaymentRepository;
 import com.peaksneaker.service.PaymentService;
@@ -18,11 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -40,7 +46,60 @@ public class PaymentServiceImpl implements PaymentService {
     public String createPaymentUrl(Order order, String ipAddress) {
         Payment payment = paymentRepository.findFirstByOrderOrderByCreatedAtDesc(order)
                 .orElseThrow(() -> new BadRequestException("Không tìm thấy giao dịch thanh toán của đơn hàng."));
+        return buildVnpayUrl(order, payment, ipAddress);
+    }
 
+    @Override
+    @Transactional
+    public String retryPaymentUrl(Long userId, Long orderId, String ipAddress) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng", "id", orderId));
+
+        if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            throw new BadRequestException("Bạn không có quyền thanh toán lại đơn hàng này.");
+        }
+        if (order.getPaymentMethod() != PaymentMethod.VNPAY) {
+            throw new BadRequestException("Chỉ hỗ trợ thanh toán lại đối với đơn hàng chọn cổng VNPay.");
+        }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BadRequestException("Không thể thanh toán lại cho đơn hàng đã bị hủy.");
+        }
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new BadRequestException("Đơn hàng này đã được thanh toán thành công.");
+        }
+        if (order.getPaymentStatus() == PaymentStatus.REFUNDED) {
+            throw new BadRequestException("Đơn hàng này đã được hoàn tiền.");
+        }
+
+        String uniqueSuffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+        String newTxnRef = "VNP-" + order.getOrderCode() + "-" + uniqueSuffix;
+
+        Payment retryPayment = Payment.builder()
+                .order(order)
+                .paymentMethod(PaymentMethod.VNPAY)
+                .transactionId(newTxnRef)
+                .amount(order.getFinalAmount())
+                .status(PaymentStatus.PENDING)
+                .build();
+        paymentRepository.save(retryPayment);
+
+        order.setPaymentStatus(PaymentStatus.PENDING);
+        order.setUpdatedAt(Instant.now());
+        orderRepository.save(order);
+
+        return buildVnpayUrl(order, retryPayment, ipAddress);
+    }
+
+    @Override
+    public Optional<Long> findOrderIdByTransactionId(String transactionId) {
+        if (transactionId == null || transactionId.isBlank()) {
+            return Optional.empty();
+        }
+        return paymentRepository.findByTransactionId(transactionId)
+                .map(payment -> payment.getOrder() != null ? payment.getOrder().getId() : null);
+    }
+
+    private String buildVnpayUrl(Order order, Payment payment, String ipAddress) {
         Map<String, String> params = new HashMap<>();
         params.put("vnp_Version", "2.1.0");
         params.put("vnp_Command", "pay");
@@ -52,7 +111,7 @@ public class PaymentServiceImpl implements PaymentService {
         params.put("vnp_OrderType", "other");
         params.put("vnp_Locale", "vn");
         params.put("vnp_ReturnUrl", vnpayConfig.vnp_ReturnUrl);
-        params.put("vnp_IpAddr", ipAddress == null || ipAddress.isBlank() ? "127.0.0.1" : ipAddress);
+        params.put("vnp_IpAddr", normalizeClientIp(ipAddress));
 
         ZonedDateTime now = ZonedDateTime.now(VNPAY_ZONE);
         params.put("vnp_CreateDate", VNPAY_DATE_FORMATTER.format(now));
@@ -61,6 +120,20 @@ public class PaymentServiceImpl implements PaymentService {
         String hashData = buildEncodedParameters(params);
         String secureHash = vnpayConfig.hmacSHA512(vnpayConfig.vnp_HashSecret, hashData);
         return vnpayConfig.vnp_PayUrl + "?" + hashData + "&vnp_SecureHash=" + secureHash;
+    }
+
+    private String normalizeClientIp(String ipAddress) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return "127.0.0.1";
+        }
+        String candidate = ipAddress.contains(",")
+                ? ipAddress.split(",")[0].trim()
+                : ipAddress.trim();
+        // VNPay Sandbox yêu cầu địa chỉ IPv4 hợp lệ; quy đổi IPv6 localhost (::1 / 0:0:0:0:0:0:0:1) về 127.0.0.1
+        if (candidate.isEmpty() || candidate.contains(":")) {
+            return "127.0.0.1";
+        }
+        return candidate;
     }
 
     @Override

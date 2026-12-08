@@ -7,8 +7,10 @@ import com.peaksneaker.dto.response.VnpayIpnResponse;
 import com.peaksneaker.entity.Order;
 import com.peaksneaker.entity.Payment;
 import com.peaksneaker.entity.User;
+import com.peaksneaker.enums.OrderStatus;
 import com.peaksneaker.enums.PaymentMethod;
 import com.peaksneaker.enums.PaymentStatus;
+import com.peaksneaker.exception.BadRequestException;
 import com.peaksneaker.repository.OrderRepository;
 import com.peaksneaker.repository.PaymentRepository;
 import com.peaksneaker.security.RateLimitingFilter;
@@ -35,6 +37,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -156,5 +160,77 @@ class RemediationRegressionTests {
 
         googleUser.setPasswordHash("$2a$10$validBcryptHashValuePlaceholder");
         assertTrue(googleUser.getHasPassword());
+    }
+
+    @Test
+    void retryPaymentNormalizesIpv6AndCreatesUniqueVnpayTransaction() {
+        VnpayConfig config = new VnpayConfig();
+        config.vnp_PayUrl = "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
+        config.vnp_ReturnUrl = "http://localhost:5173/vnpay-return";
+        config.vnp_TmnCode = "4MUANQ3I";
+        config.vnp_HashSecret = "DEMO_HASH_SECRET_KEY_1234567890";
+
+        PaymentServiceImpl paymentService = new PaymentServiceImpl(config, orderRepository, paymentRepository, objectMapper);
+
+        User owner = User.builder().id(7L).email("buyer@peaksneaker.vn").build();
+        Order order = Order.builder()
+                .id(501L)
+                .user(owner)
+                .orderCode("PS-20261207-RETRY1")
+                .finalAmount(BigDecimal.valueOf(1_850_000))
+                .status(OrderStatus.PENDING)
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentStatus(PaymentStatus.FAILED)
+                .build();
+
+        when(orderRepository.findById(501L)).thenReturn(Optional.of(order));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        String url = paymentService.retryPaymentUrl(7L, 501L, "0:0:0:0:0:0:0:1");
+
+        assertTrue(url.startsWith("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?"));
+        assertTrue(url.contains("vnp_IpAddr=127.0.0.1"), "IPv6 loopback must be normalized to IPv4 127.0.0.1");
+        assertTrue(url.contains("vnp_TxnRef=VNP-PS-20261207-RETRY1-"), "Retry must generate a unique vnp_TxnRef suffix");
+        assertEquals(PaymentStatus.PENDING, order.getPaymentStatus());
+        verify(paymentRepository).save(any(Payment.class));
+        verify(orderRepository).save(order);
+    }
+
+    @Test
+    void retryPaymentRejectsInvalidOwnershipMethodOrStatuses() {
+        VnpayConfig config = new VnpayConfig();
+        config.vnp_PayUrl = "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
+        config.vnp_ReturnUrl = "http://localhost:5173/vnpay-return";
+        config.vnp_TmnCode = "4MUANQ3I";
+        config.vnp_HashSecret = "DEMO_HASH_SECRET_KEY_1234567890";
+
+        PaymentServiceImpl paymentService = new PaymentServiceImpl(config, orderRepository, paymentRepository, objectMapper);
+        User owner = User.builder().id(7L).email("buyer@peaksneaker.vn").build();
+
+        Order codOrder = Order.builder()
+                .id(502L).user(owner).orderCode("PS-COD")
+                .finalAmount(BigDecimal.valueOf(500_000))
+                .status(OrderStatus.PENDING).paymentMethod(PaymentMethod.COD).paymentStatus(PaymentStatus.UNPAID)
+                .build();
+        Order paidOrder = Order.builder()
+                .id(503L).user(owner).orderCode("PS-PAID")
+                .finalAmount(BigDecimal.valueOf(500_000))
+                .status(OrderStatus.CONFIRMED).paymentMethod(PaymentMethod.VNPAY).paymentStatus(PaymentStatus.PAID)
+                .build();
+        Order cancelledOrder = Order.builder()
+                .id(504L).user(owner).orderCode("PS-CANCEL")
+                .finalAmount(BigDecimal.valueOf(500_000))
+                .status(OrderStatus.CANCELLED).paymentMethod(PaymentMethod.VNPAY).paymentStatus(PaymentStatus.FAILED)
+                .build();
+
+        when(orderRepository.findById(502L)).thenReturn(Optional.of(codOrder));
+        when(orderRepository.findById(503L)).thenReturn(Optional.of(paidOrder));
+        when(orderRepository.findById(504L)).thenReturn(Optional.of(cancelledOrder));
+
+        assertThrows(BadRequestException.class, () -> paymentService.retryPaymentUrl(999L, 502L, "127.0.0.1"));
+        assertThrows(BadRequestException.class, () -> paymentService.retryPaymentUrl(7L, 502L, "127.0.0.1"));
+        assertThrows(BadRequestException.class, () -> paymentService.retryPaymentUrl(7L, 503L, "127.0.0.1"));
+        assertThrows(BadRequestException.class, () -> paymentService.retryPaymentUrl(7L, 504L, "127.0.0.1"));
     }
 }

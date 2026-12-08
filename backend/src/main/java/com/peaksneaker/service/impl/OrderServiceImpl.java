@@ -768,6 +768,9 @@ public class OrderServiceImpl implements OrderService {
         int count = 0;
         for (Order order : expiredOrders) {
             try {
+                if (order.getPaymentStatus() == PaymentStatus.PAID || order.getPaymentStatus() == PaymentStatus.REFUNDED) {
+                    continue;
+                }
                 order.cancel("Hệ thống tự động hủy đơn quá hạn thanh toán VNPay (15 phút)");
                 restockOrderItems(order, "Tự động hoàn kho do đơn VNPay quá hạn 15 phút", "SYSTEM");
                 if (order.getVoucher() != null) {
