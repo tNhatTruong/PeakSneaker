@@ -290,14 +290,6 @@ export default function AdminDashboardPage() {
       tone: "emerald",
     },
     {
-      label: "Lợi nhuận gộp",
-      value: formatVND(summary.grossProfit),
-      change: summary.grossProfitChange,
-      helper: `Biên LN gộp ${summary.grossMarginPercent}%`,
-      icon: WalletCards,
-      tone: "emerald",
-    },
-    {
       label: "Tổng đơn hàng",
       value: summary.totalOrders.toLocaleString("vi-VN"),
       change: summary.ordersChange,

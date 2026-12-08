@@ -790,7 +790,8 @@ export default function AdminStaffPage() {
                               {new Date(staff.createdAt).toLocaleDateString("vi-VN")}
                             </td>
                             <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                              {!staffIsSuper && staff.id !== currentUser?.id ? (
+                              {!staffIsSuper &&
+                              staff.email.toLowerCase() !== (currentUser?.email || "").toLowerCase() ? (
                                 <button
                                   onClick={() => handleToggleStaffStatus(staff)}
                                   className={`p-1.5 rounded-lg border text-xs transition ${
