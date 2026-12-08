@@ -7,6 +7,7 @@ export interface PageBackButtonProps {
   label?: string;
   className?: string;
   variant?: "capsule" | "subtle" | "dark";
+  alwaysUseFallback?: boolean;
 }
 
 export default function PageBackButton({
@@ -14,12 +15,13 @@ export default function PageBackButton({
   label = "Quay lại",
   className = "",
   variant = "capsule",
+  alwaysUseFallback = false,
 }: PageBackButtonProps): ReactElement {
   const location = useLocation();
   const navigate = useNavigate();
 
   const handleBack = (): void => {
-    if (location.key !== "default") {
+    if (!alwaysUseFallback && location.key !== "default") {
       navigate(-1);
       return;
     }

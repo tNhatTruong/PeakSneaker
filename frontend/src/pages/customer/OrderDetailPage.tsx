@@ -19,7 +19,7 @@ import ReviewForm from "../../components/customer/ReviewForm";
 import { useConfirm } from "../../hooks/useConfirm";
 import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { API_BASE_URL } from "../../services/api";
-import { cancelOrder, getOrderById, getOrderShipment } from "../../services/orderService";
+import { cancelOrder, getOrderById, getOrderShipment, retryOrderPayment } from "../../services/orderService";
 import type { OrderItemResponse, OrderResponse, ShipmentResponse } from "../../services/orderService";
 
 const formatPrice = (price: number) =>
@@ -153,6 +153,7 @@ export default function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isRetryingPayment, setIsRetryingPayment] = useState(false);
   const [shipment, setShipment] = useState<ShipmentResponse | null>(null);
   const [reviewProductId, setReviewProductId] = useState<number | null>(null);
 
@@ -215,6 +216,15 @@ export default function OrderDetailPage() {
 
   const orderStatus = getOrderStatusMeta(order.status);
   const paymentStatus = getPaymentStatusMeta(order.paymentStatus);
+  const paymentMethodLabel =
+    order.paymentMethod === "VNPAY"
+      ? "Thanh toán trực tuyến VNPay"
+      : "Thanh toán khi nhận hàng";
+  const canRetryVnpay =
+    order.paymentMethod === "VNPAY" &&
+    order.status !== "CANCELLED" &&
+    order.paymentStatus !== "PAID" &&
+    order.paymentStatus !== "REFUNDED";
   const totalQuantity = order.items
     ? order.items.reduce((sum, item) => sum + item.quantity, 0)
     : 0;
@@ -276,10 +286,31 @@ export default function OrderDetailPage() {
     }
   };
 
+  const handleRetryPayment = async () => {
+    setIsRetryingPayment(true);
+    try {
+      const res = await retryOrderPayment(order.id);
+      if (res.paymentUrl) {
+        toast.success("Đang chuyển hướng đến cổng thanh toán VNPay...");
+        window.location.href = res.paymentUrl;
+      } else {
+        toast.error("Không thể khởi tạo liên kết thanh toán VNPay.");
+      }
+    } catch (retryError: unknown) {
+      const message =
+        typeof retryError === "object" && retryError !== null && "response" in retryError
+          ? (retryError as { response?: { data?: { message?: string } } }).response?.data?.message
+          : null;
+      toast.error(message || "Không thể khởi tạo lại thanh toán VNPay.");
+    } finally {
+      setIsRetryingPayment(false);
+    }
+  };
+
   return (
     <main className="min-h-[calc(100dvh-72px)] bg-zinc-50 px-4 py-8 text-zinc-950 sm:px-6 lg:px-8 lg:py-12">
       <div className="mx-auto max-w-6xl">
-        <PageBackButton fallbackTo="/orders" label="Quay lại lịch sử đơn hàng" />
+        <PageBackButton fallbackTo="/orders" label="Quay lại lịch sử đơn hàng" alwaysUseFallback />
 
         {/* Editorial Page Header */}
         <header className="mt-6 flex flex-col gap-6 border-b border-zinc-200 pb-8 md:flex-row md:items-end md:justify-between">
@@ -310,6 +341,21 @@ export default function OrderDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {canRetryVnpay && (
+              <button
+                type="button"
+                onClick={() => void handleRetryPayment()}
+                disabled={isRetryingPayment}
+                className="inline-flex h-11 items-center gap-2 bg-zinc-950 px-5 text-xs font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isRetryingPayment ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CreditCard className="h-3.5 w-3.5" />
+                )}
+                {isRetryingPayment ? "Đang chuyển hướng..." : "Thanh toán lại VNPay"}
+              </button>
+            )}
             {(order.status === "COMPLETED" || order.status === "DELIVERED") && (
               <Link
                 to={`/orders/${order.id}/return`}
@@ -530,15 +576,38 @@ export default function OrderDetailPage() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between border-t border-zinc-200 pt-4 text-xs">
-                <span className="font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                  Trạng thái thanh toán
-                </span>
-                <span
-                  className={`border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${paymentStatus.badgeClass}`}
-                >
-                  {paymentStatus.label}
-                </span>
+              <div className="space-y-3 border-t border-zinc-200 pt-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Phương thức
+                  </span>
+                  <span className="font-bold text-zinc-900">{paymentMethodLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Trạng thái thanh toán
+                  </span>
+                  <span
+                    className={`shrink-0 whitespace-nowrap border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${paymentStatus.badgeClass}`}
+                  >
+                    {paymentStatus.label}
+                  </span>
+                </div>
+                {canRetryVnpay && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRetryPayment()}
+                    disabled={isRetryingPayment}
+                    className="mt-2 flex h-11 w-full items-center justify-center gap-2 bg-zinc-950 px-4 text-xs font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isRetryingPayment ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="h-4 w-4" />
+                    )}
+                    {isRetryingPayment ? "Đang chuyển hướng..." : "Thanh toán ngay qua VNPay"}
+                  </button>
+                )}
               </div>
             </section>
 

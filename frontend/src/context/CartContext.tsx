@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { CartService } from '../services/cartService';
 import type { CartResponse } from '../services/cartService';
@@ -23,7 +23,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Computed total items in cart
   const itemCount = cart?.items.reduce((total, item) => total + item.quantity, 0) || 0;
 
-  const fetchCart = async () => {
+  const fetchCart = useCallback(async () => {
     try {
       setLoading(true);
       // Only fetch cart if logged in (token exists)
@@ -40,18 +40,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchCart();
-    
+    void fetchCart();
+
     // Listen for storage events to update cart when token changes (login/logout in other tabs)
     const handleStorageChange = () => {
-      fetchCart();
+      void fetchCart();
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+  }, [fetchCart]);
 
   const addToCart = async (variantId: number, quantity: number = 1) => {
     await CartService.addToCart(variantId, quantity);

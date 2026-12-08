@@ -1,30 +1,64 @@
-import React, { useEffect, useState } from "react";
-import { useLocation, useNavigate, Link } from "react-router-dom";
-import { ArrowRight, Check, Loader2, Receipt, ShoppingBag, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation, Link } from "react-router-dom";
+import { ArrowRight, Check, CreditCard, Loader2, Receipt, ShoppingBag, X } from "lucide-react";
+import toast from "react-hot-toast";
 
 import { useCart } from "../../context/CartContext";
 import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import apiClient from "../../services/api";
+import { retryOrderPayment } from "../../services/orderService";
 
 const formatPrice = (price: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price);
 
+const getVnpayFailureMessage = (responseCode: string | null): string => {
+  switch (responseCode) {
+    case "24":
+      return "Bạn đã hủy giao dịch trên cổng thanh toán VNPay. Bạn có thể thanh toán lại bất cứ lúc nào trong chi tiết đơn hàng.";
+    case "15":
+      return "Phiên giao dịch VNPay đã hết hạn. Vui lòng khởi tạo lại giao dịch mới để hoàn tất thanh toán.";
+    case "51":
+      return "Tài khoản không đủ số dư để thực hiện giao dịch. Vui lòng kiểm tra lại và thử thanh toán lại.";
+    case "65":
+      return "Tài khoản đã vượt quá hạn mức giao dịch trong ngày.";
+    case "75":
+      return "Ngân hàng thanh toán đang bảo trì. Vui lòng thử lại sau ít phút.";
+    case "71":
+      return "Cổng thanh toán thử nghiệm chưa được kích hoạt hoặc đang được cập nhật cấu hình.";
+    default:
+      return "Giao dịch chưa hoàn tất hoặc đã bị từ chối. Bạn có thể bấm thanh toán lại hoặc kiểm tra đơn hàng của mình.";
+  }
+};
+
 export const VnpayReturnPage: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const { fetchCart } = useCart();
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("Đang xác thực kết quả thanh toán...");
   const [txnRef, setTxnRef] = useState<string>("");
   const [amount, setAmount] = useState<number>(0);
+  const [orderId, setOrderId] = useState<number | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const verifiedSearchRef = useRef<string | null>(null);
+  const fetchCartRef = useRef(fetchCart);
+
+  useEffect(() => {
+    fetchCartRef.current = fetchCart;
+  }, [fetchCart]);
 
   const showLoading = useDelayedLoading(status === "loading");
 
   useEffect(() => {
+    if (verifiedSearchRef.current === location.search) {
+      return;
+    }
+    verifiedSearchRef.current = location.search;
+
     const searchParams = new URLSearchParams(location.search);
 
     const vnpAmount = searchParams.get("vnp_Amount");
     const vnpTxnRef = searchParams.get("vnp_TxnRef");
+    const vnpResponseCode = searchParams.get("vnp_ResponseCode");
 
     if (vnpTxnRef) setTxnRef(vnpTxnRef);
     if (vnpAmount) setAmount(Number(vnpAmount) / 100);
@@ -37,26 +71,60 @@ export const VnpayReturnPage: React.FC = () => {
 
     const verifyPayment = async () => {
       try {
-        const response = await apiClient.get<{ status: string }>(
+        const response = await apiClient.get<{ status: string; data?: string | null }>(
           `/payment/vnpay-return${location.search}`
         );
+
+        const parsedOrderId = response.data ? Number(response.data) : null;
+        if (parsedOrderId && Number.isFinite(parsedOrderId)) {
+          setOrderId(parsedOrderId);
+        }
 
         if (response.status === "success") {
           setStatus("success");
           setMessage("Giao dịch đã được xác nhận. Đơn hàng của bạn đang được chuẩn bị.");
-          fetchCart();
+          void fetchCartRef.current();
         } else {
           setStatus("error");
-          setMessage("Thanh toán chưa hoàn tất hoặc đã bị từ chối bởi cổng thanh toán.");
+          setMessage(getVnpayFailureMessage(vnpResponseCode));
         }
-      } catch {
+      } catch (err: unknown) {
+        const errorOrderId =
+          typeof err === "object" && err !== null && "response" in err
+            ? (err as { response?: { data?: { data?: string | null } } }).response?.data?.data
+            : null;
+        if (errorOrderId && Number.isFinite(Number(errorOrderId))) {
+          setOrderId(Number(errorOrderId));
+        }
         setStatus("error");
-        setMessage("Giao dịch đã bị hủy hoặc chữ ký xác thực không hợp lệ.");
+        setMessage(getVnpayFailureMessage(vnpResponseCode));
       }
     };
 
-    verifyPayment();
-  }, [location.search, fetchCart]);
+    void verifyPayment();
+  }, [location.search]);
+
+  const handleRetryPayment = async () => {
+    if (!orderId) return;
+    setRetrying(true);
+    try {
+      const res = await retryOrderPayment(orderId);
+      if (res.paymentUrl) {
+        toast.success("Đang chuyển hướng đến cổng thanh toán VNPay...");
+        window.location.href = res.paymentUrl;
+      } else {
+        toast.error("Không thể khởi tạo phiên thanh toán mới.");
+      }
+    } catch (err: unknown) {
+      const errMsg =
+        typeof err === "object" && err !== null && "response" in err
+          ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
+          : null;
+      toast.error(errMsg || "Không thể khởi tạo lại thanh toán VNPay.");
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   return (
     <main className="min-h-[calc(100dvh-72px)] bg-zinc-50 px-4 py-12 text-zinc-950 sm:px-6 lg:px-8 lg:py-16">
@@ -119,7 +187,7 @@ export const VnpayReturnPage: React.FC = () => {
                         {formatPrice(amount)}
                       </p>
                     </div>
-                    <div className="bg-white p-5 sm:col-span-2 flex items-center justify-between">
+                    <div className="flex items-center justify-between bg-white p-5 sm:col-span-2">
                       <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">
                         Cổng thanh toán
                       </span>
@@ -129,11 +197,12 @@ export const VnpayReturnPage: React.FC = () => {
 
                   <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                     <Link
-                      to="/orders"
+                      to={orderId ? `/orders/${orderId}` : "/orders"}
+                      replace
                       className="flex h-13 flex-1 items-center justify-center gap-2 bg-zinc-950 px-6 text-xs font-black uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-600"
                     >
                       <Receipt className="h-4 w-4" />
-                      Đơn hàng của tôi
+                      {orderId ? "Xem chi tiết đơn hàng" : "Đơn hàng của tôi"}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                     <Link
@@ -167,18 +236,35 @@ export const VnpayReturnPage: React.FC = () => {
 
                 <div className="px-6 py-8 sm:px-10">
                   <div className="flex flex-col gap-3 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={() => navigate(-1)}
-                      className="flex h-13 flex-1 items-center justify-center gap-2 bg-zinc-950 px-6 text-xs font-black uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-600"
-                    >
-                      Thử lại
-                    </button>
+                    {orderId ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleRetryPayment()}
+                        disabled={retrying}
+                        className="flex h-13 flex-1 items-center justify-center gap-2 bg-zinc-950 px-6 text-xs font-black uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-600 disabled:opacity-50"
+                      >
+                        {retrying ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <CreditCard className="h-4 w-4" />
+                        )}
+                        {retrying ? "Đang chuyển hướng..." : "Thanh toán lại ngay"}
+                      </button>
+                    ) : (
+                      <Link
+                        to="/orders"
+                        className="flex h-13 flex-1 items-center justify-center gap-2 bg-zinc-950 px-6 text-xs font-black uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-600"
+                      >
+                        <Receipt className="h-4 w-4" />
+                        Đơn hàng của tôi
+                      </Link>
+                    )}
                     <Link
-                      to="/orders"
+                      to={orderId ? `/orders/${orderId}` : "/shop"}
+                      replace
                       className="flex h-13 flex-1 items-center justify-center gap-2 border border-zinc-950 bg-white px-6 text-xs font-black uppercase tracking-[0.14em] text-zinc-950 transition-colors hover:bg-zinc-100"
                     >
-                      Xem lịch sử đơn hàng
+                      {orderId ? "Xem chi tiết đơn hàng" : "Tiếp tục mua sắm"}
                     </Link>
                   </div>
                 </div>
