@@ -17,6 +17,215 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+ALTER TABLE IF EXISTS ONLY public.wishlists DROP CONSTRAINT IF EXISTS wishlists_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.wishlists DROP CONSTRAINT IF EXISTS wishlists_product_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.voucher_usages DROP CONSTRAINT IF EXISTS voucher_usages_voucher_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.voucher_usages DROP CONSTRAINT IF EXISTS voucher_usages_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.voucher_usages DROP CONSTRAINT IF EXISTS voucher_usages_order_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.user_permissions DROP CONSTRAINT IF EXISTS user_permissions_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.user_permissions DROP CONSTRAINT IF EXISTS user_permissions_permission_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.staff_profiles DROP CONSTRAINT IF EXISTS staff_profiles_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.silhouettes DROP CONSTRAINT IF EXISTS silhouettes_brand_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.shipments DROP CONSTRAINT IF EXISTS shipments_order_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.shipment_events DROP CONSTRAINT IF EXISTS shipment_events_shipment_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.role_permissions DROP CONSTRAINT IF EXISTS role_permissions_role_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.role_permissions DROP CONSTRAINT IF EXISTS role_permissions_permission_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.review_images DROP CONSTRAINT IF EXISTS review_images_review_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.products DROP CONSTRAINT IF EXISTS products_silhouette_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.products DROP CONSTRAINT IF EXISTS products_category_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.products DROP CONSTRAINT IF EXISTS products_brand_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.product_variants DROP CONSTRAINT IF EXISTS product_variants_product_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.product_variant_images DROP CONSTRAINT IF EXISTS product_variant_images_product_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.product_variant_images DROP CONSTRAINT IF EXISTS product_variant_images_image_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.product_reviews DROP CONSTRAINT IF EXISTS product_reviews_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.product_reviews DROP CONSTRAINT IF EXISTS product_reviews_product_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.product_reviews DROP CONSTRAINT IF EXISTS product_reviews_order_item_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.payments DROP CONSTRAINT IF EXISTS payments_order_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.orders DROP CONSTRAINT IF EXISTS orders_voucher_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.orders DROP CONSTRAINT IF EXISTS orders_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_returns DROP CONSTRAINT IF EXISTS order_returns_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_returns DROP CONSTRAINT IF EXISTS order_returns_order_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_return_items DROP CONSTRAINT IF EXISTS order_return_items_replacement_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_return_items DROP CONSTRAINT IF EXISTS order_return_items_order_return_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_return_items DROP CONSTRAINT IF EXISTS order_return_items_order_item_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_items DROP CONSTRAINT IF EXISTS order_items_product_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.order_items DROP CONSTRAINT IF EXISTS order_items_order_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.inventory_forecasts DROP CONSTRAINT IF EXISTS inventory_forecasts_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.inventory_batches DROP CONSTRAINT IF EXISTS inventory_batches_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.inventory_audit_logs DROP CONSTRAINT IF EXISTS inventory_audit_logs_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.images DROP CONSTRAINT IF EXISTS images_product_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.categories DROP CONSTRAINT IF EXISTS categories_parent_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.carts DROP CONSTRAINT IF EXISTS carts_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS cart_items_product_variant_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS cart_items_cart_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.addresses DROP CONSTRAINT IF EXISTS addresses_user_id_fkey;
+DROP INDEX IF EXISTS public.ux_orders_checkout_key;
+DROP INDEX IF EXISTS public.uq_silhouettes_brand_normalized_name;
+DROP INDEX IF EXISTS public.uq_inventory_forecasts_variant;
+DROP INDEX IF EXISTS public.idx_variants_sku;
+DROP INDEX IF EXISTS public.idx_variants_product;
+DROP INDEX IF EXISTS public.idx_variants_attributes;
+DROP INDEX IF EXISTS public.idx_variant_images_variant;
+DROP INDEX IF EXISTS public.idx_users_email;
+DROP INDEX IF EXISTS public.idx_silhouettes_slug;
+DROP INDEX IF EXISTS public.idx_shipments_status;
+DROP INDEX IF EXISTS public.idx_shipments_order_created;
+DROP INDEX IF EXISTS public.idx_shipment_events_shipment_time;
+DROP INDEX IF EXISTS public.idx_products_slug;
+DROP INDEX IF EXISTS public.idx_products_silhouette;
+DROP INDEX IF EXISTS public.idx_products_search;
+DROP INDEX IF EXISTS public.idx_products_category;
+DROP INDEX IF EXISTS public.idx_products_brand;
+DROP INDEX IF EXISTS public.idx_payments_txn;
+DROP INDEX IF EXISTS public.idx_orders_user_created;
+DROP INDEX IF EXISTS public.idx_orders_code;
+DROP INDEX IF EXISTS public.idx_images_product;
+DROP INDEX IF EXISTS public.idx_categories_slug;
+DROP INDEX IF EXISTS public.idx_brands_slug;
+ALTER TABLE IF EXISTS ONLY public.wishlists DROP CONSTRAINT IF EXISTS wishlists_pkey;
+ALTER TABLE IF EXISTS ONLY public.vouchers DROP CONSTRAINT IF EXISTS vouchers_pkey;
+ALTER TABLE IF EXISTS ONLY public.vouchers DROP CONSTRAINT IF EXISTS vouchers_code_key;
+ALTER TABLE IF EXISTS ONLY public.voucher_usages DROP CONSTRAINT IF EXISTS voucher_usages_pkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_pkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_phone_key;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_google_id_key;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_email_key;
+ALTER TABLE IF EXISTS ONLY public.user_permissions DROP CONSTRAINT IF EXISTS user_permissions_pkey;
+ALTER TABLE IF EXISTS ONLY public.wishlists DROP CONSTRAINT IF EXISTS uq_wishlist_user_product;
+ALTER TABLE IF EXISTS ONLY public.product_variants DROP CONSTRAINT IF EXISTS uq_product_variant_color_size;
+ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS uq_cart_variant;
+ALTER TABLE IF EXISTS ONLY public.order_return_items DROP CONSTRAINT IF EXISTS uk_order_return_item;
+ALTER TABLE IF EXISTS ONLY public.staff_profiles DROP CONSTRAINT IF EXISTS staff_profiles_user_id_key;
+ALTER TABLE IF EXISTS ONLY public.staff_profiles DROP CONSTRAINT IF EXISTS staff_profiles_pkey;
+ALTER TABLE IF EXISTS ONLY public.silhouettes DROP CONSTRAINT IF EXISTS silhouettes_slug_key;
+ALTER TABLE IF EXISTS ONLY public.silhouettes DROP CONSTRAINT IF EXISTS silhouettes_pkey;
+ALTER TABLE IF EXISTS ONLY public.shipments DROP CONSTRAINT IF EXISTS shipments_provider_order_code_key;
+ALTER TABLE IF EXISTS ONLY public.shipments DROP CONSTRAINT IF EXISTS shipments_pkey;
+ALTER TABLE IF EXISTS ONLY public.shipment_events DROP CONSTRAINT IF EXISTS shipment_events_pkey;
+ALTER TABLE IF EXISTS ONLY public.shipment_events DROP CONSTRAINT IF EXISTS shipment_events_event_key_key;
+ALTER TABLE IF EXISTS ONLY public.roles DROP CONSTRAINT IF EXISTS roles_pkey;
+ALTER TABLE IF EXISTS ONLY public.roles DROP CONSTRAINT IF EXISTS roles_code_key;
+ALTER TABLE IF EXISTS ONLY public.role_permissions DROP CONSTRAINT IF EXISTS role_permissions_pkey;
+ALTER TABLE IF EXISTS ONLY public.review_images DROP CONSTRAINT IF EXISTS review_images_pkey;
+ALTER TABLE IF EXISTS ONLY public.products DROP CONSTRAINT IF EXISTS products_slug_key;
+ALTER TABLE IF EXISTS ONLY public.products DROP CONSTRAINT IF EXISTS products_pkey;
+ALTER TABLE IF EXISTS ONLY public.product_variants DROP CONSTRAINT IF EXISTS product_variants_sku_key;
+ALTER TABLE IF EXISTS ONLY public.product_variants DROP CONSTRAINT IF EXISTS product_variants_pkey;
+ALTER TABLE IF EXISTS ONLY public.product_variant_images DROP CONSTRAINT IF EXISTS product_variant_images_pkey;
+ALTER TABLE IF EXISTS ONLY public.product_reviews DROP CONSTRAINT IF EXISTS product_reviews_pkey;
+ALTER TABLE IF EXISTS ONLY public.permissions DROP CONSTRAINT IF EXISTS permissions_pkey;
+ALTER TABLE IF EXISTS ONLY public.permissions DROP CONSTRAINT IF EXISTS permissions_code_key;
+ALTER TABLE IF EXISTS ONLY public.payments DROP CONSTRAINT IF EXISTS payments_transaction_id_key;
+ALTER TABLE IF EXISTS ONLY public.payments DROP CONSTRAINT IF EXISTS payments_pkey;
+ALTER TABLE IF EXISTS ONLY public.orders DROP CONSTRAINT IF EXISTS orders_pkey;
+ALTER TABLE IF EXISTS ONLY public.orders DROP CONSTRAINT IF EXISTS orders_order_code_key;
+ALTER TABLE IF EXISTS ONLY public.order_returns DROP CONSTRAINT IF EXISTS order_returns_pkey;
+ALTER TABLE IF EXISTS ONLY public.order_return_items DROP CONSTRAINT IF EXISTS order_return_items_pkey;
+ALTER TABLE IF EXISTS ONLY public.order_items DROP CONSTRAINT IF EXISTS order_items_pkey;
+ALTER TABLE IF EXISTS ONLY public.inventory_forecasts DROP CONSTRAINT IF EXISTS inventory_forecasts_pkey;
+ALTER TABLE IF EXISTS ONLY public.inventory_batches DROP CONSTRAINT IF EXISTS inventory_batches_pkey;
+ALTER TABLE IF EXISTS ONLY public.inventory_audit_logs DROP CONSTRAINT IF EXISTS inventory_audit_logs_pkey;
+ALTER TABLE IF EXISTS ONLY public.images DROP CONSTRAINT IF EXISTS images_pkey;
+ALTER TABLE IF EXISTS ONLY public.contacts DROP CONSTRAINT IF EXISTS contacts_pkey;
+ALTER TABLE IF EXISTS ONLY public.categories DROP CONSTRAINT IF EXISTS categories_slug_key;
+ALTER TABLE IF EXISTS ONLY public.categories DROP CONSTRAINT IF EXISTS categories_pkey;
+ALTER TABLE IF EXISTS ONLY public.carts DROP CONSTRAINT IF EXISTS carts_user_id_key;
+ALTER TABLE IF EXISTS ONLY public.carts DROP CONSTRAINT IF EXISTS carts_pkey;
+ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS cart_items_pkey;
+ALTER TABLE IF EXISTS ONLY public.brands DROP CONSTRAINT IF EXISTS brands_slug_key;
+ALTER TABLE IF EXISTS ONLY public.brands DROP CONSTRAINT IF EXISTS brands_pkey;
+ALTER TABLE IF EXISTS ONLY public.brands DROP CONSTRAINT IF EXISTS brands_name_key;
+ALTER TABLE IF EXISTS ONLY public.addresses DROP CONSTRAINT IF EXISTS addresses_pkey;
+ALTER TABLE IF EXISTS public.wishlists ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.vouchers ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.voucher_usages ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.users ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.staff_profiles ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.silhouettes ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.roles ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.review_images ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.products ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.product_variants ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.product_reviews ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.permissions ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.payments ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.orders ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.order_returns ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.order_return_items ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.order_items ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.inventory_forecasts ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.inventory_batches ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.inventory_audit_logs ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.images ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.contacts ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.categories ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.carts ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.cart_items ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.brands ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.addresses ALTER COLUMN id DROP DEFAULT;
+DROP SEQUENCE IF EXISTS public.wishlists_id_seq;
+DROP TABLE IF EXISTS public.wishlists;
+DROP SEQUENCE IF EXISTS public.vouchers_id_seq;
+DROP TABLE IF EXISTS public.vouchers;
+DROP SEQUENCE IF EXISTS public.voucher_usages_id_seq;
+DROP TABLE IF EXISTS public.voucher_usages;
+DROP SEQUENCE IF EXISTS public.users_id_seq;
+DROP TABLE IF EXISTS public.users;
+DROP TABLE IF EXISTS public.user_permissions;
+DROP SEQUENCE IF EXISTS public.staff_profiles_id_seq;
+DROP TABLE IF EXISTS public.staff_profiles;
+DROP SEQUENCE IF EXISTS public.silhouettes_id_seq;
+DROP TABLE IF EXISTS public.silhouettes;
+DROP TABLE IF EXISTS public.shipments;
+DROP TABLE IF EXISTS public.shipment_events;
+DROP SEQUENCE IF EXISTS public.roles_id_seq;
+DROP TABLE IF EXISTS public.roles;
+DROP TABLE IF EXISTS public.role_permissions;
+DROP SEQUENCE IF EXISTS public.review_images_id_seq;
+DROP TABLE IF EXISTS public.review_images;
+DROP SEQUENCE IF EXISTS public.products_id_seq;
+DROP SEQUENCE IF EXISTS public.product_variants_id_seq;
+DROP TABLE IF EXISTS public.product_variant_images;
+DROP SEQUENCE IF EXISTS public.product_reviews_id_seq;
+DROP TABLE IF EXISTS public.product_reviews;
+DROP VIEW IF EXISTS public.product_inventory_summary;
+DROP TABLE IF EXISTS public.products;
+DROP TABLE IF EXISTS public.product_variants;
+DROP SEQUENCE IF EXISTS public.permissions_id_seq;
+DROP TABLE IF EXISTS public.permissions;
+DROP SEQUENCE IF EXISTS public.payments_id_seq;
+DROP TABLE IF EXISTS public.payments;
+DROP SEQUENCE IF EXISTS public.orders_id_seq;
+DROP TABLE IF EXISTS public.orders;
+DROP SEQUENCE IF EXISTS public.order_returns_id_seq;
+DROP TABLE IF EXISTS public.order_returns;
+DROP SEQUENCE IF EXISTS public.order_return_items_id_seq;
+DROP TABLE IF EXISTS public.order_return_items;
+DROP SEQUENCE IF EXISTS public.order_items_id_seq;
+DROP TABLE IF EXISTS public.order_items;
+DROP SEQUENCE IF EXISTS public.inventory_forecasts_id_seq;
+DROP TABLE IF EXISTS public.inventory_forecasts;
+DROP SEQUENCE IF EXISTS public.inventory_batches_id_seq;
+DROP TABLE IF EXISTS public.inventory_batches;
+DROP SEQUENCE IF EXISTS public.inventory_audit_logs_id_seq;
+DROP TABLE IF EXISTS public.inventory_audit_logs;
+DROP SEQUENCE IF EXISTS public.images_id_seq;
+DROP TABLE IF EXISTS public.images;
+DROP SEQUENCE IF EXISTS public.contacts_id_seq;
+DROP TABLE IF EXISTS public.contacts;
+DROP SEQUENCE IF EXISTS public.categories_id_seq;
+DROP TABLE IF EXISTS public.categories;
+DROP SEQUENCE IF EXISTS public.carts_id_seq;
+DROP TABLE IF EXISTS public.carts;
+DROP SEQUENCE IF EXISTS public.cart_items_id_seq;
+DROP TABLE IF EXISTS public.cart_items;
+DROP SEQUENCE IF EXISTS public.brands_id_seq;
+DROP TABLE IF EXISTS public.brands;
+DROP SEQUENCE IF EXISTS public.addresses_id_seq;
+DROP TABLE IF EXISTS public.addresses;
+DROP EXTENSION IF EXISTS "uuid-ossp";
+DROP EXTENSION IF EXISTS unaccent;
+DROP EXTENSION IF EXISTS pg_trgm;
 --
 -- Name: pg_trgm; Type: EXTENSION; Schema: -; Owner: -
 --
@@ -25,7 +234,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION pg_trgm; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION pg_trgm; Type: COMMENT; Schema: -; Owner: -
 --
 
 COMMENT ON EXTENSION pg_trgm IS 'text similarity measurement and index searching based on trigrams';
@@ -39,7 +248,7 @@ CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION unaccent; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION unaccent; Type: COMMENT; Schema: -; Owner: -
 --
 
 COMMENT ON EXTENSION unaccent IS 'text search dictionary that removes accents';
@@ -53,7 +262,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: -
 --
 
 COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UUIDs)';
@@ -64,7 +273,7 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
--- Name: addresses; Type: TABLE; Schema: public; Owner: postgres
+-- Name: addresses; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.addresses (
@@ -84,10 +293,8 @@ CREATE TABLE public.addresses (
 );
 
 
-ALTER TABLE public.addresses OWNER TO postgres;
-
 --
--- Name: addresses_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: addresses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.addresses_id_seq
@@ -98,17 +305,15 @@ CREATE SEQUENCE public.addresses_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.addresses_id_seq OWNER TO postgres;
-
 --
--- Name: addresses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: addresses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.addresses_id_seq OWNED BY public.addresses.id;
 
 
 --
--- Name: brands; Type: TABLE; Schema: public; Owner: postgres
+-- Name: brands; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.brands (
@@ -121,10 +326,8 @@ CREATE TABLE public.brands (
 );
 
 
-ALTER TABLE public.brands OWNER TO postgres;
-
 --
--- Name: brands_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: brands_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.brands_id_seq
@@ -135,17 +338,15 @@ CREATE SEQUENCE public.brands_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.brands_id_seq OWNER TO postgres;
-
 --
--- Name: brands_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: brands_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.brands_id_seq OWNED BY public.brands.id;
 
 
 --
--- Name: cart_items; Type: TABLE; Schema: public; Owner: postgres
+-- Name: cart_items; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.cart_items (
@@ -158,10 +359,8 @@ CREATE TABLE public.cart_items (
 );
 
 
-ALTER TABLE public.cart_items OWNER TO postgres;
-
 --
--- Name: cart_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: cart_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.cart_items_id_seq
@@ -172,17 +371,15 @@ CREATE SEQUENCE public.cart_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.cart_items_id_seq OWNER TO postgres;
-
 --
--- Name: cart_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: cart_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.cart_items_id_seq OWNED BY public.cart_items.id;
 
 
 --
--- Name: carts; Type: TABLE; Schema: public; Owner: postgres
+-- Name: carts; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.carts (
@@ -193,10 +390,8 @@ CREATE TABLE public.carts (
 );
 
 
-ALTER TABLE public.carts OWNER TO postgres;
-
 --
--- Name: carts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: carts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.carts_id_seq
@@ -207,17 +402,15 @@ CREATE SEQUENCE public.carts_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.carts_id_seq OWNER TO postgres;
-
 --
--- Name: carts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: carts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.carts_id_seq OWNED BY public.carts.id;
 
 
 --
--- Name: categories; Type: TABLE; Schema: public; Owner: postgres
+-- Name: categories; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.categories (
@@ -231,10 +424,8 @@ CREATE TABLE public.categories (
 );
 
 
-ALTER TABLE public.categories OWNER TO postgres;
-
 --
--- Name: categories_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: categories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.categories_id_seq
@@ -245,17 +436,15 @@ CREATE SEQUENCE public.categories_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.categories_id_seq OWNER TO postgres;
-
 --
--- Name: categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.categories_id_seq OWNED BY public.categories.id;
 
 
 --
--- Name: contacts; Type: TABLE; Schema: public; Owner: postgres
+-- Name: contacts; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.contacts (
@@ -270,10 +459,8 @@ CREATE TABLE public.contacts (
 );
 
 
-ALTER TABLE public.contacts OWNER TO postgres;
-
 --
--- Name: contacts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: contacts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.contacts_id_seq
@@ -284,17 +471,15 @@ CREATE SEQUENCE public.contacts_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.contacts_id_seq OWNER TO postgres;
-
 --
--- Name: contacts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: contacts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.contacts_id_seq OWNED BY public.contacts.id;
 
 
 --
--- Name: images; Type: TABLE; Schema: public; Owner: postgres
+-- Name: images; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.images (
@@ -307,24 +492,22 @@ CREATE TABLE public.images (
 );
 
 
-ALTER TABLE public.images OWNER TO postgres;
-
 --
--- Name: COLUMN images.image_name; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: COLUMN images.image_name; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.images.image_name IS 'Filename only, including extension; for example 01-nike-air-force-1.avif';
 
 
 --
--- Name: COLUMN images.image_url; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: COLUMN images.image_url; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.images.image_url IS 'Resolvable local path or hosted URL; replace with Cloudinary secure_url after upload';
 
 
 --
--- Name: images_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: images_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.images_id_seq
@@ -335,17 +518,15 @@ CREATE SEQUENCE public.images_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.images_id_seq OWNER TO postgres;
-
 --
--- Name: images_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: images_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.images_id_seq OWNED BY public.images.id;
 
 
 --
--- Name: inventory_audit_logs; Type: TABLE; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.inventory_audit_logs (
@@ -360,10 +541,8 @@ CREATE TABLE public.inventory_audit_logs (
 );
 
 
-ALTER TABLE public.inventory_audit_logs OWNER TO postgres;
-
 --
--- Name: inventory_audit_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.inventory_audit_logs_id_seq
@@ -374,17 +553,15 @@ CREATE SEQUENCE public.inventory_audit_logs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.inventory_audit_logs_id_seq OWNER TO postgres;
-
 --
--- Name: inventory_audit_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.inventory_audit_logs_id_seq OWNED BY public.inventory_audit_logs.id;
 
 
 --
--- Name: inventory_batches; Type: TABLE; Schema: public; Owner: postgres
+-- Name: inventory_batches; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.inventory_batches (
@@ -409,10 +586,8 @@ CREATE TABLE public.inventory_batches (
 );
 
 
-ALTER TABLE public.inventory_batches OWNER TO postgres;
-
 --
--- Name: inventory_batches_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: inventory_batches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.inventory_batches_id_seq
@@ -423,17 +598,15 @@ CREATE SEQUENCE public.inventory_batches_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.inventory_batches_id_seq OWNER TO postgres;
-
 --
--- Name: inventory_batches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: inventory_batches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.inventory_batches_id_seq OWNED BY public.inventory_batches.id;
 
 
 --
--- Name: inventory_forecasts; Type: TABLE; Schema: public; Owner: postgres
+-- Name: inventory_forecasts; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.inventory_forecasts (
@@ -453,10 +626,8 @@ CREATE TABLE public.inventory_forecasts (
 );
 
 
-ALTER TABLE public.inventory_forecasts OWNER TO postgres;
-
 --
--- Name: inventory_forecasts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: inventory_forecasts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.inventory_forecasts_id_seq
@@ -467,17 +638,15 @@ CREATE SEQUENCE public.inventory_forecasts_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.inventory_forecasts_id_seq OWNER TO postgres;
-
 --
--- Name: inventory_forecasts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: inventory_forecasts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.inventory_forecasts_id_seq OWNED BY public.inventory_forecasts.id;
 
 
 --
--- Name: order_items; Type: TABLE; Schema: public; Owner: postgres
+-- Name: order_items; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.order_items (
@@ -494,10 +663,8 @@ CREATE TABLE public.order_items (
 );
 
 
-ALTER TABLE public.order_items OWNER TO postgres;
-
 --
--- Name: order_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: order_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.order_items_id_seq
@@ -508,17 +675,15 @@ CREATE SEQUENCE public.order_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.order_items_id_seq OWNER TO postgres;
-
 --
--- Name: order_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: order_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.order_items_id_seq OWNED BY public.order_items.id;
 
 
 --
--- Name: order_return_items; Type: TABLE; Schema: public; Owner: postgres
+-- Name: order_return_items; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.order_return_items (
@@ -536,10 +701,8 @@ CREATE TABLE public.order_return_items (
 );
 
 
-ALTER TABLE public.order_return_items OWNER TO postgres;
-
 --
--- Name: order_return_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: order_return_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.order_return_items_id_seq
@@ -550,17 +713,15 @@ CREATE SEQUENCE public.order_return_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.order_return_items_id_seq OWNER TO postgres;
-
 --
--- Name: order_return_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: order_return_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.order_return_items_id_seq OWNED BY public.order_return_items.id;
 
 
 --
--- Name: order_returns; Type: TABLE; Schema: public; Owner: postgres
+-- Name: order_returns; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.order_returns (
@@ -581,10 +742,8 @@ CREATE TABLE public.order_returns (
 );
 
 
-ALTER TABLE public.order_returns OWNER TO postgres;
-
 --
--- Name: order_returns_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: order_returns_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.order_returns_id_seq
@@ -595,17 +754,15 @@ CREATE SEQUENCE public.order_returns_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.order_returns_id_seq OWNER TO postgres;
-
 --
--- Name: order_returns_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: order_returns_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.order_returns_id_seq OWNED BY public.order_returns.id;
 
 
 --
--- Name: orders; Type: TABLE; Schema: public; Owner: postgres
+-- Name: orders; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.orders (
@@ -639,10 +796,8 @@ CREATE TABLE public.orders (
 );
 
 
-ALTER TABLE public.orders OWNER TO postgres;
-
 --
--- Name: orders_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: orders_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.orders_id_seq
@@ -653,17 +808,15 @@ CREATE SEQUENCE public.orders_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.orders_id_seq OWNER TO postgres;
-
 --
--- Name: orders_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: orders_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.orders_id_seq OWNED BY public.orders.id;
 
 
 --
--- Name: payments; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payments; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.payments (
@@ -679,10 +832,8 @@ CREATE TABLE public.payments (
 );
 
 
-ALTER TABLE public.payments OWNER TO postgres;
-
 --
--- Name: payments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.payments_id_seq
@@ -693,17 +844,15 @@ CREATE SEQUENCE public.payments_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.payments_id_seq OWNER TO postgres;
-
 --
--- Name: payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.payments_id_seq OWNED BY public.payments.id;
 
 
 --
--- Name: permissions; Type: TABLE; Schema: public; Owner: postgres
+-- Name: permissions; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.permissions (
@@ -715,10 +864,8 @@ CREATE TABLE public.permissions (
 );
 
 
-ALTER TABLE public.permissions OWNER TO postgres;
-
 --
--- Name: permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.permissions_id_seq
@@ -730,17 +877,15 @@ CREATE SEQUENCE public.permissions_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.permissions_id_seq OWNER TO postgres;
-
 --
--- Name: permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.permissions_id_seq OWNED BY public.permissions.id;
 
 
 --
--- Name: product_variants; Type: TABLE; Schema: public; Owner: postgres
+-- Name: product_variants; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.product_variants (
@@ -762,10 +907,8 @@ CREATE TABLE public.product_variants (
 );
 
 
-ALTER TABLE public.product_variants OWNER TO postgres;
-
 --
--- Name: products; Type: TABLE; Schema: public; Owner: postgres
+-- Name: products; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.products (
@@ -790,10 +933,8 @@ CREATE TABLE public.products (
 );
 
 
-ALTER TABLE public.products OWNER TO postgres;
-
 --
--- Name: product_inventory_summary; Type: VIEW; Schema: public; Owner: postgres
+-- Name: product_inventory_summary; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.product_inventory_summary AS
@@ -814,17 +955,15 @@ CREATE VIEW public.product_inventory_summary AS
   GROUP BY p.id;
 
 
-ALTER VIEW public.product_inventory_summary OWNER TO postgres;
-
 --
--- Name: VIEW product_inventory_summary; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: VIEW product_inventory_summary; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON VIEW public.product_inventory_summary IS 'Canonical product-level inventory state for backend and storefront availability.';
 
 
 --
--- Name: product_reviews; Type: TABLE; Schema: public; Owner: postgres
+-- Name: product_reviews; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.product_reviews (
@@ -844,10 +983,8 @@ CREATE TABLE public.product_reviews (
 );
 
 
-ALTER TABLE public.product_reviews OWNER TO postgres;
-
 --
--- Name: product_reviews_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: product_reviews_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.product_reviews_id_seq
@@ -858,17 +995,15 @@ CREATE SEQUENCE public.product_reviews_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.product_reviews_id_seq OWNER TO postgres;
-
 --
--- Name: product_reviews_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: product_reviews_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.product_reviews_id_seq OWNED BY public.product_reviews.id;
 
 
 --
--- Name: product_variant_images; Type: TABLE; Schema: public; Owner: postgres
+-- Name: product_variant_images; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.product_variant_images (
@@ -877,17 +1012,15 @@ CREATE TABLE public.product_variant_images (
 );
 
 
-ALTER TABLE public.product_variant_images OWNER TO postgres;
-
 --
--- Name: TABLE product_variant_images; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: TABLE product_variant_images; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON TABLE public.product_variant_images IS 'Many-to-many mapping: color-specific images are shared by all size variants in that colorway';
 
 
 --
--- Name: product_variants_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: product_variants_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.product_variants_id_seq
@@ -898,17 +1031,15 @@ CREATE SEQUENCE public.product_variants_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.product_variants_id_seq OWNER TO postgres;
-
 --
--- Name: product_variants_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: product_variants_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.product_variants_id_seq OWNED BY public.product_variants.id;
 
 
 --
--- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.products_id_seq
@@ -919,17 +1050,15 @@ CREATE SEQUENCE public.products_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.products_id_seq OWNER TO postgres;
-
 --
--- Name: products_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: products_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.products_id_seq OWNED BY public.products.id;
 
 
 --
--- Name: review_images; Type: TABLE; Schema: public; Owner: postgres
+-- Name: review_images; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.review_images (
@@ -940,10 +1069,8 @@ CREATE TABLE public.review_images (
 );
 
 
-ALTER TABLE public.review_images OWNER TO postgres;
-
 --
--- Name: review_images_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: review_images_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.review_images_id_seq
@@ -954,17 +1081,15 @@ CREATE SEQUENCE public.review_images_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.review_images_id_seq OWNER TO postgres;
-
 --
--- Name: review_images_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: review_images_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.review_images_id_seq OWNED BY public.review_images.id;
 
 
 --
--- Name: role_permissions; Type: TABLE; Schema: public; Owner: postgres
+-- Name: role_permissions; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.role_permissions (
@@ -973,10 +1098,8 @@ CREATE TABLE public.role_permissions (
 );
 
 
-ALTER TABLE public.role_permissions OWNER TO postgres;
-
 --
--- Name: roles; Type: TABLE; Schema: public; Owner: postgres
+-- Name: roles; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.roles (
@@ -990,10 +1113,8 @@ CREATE TABLE public.roles (
 );
 
 
-ALTER TABLE public.roles OWNER TO postgres;
-
 --
--- Name: roles_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: roles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.roles_id_seq
@@ -1005,17 +1126,15 @@ CREATE SEQUENCE public.roles_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.roles_id_seq OWNER TO postgres;
-
 --
--- Name: roles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: roles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.roles_id_seq OWNED BY public.roles.id;
 
 
 --
--- Name: shipment_events; Type: TABLE; Schema: public; Owner: postgres
+-- Name: shipment_events; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.shipment_events (
@@ -1031,10 +1150,8 @@ CREATE TABLE public.shipment_events (
 );
 
 
-ALTER TABLE public.shipment_events OWNER TO postgres;
-
 --
--- Name: shipment_events_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: shipment_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 ALTER TABLE public.shipment_events ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
@@ -1048,7 +1165,7 @@ ALTER TABLE public.shipment_events ALTER COLUMN id ADD GENERATED BY DEFAULT AS I
 
 
 --
--- Name: shipments; Type: TABLE; Schema: public; Owner: postgres
+-- Name: shipments; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.shipments (
@@ -1070,10 +1187,8 @@ CREATE TABLE public.shipments (
 );
 
 
-ALTER TABLE public.shipments OWNER TO postgres;
-
 --
--- Name: shipments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: shipments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 ALTER TABLE public.shipments ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
@@ -1087,7 +1202,7 @@ ALTER TABLE public.shipments ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTIT
 
 
 --
--- Name: silhouettes; Type: TABLE; Schema: public; Owner: postgres
+-- Name: silhouettes; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.silhouettes (
@@ -1100,10 +1215,8 @@ CREATE TABLE public.silhouettes (
 );
 
 
-ALTER TABLE public.silhouettes OWNER TO postgres;
-
 --
--- Name: silhouettes_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: silhouettes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.silhouettes_id_seq
@@ -1114,17 +1227,15 @@ CREATE SEQUENCE public.silhouettes_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.silhouettes_id_seq OWNER TO postgres;
-
 --
--- Name: silhouettes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: silhouettes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.silhouettes_id_seq OWNED BY public.silhouettes.id;
 
 
 --
--- Name: staff_profiles; Type: TABLE; Schema: public; Owner: postgres
+-- Name: staff_profiles; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.staff_profiles (
@@ -1138,10 +1249,8 @@ CREATE TABLE public.staff_profiles (
 );
 
 
-ALTER TABLE public.staff_profiles OWNER TO postgres;
-
 --
--- Name: staff_profiles_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: staff_profiles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.staff_profiles_id_seq
@@ -1152,17 +1261,15 @@ CREATE SEQUENCE public.staff_profiles_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.staff_profiles_id_seq OWNER TO postgres;
-
 --
--- Name: staff_profiles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: staff_profiles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.staff_profiles_id_seq OWNED BY public.staff_profiles.id;
 
 
 --
--- Name: user_permissions; Type: TABLE; Schema: public; Owner: postgres
+-- Name: user_permissions; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.user_permissions (
@@ -1172,10 +1279,8 @@ CREATE TABLE public.user_permissions (
 );
 
 
-ALTER TABLE public.user_permissions OWNER TO postgres;
-
 --
--- Name: users; Type: TABLE; Schema: public; Owner: postgres
+-- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.users (
@@ -1195,10 +1300,8 @@ CREATE TABLE public.users (
 );
 
 
-ALTER TABLE public.users OWNER TO postgres;
-
 --
--- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.users_id_seq
@@ -1209,17 +1312,15 @@ CREATE SEQUENCE public.users_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.users_id_seq OWNER TO postgres;
-
 --
--- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
--- Name: voucher_usages; Type: TABLE; Schema: public; Owner: postgres
+-- Name: voucher_usages; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.voucher_usages (
@@ -1231,10 +1332,8 @@ CREATE TABLE public.voucher_usages (
 );
 
 
-ALTER TABLE public.voucher_usages OWNER TO postgres;
-
 --
--- Name: voucher_usages_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: voucher_usages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.voucher_usages_id_seq
@@ -1245,17 +1344,15 @@ CREATE SEQUENCE public.voucher_usages_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.voucher_usages_id_seq OWNER TO postgres;
-
 --
--- Name: voucher_usages_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: voucher_usages_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.voucher_usages_id_seq OWNED BY public.voucher_usages.id;
 
 
 --
--- Name: vouchers; Type: TABLE; Schema: public; Owner: postgres
+-- Name: vouchers; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.vouchers (
@@ -1285,10 +1382,8 @@ CREATE TABLE public.vouchers (
 );
 
 
-ALTER TABLE public.vouchers OWNER TO postgres;
-
 --
--- Name: vouchers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: vouchers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.vouchers_id_seq
@@ -1299,17 +1394,15 @@ CREATE SEQUENCE public.vouchers_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.vouchers_id_seq OWNER TO postgres;
-
 --
--- Name: vouchers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: vouchers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.vouchers_id_seq OWNED BY public.vouchers.id;
 
 
 --
--- Name: wishlists; Type: TABLE; Schema: public; Owner: postgres
+-- Name: wishlists; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.wishlists (
@@ -1320,10 +1413,8 @@ CREATE TABLE public.wishlists (
 );
 
 
-ALTER TABLE public.wishlists OWNER TO postgres;
-
 --
--- Name: wishlists_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: wishlists_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.wishlists_id_seq
@@ -1334,206 +1425,204 @@ CREATE SEQUENCE public.wishlists_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.wishlists_id_seq OWNER TO postgres;
-
 --
--- Name: wishlists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: wishlists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.wishlists_id_seq OWNED BY public.wishlists.id;
 
 
 --
--- Name: addresses id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: addresses id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.addresses ALTER COLUMN id SET DEFAULT nextval('public.addresses_id_seq'::regclass);
 
 
 --
--- Name: brands id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: brands id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.brands ALTER COLUMN id SET DEFAULT nextval('public.brands_id_seq'::regclass);
 
 
 --
--- Name: cart_items id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: cart_items id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cart_items ALTER COLUMN id SET DEFAULT nextval('public.cart_items_id_seq'::regclass);
 
 
 --
--- Name: carts id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: carts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.carts ALTER COLUMN id SET DEFAULT nextval('public.carts_id_seq'::regclass);
 
 
 --
--- Name: categories id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: categories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.categories ALTER COLUMN id SET DEFAULT nextval('public.categories_id_seq'::regclass);
 
 
 --
--- Name: contacts id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: contacts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.contacts ALTER COLUMN id SET DEFAULT nextval('public.contacts_id_seq'::regclass);
 
 
 --
--- Name: images id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: images id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.images ALTER COLUMN id SET DEFAULT nextval('public.images_id_seq'::regclass);
 
 
 --
--- Name: inventory_audit_logs id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_audit_logs ALTER COLUMN id SET DEFAULT nextval('public.inventory_audit_logs_id_seq'::regclass);
 
 
 --
--- Name: inventory_batches id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: inventory_batches id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_batches ALTER COLUMN id SET DEFAULT nextval('public.inventory_batches_id_seq'::regclass);
 
 
 --
--- Name: inventory_forecasts id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: inventory_forecasts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_forecasts ALTER COLUMN id SET DEFAULT nextval('public.inventory_forecasts_id_seq'::regclass);
 
 
 --
--- Name: order_items id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: order_items id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_items ALTER COLUMN id SET DEFAULT nextval('public.order_items_id_seq'::regclass);
 
 
 --
--- Name: order_return_items id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: order_return_items id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_return_items ALTER COLUMN id SET DEFAULT nextval('public.order_return_items_id_seq'::regclass);
 
 
 --
--- Name: order_returns id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: order_returns id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_returns ALTER COLUMN id SET DEFAULT nextval('public.order_returns_id_seq'::regclass);
 
 
 --
--- Name: orders id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: orders id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.orders ALTER COLUMN id SET DEFAULT nextval('public.orders_id_seq'::regclass);
 
 
 --
--- Name: payments id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: payments id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payments ALTER COLUMN id SET DEFAULT nextval('public.payments_id_seq'::regclass);
 
 
 --
--- Name: permissions id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: permissions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permissions ALTER COLUMN id SET DEFAULT nextval('public.permissions_id_seq'::regclass);
 
 
 --
--- Name: product_reviews id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: product_reviews id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_reviews ALTER COLUMN id SET DEFAULT nextval('public.product_reviews_id_seq'::regclass);
 
 
 --
--- Name: product_variants id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: product_variants id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variants ALTER COLUMN id SET DEFAULT nextval('public.product_variants_id_seq'::regclass);
 
 
 --
--- Name: products id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: products id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products ALTER COLUMN id SET DEFAULT nextval('public.products_id_seq'::regclass);
 
 
 --
--- Name: review_images id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: review_images id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.review_images ALTER COLUMN id SET DEFAULT nextval('public.review_images_id_seq'::regclass);
 
 
 --
--- Name: roles id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: roles id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.roles ALTER COLUMN id SET DEFAULT nextval('public.roles_id_seq'::regclass);
 
 
 --
--- Name: silhouettes id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: silhouettes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.silhouettes ALTER COLUMN id SET DEFAULT nextval('public.silhouettes_id_seq'::regclass);
 
 
 --
--- Name: staff_profiles id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: staff_profiles id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.staff_profiles ALTER COLUMN id SET DEFAULT nextval('public.staff_profiles_id_seq'::regclass);
 
 
 --
--- Name: users id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
 
 --
--- Name: voucher_usages id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: voucher_usages id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.voucher_usages ALTER COLUMN id SET DEFAULT nextval('public.voucher_usages_id_seq'::regclass);
 
 
 --
--- Name: vouchers id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: vouchers id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.vouchers ALTER COLUMN id SET DEFAULT nextval('public.vouchers_id_seq'::regclass);
 
 
 --
--- Name: wishlists id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: wishlists id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.wishlists ALTER COLUMN id SET DEFAULT nextval('public.wishlists_id_seq'::regclass);
 
 
 --
--- Data for Name: addresses; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: addresses; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.addresses (id, user_id, recipient_name, phone, province_id, province_name, district_id, district_name, ward_code, ward_name, street_detail, is_default, created_at) FROM stdin;
@@ -1574,11 +1663,12 @@ COPY public.addresses (id, user_id, recipient_name, phone, province_id, province
 13043	1213	Phạm Đăng Khoa (Studio)	0978123456	202	TP. Hồ Chí Minh	1445	Quận 4	20401	Phường 13	9 Đoàn Văn Bơ	f	2026-11-12 05:55:58.663793+00
 13044	1214	Nguyễn Hải Đăng (Kho nhận)	0967234567	202	TP. Hồ Chí Minh	1448	Quận Tân Bình	20701	Phường 15	102 Trường Chinh	f	2026-11-12 05:55:58.663793+00
 13045	1221	Bui Anh Tuan	0987654321	202	Hồ Chí Minh	1463	Quận Thủ Đức	21809	Phường Linh Xuân	Số 5, Đường Số 4	t	2026-11-14 14:45:42.551859+00
+13056	1223	Trần Nhật Trường	0909123456	202	Hồ Chí Minh	1442	Quận 1	20101	Phường Bến Nghé	123 Đồng Khởi	t	2026-12-07 06:39:04.324829+00
 \.
 
 
 --
--- Data for Name: brands; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: brands; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.brands (id, name, slug, logo_url, description, is_active) FROM stdin;
@@ -1597,7 +1687,7 @@ COPY public.brands (id, name, slug, logo_url, description, is_active) FROM stdin
 
 
 --
--- Data for Name: cart_items; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: cart_items; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.cart_items (id, cart_id, product_variant_id, quantity, created_at) FROM stdin;
@@ -1631,7 +1721,7 @@ COPY public.cart_items (id, cart_id, product_variant_id, quantity, created_at) F
 
 
 --
--- Data for Name: carts; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: carts; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.carts (id, user_id, session_id, updated_at) FROM stdin;
@@ -1657,20 +1747,20 @@ COPY public.carts (id, user_id, session_id, updated_at) FROM stdin;
 
 
 --
--- Data for Name: categories; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: categories; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.categories (id, parent_id, name, slug, description, image_url, is_active) FROM stdin;
+2	1	Giày Chạy Bộ (Running)	giay-chay-bo	Các dòng giày chạy bộ êm ái, tối ưu đệm khí và hoàn trả năng lượng	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738961/peaksneaker/categories/giay-chay-bo.avif	f
+3	1	Giày Bóng Rổ (Basketball)	giay-bong-ro	Dòng giày bóng rổ cổ cao và cổ trung bảo vệ cổ chân	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738962/peaksneaker/categories/giay-bong-ro.avif	f
 1	\N	Giày Sneaker	giay-sneaker	Bộ sưu tập giày thể thao và thời trang đường phố cao cấp	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738961/peaksneaker/categories/giay-sneaker.avif	t
-2	1	Giày Chạy Bộ (Running)	giay-chay-bo	Các dòng giày chạy bộ êm ái, tối ưu đệm khí và hoàn trả năng lượng	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738961/peaksneaker/categories/giay-chay-bo.avif	t
 4	\N	Phụ Kiện Sneaker	phu-kien-sneaker	Vớ, dây giày, lót giày kháng khuẩn chính hãng	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791739186/peaksneaker/categories/phu-kien-sneaker.svg	t
 5	\N	Chăm Sóc & Vệ Sinh Giày	cham-soc-giay	Bộ vệ sinh giày bọt tuyết, xịt chống thấm nước Nano	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791739039/peaksneaker/categories/cham-soc-giay.svg	t
-3	1	Giày Bóng Rổ (Basketball)	giay-bong-ro	Dòng giày bóng rổ cổ cao và cổ trung bảo vệ cổ chân	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738962/peaksneaker/categories/giay-bong-ro.avif	t
 \.
 
 
 --
--- Data for Name: contacts; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: contacts; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.contacts (id, full_name, email, phone_number, subject, message, status, created_at) FROM stdin;
@@ -1701,7 +1791,7 @@ COPY public.contacts (id, full_name, email, phone_number, subject, message, stat
 
 
 --
--- Data for Name: images; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: images; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.images (id, product_id, image_name, is_primary, display_order, image_url) FROM stdin;
@@ -2494,7 +2584,7 @@ COPY public.images (id, product_id, image_name, is_primary, display_order, image
 
 
 --
--- Data for Name: inventory_audit_logs; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: inventory_audit_logs; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.inventory_audit_logs (id, variant_id, change_type, quantity_changed, balance_after, reason, performed_by, created_at) FROM stdin;
@@ -4774,10 +4864,12 @@ COPY public.inventory_audit_logs (id, variant_id, change_type, quantity_changed,
 
 
 --
--- Data for Name: inventory_batches; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: inventory_batches; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.inventory_batches (id, variant_id, batch_code, supplier_name, quantity_imported, quantity_remaining, unit_cost, manufacturing_date, expiry_date, received_date, po_number, invoice_number, payment_status, is_quarantined, quarantine_reason) FROM stdin;
+397	2959	PS-LOT-2959-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1318200.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
+592	3235	PS-LOT-3235-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 644	3292	PS-LOT-3292-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	980200.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 753	3414	PS-LOT-3414-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	4225000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 1105	3525	PS-LOT-IB0828-010-S-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	18	12	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
@@ -5414,7 +5506,6 @@ COPY public.inventory_batches (id, variant_id, batch_code, supplier_name, quanti
 392	2956	PS-LOT-2956-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 393	2957	PS-LOT-2957-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1318200.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 394	2958	PS-LOT-2958-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1318200.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-397	2959	PS-LOT-2959-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1318200.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 398	2961	PS-LOT-2961-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1318200.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 399	2962	PS-LOT-2962-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1318200.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 400	2963	PS-LOT-2963-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	811200.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
@@ -5601,7 +5692,6 @@ COPY public.inventory_batches (id, variant_id, batch_code, supplier_name, quanti
 589	3232	PS-LOT-3232-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2028000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 590	3233	PS-LOT-3233-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 591	3234	PS-LOT-3234-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2112500.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-592	3235	PS-LOT-3235-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 593	3236	PS-LOT-3236-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2112500.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 594	3237	PS-LOT-3237-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
 595	3238	PS-LOT-3238-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2112500.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
@@ -5962,1279 +6052,1279 @@ COPY public.inventory_batches (id, variant_id, batch_code, supplier_name, quanti
 1166	2980	PS-LOT-2980-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
 1167	3000	PS-LOT-3000-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2186600.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
 1120	2	PS-LOT-2-001	Công ty TNHH Phân phối PeakSneaker VN	8	7	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1119	1	PS-LOT-1-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
 1118	3538	PS-LOT-140110-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	18	3	225620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
+1119	1	PS-LOT-1-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
 \.
 
 
 --
--- Data for Name: inventory_forecasts; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: inventory_forecasts; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.inventory_forecasts (id, variant_id, sales_velocity, days_until_out_of_stock, forecast_period, predicted_demand, reorder_point, suggested_po_quantity, is_deadstock, recommended_discount_percent, algorithm, generated_at) FROM stdin;
-1	1	0.48	34	30_DAYS	15	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-2	2	0.61	14	30_DAYS	19	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-3	3	0.74	21	30_DAYS	23	5	8	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-4	4	0.87	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-5	5	1.00	14	30_DAYS	30	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-6	6	1.13	8	30_DAYS	34	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-7	7	1.26	13	30_DAYS	38	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-8	8	1.39	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-9	9	1.52	12	30_DAYS	46	5	28	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-10	10	1.65	7	30_DAYS	50	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-11	11	1.78	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-12	12	1.91	0	30_DAYS	58	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-13	764	0.77	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-14	766	1.03	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-15	767	1.16	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-16	768	1.29	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-17	15	2.30	1	30_DAYS	69	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-18	16	2.43	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-19	17	2.56	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-20	18	0.39	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-21	19	0.52	0	30_DAYS	16	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-22	20	0.65	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-23	35	2.60	6	30_DAYS	78	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-24	36	0.43	14	30_DAYS	13	5	7	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-25	37	0.56	24	30_DAYS	17	5	4	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-26	38	0.69	29	30_DAYS	21	5	1	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-27	39	0.82	0	30_DAYS	25	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-28	40	0.95	20	30_DAYS	29	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-29	48	1.99	4	30_DAYS	60	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-30	49	2.12	7	30_DAYS	64	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-31	50	2.25	9	30_DAYS	68	5	48	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-32	51	2.38	6	30_DAYS	72	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-33	52	2.51	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-34	53	2.64	5	30_DAYS	80	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-35	61	1.38	8	30_DAYS	42	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-36	62	1.51	12	30_DAYS	46	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-37	63	1.64	6	30_DAYS	50	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-38	64	1.77	10	30_DAYS	54	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-39	65	1.90	5	30_DAYS	57	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-40	66	2.03	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-41	76	1.03	13	30_DAYS	31	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-42	77	1.16	18	30_DAYS	35	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-43	78	1.29	10	30_DAYS	39	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-44	79	1.42	14	30_DAYS	43	5	24	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-45	80	1.55	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-46	81	1.68	11	30_DAYS	51	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-47	87	2.46	8	30_DAYS	74	5	56	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-48	88	2.59	4	30_DAYS	78	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-49	89	0.42	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-50	90	0.55	17	30_DAYS	17	5	8	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-51	91	0.68	24	30_DAYS	21	5	5	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-52	92	0.81	10	30_DAYS	25	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-53	108	0.59	31	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-54	109	0.72	14	30_DAYS	22	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-55	110	0.85	20	30_DAYS	26	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-56	111	0.98	10	30_DAYS	30	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-57	112	1.11	15	30_DAYS	34	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-58	113	1.24	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-59	126	0.63	4	30_DAYS	19	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-60	127	0.76	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-61	128	0.89	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-62	129	1.02	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-63	130	1.15	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-64	131	1.28	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-65	150	1.45	13	30_DAYS	44	5	26	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-66	151	1.58	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-67	152	1.71	10	30_DAYS	52	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-68	153	1.84	5	30_DAYS	56	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-69	154	1.97	9	30_DAYS	60	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-70	155	2.10	4	30_DAYS	63	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-71	162	0.71	22	30_DAYS	22	5	7	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-72	163	0.84	9	30_DAYS	26	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-73	164	0.97	15	30_DAYS	30	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-74	165	1.10	0	30_DAYS	33	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-75	166	1.23	11	30_DAYS	37	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-76	167	1.36	15	30_DAYS	41	5	21	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-77	180	0.75	12	30_DAYS	23	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-78	181	0.88	19	30_DAYS	27	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-79	182	1.01	8	30_DAYS	31	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-80	183	1.14	14	30_DAYS	35	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-81	184	1.27	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-82	185	1.40	10	30_DAYS	42	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-83	198	0.79	23	30_DAYS	24	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-84	199	0.92	11	30_DAYS	28	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-85	200	1.05	17	30_DAYS	32	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-86	201	1.18	8	30_DAYS	36	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-87	202	1.31	13	30_DAYS	40	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-88	203	1.44	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-89	217	0.96	20	30_DAYS	29	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-90	218	1.09	11	30_DAYS	33	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-91	219	1.22	15	30_DAYS	37	5	19	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-92	220	1.35	8	30_DAYS	41	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-93	221	1.48	12	30_DAYS	45	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-94	222	1.61	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-95	239	1.52	8	30_DAYS	46	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-96	240	1.65	11	30_DAYS	50	5	32	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-97	241	1.78	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-98	242	1.91	9	30_DAYS	58	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-99	243	2.04	5	30_DAYS	62	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-100	244	2.17	8	30_DAYS	66	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-101	257	1.56	13	30_DAYS	47	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-102	258	1.69	8	30_DAYS	51	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-103	259	1.82	11	30_DAYS	55	5	36	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-104	260	1.95	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-105	261	2.08	9	30_DAYS	63	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-106	262	2.21	5	30_DAYS	67	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-107	282	2.51	8	30_DAYS	76	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-108	283	2.64	4	30_DAYS	80	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-109	284	0.47	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-110	285	0.60	15	30_DAYS	18	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-111	286	0.73	22	30_DAYS	22	5	6	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-112	287	0.86	10	30_DAYS	26	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-113	301	0.38	8	30_DAYS	12	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-114	302	0.51	0	30_DAYS	16	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-115	303	0.64	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-116	304	0.77	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-117	305	0.90	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-118	306	1.03	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-119	325	1.20	9	30_DAYS	36	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-120	326	1.33	13	30_DAYS	40	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-121	327	1.46	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-122	328	1.59	11	30_DAYS	48	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-123	329	1.72	5	30_DAYS	52	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-124	330	1.85	9	30_DAYS	56	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-125	348	1.89	5	30_DAYS	57	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-126	349	2.02	8	30_DAYS	61	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-127	350	2.15	4	30_DAYS	65	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-128	351	2.28	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-129	352	2.41	3	30_DAYS	73	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-130	353	2.54	6	30_DAYS	77	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-131	369	2.32	4	30_DAYS	70	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-132	370	2.45	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-133	371	2.58	4	30_DAYS	78	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-134	372	0.41	37	30_DAYS	13	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-135	373	0.54	13	30_DAYS	17	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-136	374	0.67	21	30_DAYS	21	5	7	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-137	412	1.01	4	30_DAYS	31	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-138	413	1.14	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-139	414	1.27	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-140	415	1.40	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-141	416	1.53	0	30_DAYS	46	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-142	417	1.66	0	30_DAYS	50	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-143	422	2.31	7	30_DAYS	70	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-144	423	2.44	3	30_DAYS	74	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-145	424	2.57	6	30_DAYS	78	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-146	425	0.40	50	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-147	426	0.53	23	30_DAYS	16	5	4	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-148	427	0.66	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-149	435	1.70	11	30_DAYS	51	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-150	436	1.83	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-151	437	1.96	9	30_DAYS	59	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-152	438	2.09	5	30_DAYS	63	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-153	439	2.22	8	30_DAYS	67	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-154	440	2.35	4	30_DAYS	71	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-155	445	0.70	23	30_DAYS	21	5	5	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-156	446	0.83	10	30_DAYS	25	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-157	447	0.96	16	30_DAYS	29	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-158	448	1.09	7	30_DAYS	33	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-159	449	1.22	12	30_DAYS	37	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-160	450	1.35	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-161	458	2.39	9	30_DAYS	72	5	52	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-162	459	2.52	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-163	460	0.35	55	30_DAYS	11	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-164	461	0.48	23	30_DAYS	15	5	4	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-165	462	0.61	30	30_DAYS	19	5	1	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-166	463	0.74	14	30_DAYS	23	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-167	466	1.13	17	30_DAYS	34	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-168	467	1.26	9	30_DAYS	38	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-169	468	1.39	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-170	469	1.52	7	30_DAYS	46	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-171	470	1.65	11	30_DAYS	50	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-172	471	1.78	6	30_DAYS	54	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-173	487	1.56	13	30_DAYS	47	5	28	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-174	488	1.69	7	30_DAYS	51	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-175	489	1.82	10	30_DAYS	55	5	37	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-176	490	1.95	6	30_DAYS	59	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-177	491	2.08	9	30_DAYS	63	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-178	492	2.21	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-179	537	1.16	1	30_DAYS	35	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-180	538	1.29	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-181	540	1.55	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-182	541	1.68	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-183	542	1.81	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-184	543	1.94	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-185	557	1.46	8	30_DAYS	44	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-186	558	1.59	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-187	559	1.72	6	30_DAYS	52	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-188	560	1.85	10	30_DAYS	56	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-189	561	1.98	5	30_DAYS	60	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-190	562	2.11	8	30_DAYS	64	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-191	581	2.28	9	30_DAYS	69	5	49	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-192	582	2.41	5	30_DAYS	73	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-193	583	2.54	8	30_DAYS	77	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-194	584	0.37	30	30_DAYS	12	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-195	585	0.50	36	30_DAYS	15	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-196	586	0.63	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-197	596	1.93	5	30_DAYS	58	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-198	597	2.06	8	30_DAYS	62	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-199	599	2.32	7	30_DAYS	70	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-200	600	2.45	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-201	601	2.58	6	30_DAYS	78	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-202	602	0.41	49	30_DAYS	13	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-203	617	2.36	4	30_DAYS	71	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-204	618	2.49	7	30_DAYS	75	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-205	620	0.45	32	30_DAYS	14	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-206	621	0.58	11	30_DAYS	18	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-207	622	0.71	19	30_DAYS	22	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-208	623	0.84	24	30_DAYS	26	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-209	641	0.88	16	30_DAYS	27	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-210	642	1.01	6	30_DAYS	31	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-211	644	1.27	16	30_DAYS	39	5	19	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-212	645	1.40	9	30_DAYS	42	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-213	646	1.53	13	30_DAYS	46	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-214	647	1.66	7	30_DAYS	50	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-215	689	2.52	1	30_DAYS	76	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-216	690	0.35	0	30_DAYS	11	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-217	692	0.61	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-218	693	0.74	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-219	694	0.87	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-220	695	1.00	0	30_DAYS	30	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-221	710	0.65	17	30_DAYS	20	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-222	712	0.91	11	30_DAYS	28	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-223	714	1.17	8	30_DAYS	36	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-224	716	1.43	6	30_DAYS	43	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-225	718	1.69	5	30_DAYS	51	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-226	720	1.95	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-227	782	0.81	14	30_DAYS	25	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-228	784	1.07	10	30_DAYS	33	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-229	786	1.33	7	30_DAYS	40	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-230	787	1.46	11	30_DAYS	44	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-231	790	1.85	4	30_DAYS	56	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-232	792	2.11	3	30_DAYS	64	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-233	835	0.80	13	30_DAYS	24	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-234	836	0.93	19	30_DAYS	28	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-235	837	1.06	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-236	838	1.19	14	30_DAYS	36	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-237	839	1.32	7	30_DAYS	40	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-238	840	1.45	11	30_DAYS	44	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-239	857	1.36	13	30_DAYS	41	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-240	858	1.49	7	30_DAYS	45	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-241	859	1.62	10	30_DAYS	49	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-242	860	1.75	5	30_DAYS	53	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-243	861	1.88	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-244	862	2.01	4	30_DAYS	61	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-245	878	1.79	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-246	879	1.92	0	30_DAYS	58	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-247	880	2.05	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-248	881	2.18	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-249	882	2.31	0	30_DAYS	70	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-250	883	2.44	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-251	893	1.44	14	30_DAYS	44	5	24	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-252	896	1.83	7	30_DAYS	55	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-253	899	2.22	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-254	900	2.35	4	30_DAYS	71	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-255	902	2.61	4	30_DAYS	79	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-256	903	0.44	35	30_DAYS	14	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-257	942	0.91	0	30_DAYS	28	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-258	943	1.04	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-259	944	1.17	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-260	945	1.30	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-261	946	1.43	0	30_DAYS	43	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-262	947	1.56	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-263	962	1.21	2	30_DAYS	37	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-264	963	1.34	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-265	964	1.47	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-266	965	1.60	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-267	966	1.73	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-268	967	1.86	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-269	984	1.77	4	30_DAYS	54	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-270	985	1.90	7	30_DAYS	57	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-271	986	2.03	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-272	987	2.16	6	30_DAYS	65	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-273	988	2.29	9	30_DAYS	69	5	50	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-274	989	2.42	5	30_DAYS	73	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-275	1008	2.59	2	30_DAYS	78	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-276	1009	0.42	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-277	1010	0.55	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-278	1011	0.68	0	30_DAYS	21	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-279	1012	0.81	0	30_DAYS	25	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-280	1013	0.94	0	30_DAYS	29	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-281	1028	0.59	2	30_DAYS	18	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-282	1029	0.72	0	30_DAYS	22	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-283	1030	0.85	0	30_DAYS	26	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-284	1031	0.98	0	30_DAYS	30	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-285	1032	1.11	0	30_DAYS	34	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-286	1033	1.24	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-287	1048	0.89	15	30_DAYS	27	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-288	1049	1.02	20	30_DAYS	31	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-289	1050	1.15	11	30_DAYS	35	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-290	1051	1.28	15	30_DAYS	39	5	20	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-291	1052	1.41	8	30_DAYS	43	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-292	1053	1.54	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-293	1069	1.32	3	30_DAYS	40	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-294	1070	1.45	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-295	1071	1.58	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-296	1072	1.71	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-297	1073	1.84	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-298	1074	1.97	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-299	1090	1.75	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-300	1091	1.88	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-301	1092	2.01	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-302	1093	2.14	0	30_DAYS	65	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-303	1094	2.27	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-304	1095	2.40	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-305	1111	2.18	6	30_DAYS	66	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-306	1112	2.31	9	30_DAYS	70	5	50	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-307	1113	2.44	5	30_DAYS	74	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-308	1114	2.57	8	30_DAYS	78	5	59	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-309	1115	0.40	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-310	1116	0.53	34	30_DAYS	16	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-311	1132	2.61	5	30_DAYS	79	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-312	1133	0.44	46	30_DAYS	14	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-313	1134	0.57	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-314	1135	0.70	28	30_DAYS	21	5	2	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-315	1136	0.83	14	30_DAYS	25	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-316	1137	0.96	19	30_DAYS	29	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-317	1153	0.74	18	30_DAYS	23	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-318	1154	0.87	23	30_DAYS	27	5	7	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-319	1155	1.00	12	30_DAYS	30	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-320	1156	1.13	17	30_DAYS	34	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-321	1157	1.26	9	30_DAYS	38	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-322	1158	1.39	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-323	1174	1.17	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-324	1175	1.30	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-325	1176	1.43	0	30_DAYS	43	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-326	1177	1.56	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-327	1178	1.69	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-328	1179	1.82	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-329	1195	1.60	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-330	1196	1.73	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-331	1197	1.86	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-332	1198	1.99	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-333	1199	2.12	0	30_DAYS	64	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-334	1200	2.25	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-335	2345	1.60	1	30_DAYS	48	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-336	2346	1.73	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-337	2347	1.86	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-338	2348	1.99	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-339	2349	2.12	0	30_DAYS	64	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-340	2350	2.25	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-341	2351	2.38	1	30_DAYS	72	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-342	2352	2.51	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-343	2353	2.64	0	30_DAYS	80	5	80	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-344	2354	0.47	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-345	2355	0.60	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-346	2356	0.73	0	30_DAYS	22	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-347	2357	0.86	24	30_DAYS	26	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-348	2358	0.99	13	30_DAYS	30	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-349	2359	1.12	17	30_DAYS	34	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-350	2360	1.25	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-351	2361	1.38	14	30_DAYS	42	5	24	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-352	2362	1.51	7	30_DAYS	46	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-353	2363	1.64	13	30_DAYS	50	5	30	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-354	2364	1.77	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-355	2365	1.90	10	30_DAYS	57	5	38	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-356	2366	2.03	6	30_DAYS	61	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-357	2367	2.16	9	30_DAYS	65	5	47	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-358	2368	2.29	5	30_DAYS	69	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-359	2369	2.42	9	30_DAYS	73	5	53	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-360	2370	2.55	5	30_DAYS	77	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-361	2371	0.38	50	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-362	2372	0.51	22	30_DAYS	16	5	5	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-363	2373	0.64	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-364	2374	0.77	13	30_DAYS	24	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-365	2435	1.80	12	30_DAYS	54	5	34	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-366	2436	1.93	7	30_DAYS	58	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-367	2437	2.06	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-368	2438	2.19	6	30_DAYS	66	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-369	2439	2.32	8	30_DAYS	70	5	52	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-370	2440	2.45	5	30_DAYS	74	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-371	2441	2.58	1	30_DAYS	78	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-372	2442	0.41	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-373	2443	0.54	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-374	2444	0.67	0	30_DAYS	21	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-375	2445	0.80	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-376	2446	0.93	0	30_DAYS	28	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-377	2447	1.06	19	30_DAYS	32	5	12	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-378	2448	1.19	11	30_DAYS	36	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-379	2449	1.32	15	30_DAYS	40	5	21	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-380	2450	1.45	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-381	2451	1.58	12	30_DAYS	48	5	30	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-382	2452	1.71	6	30_DAYS	52	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-383	2453	1.84	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-384	2454	1.97	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-385	2455	2.10	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-386	2456	2.23	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-387	2457	2.36	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-388	2458	2.49	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-389	2459	2.62	2	30_DAYS	79	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-390	2460	0.45	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-391	2461	0.58	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-392	2462	0.71	0	30_DAYS	22	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-393	2463	0.84	0	30_DAYS	26	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-394	2464	0.97	0	30_DAYS	30	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-395	2465	1.10	0	30_DAYS	33	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-396	2466	1.23	0	30_DAYS	37	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-397	2467	1.36	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-398	2468	1.49	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-399	2469	1.62	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-400	2470	1.75	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-401	2471	1.88	11	30_DAYS	57	5	37	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-402	2472	2.01	6	30_DAYS	61	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-403	2473	2.14	9	30_DAYS	65	5	46	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-404	2474	2.27	5	30_DAYS	69	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-405	2475	2.40	8	30_DAYS	72	5	54	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-406	2476	2.53	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-407	2477	0.36	56	30_DAYS	11	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-408	2478	0.49	25	30_DAYS	15	5	3	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-409	2479	0.62	31	30_DAYS	19	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-410	2480	0.75	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-411	2481	0.88	21	30_DAYS	27	5	9	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-412	2482	1.01	10	30_DAYS	31	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-413	2483	1.14	18	30_DAYS	35	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-414	2484	1.27	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-415	2485	1.40	14	30_DAYS	42	5	23	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-416	2486	1.53	8	30_DAYS	46	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-417	2487	1.66	11	30_DAYS	50	5	32	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-418	2488	1.79	6	30_DAYS	54	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-419	2489	1.92	0	30_DAYS	58	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-420	2490	2.05	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-421	2491	2.18	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-422	2492	2.31	0	30_DAYS	70	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-423	2493	2.44	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-424	2494	2.57	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-425	2495	0.40	50	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-426	2496	0.53	23	30_DAYS	16	5	4	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-427	2497	0.66	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-428	2498	0.79	14	30_DAYS	24	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-429	2499	0.92	20	30_DAYS	28	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-430	2500	1.05	10	30_DAYS	32	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-431	2501	1.18	17	30_DAYS	36	5	16	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-432	2502	1.31	10	30_DAYS	40	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-433	2503	1.44	14	30_DAYS	44	5	25	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-434	2504	1.57	8	30_DAYS	48	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-435	2505	1.70	11	30_DAYS	51	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-436	2506	1.83	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-437	2507	1.96	3	30_DAYS	59	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-438	2508	2.09	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-439	2509	2.22	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-440	2510	2.35	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-441	2511	2.48	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-442	2512	2.61	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-443	2513	0.44	46	30_DAYS	14	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-444	2514	0.57	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-445	2515	0.70	28	30_DAYS	21	5	2	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-446	2516	0.83	14	30_DAYS	25	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-447	2517	0.96	19	30_DAYS	29	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-448	2518	1.09	10	30_DAYS	33	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-449	2519	1.22	2	30_DAYS	37	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-450	2520	1.35	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-451	2521	1.48	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-452	2522	1.61	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-453	2523	1.74	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-454	2524	1.87	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-455	2525	2.00	10	30_DAYS	60	5	40	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-456	2526	2.13	6	30_DAYS	64	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-457	2527	2.26	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-458	2528	2.39	5	30_DAYS	72	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-459	2529	2.52	8	30_DAYS	76	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-460	2530	0.35	29	30_DAYS	11	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-461	2531	0.48	42	30_DAYS	15	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-462	2532	0.61	20	30_DAYS	19	5	7	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-463	2533	0.74	26	30_DAYS	23	5	4	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-464	2534	0.87	13	30_DAYS	27	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-465	2535	1.00	18	30_DAYS	30	5	12	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-466	2536	1.13	0	30_DAYS	34	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-467	2537	1.26	16	30_DAYS	38	5	18	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-468	2538	1.39	9	30_DAYS	42	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-469	2539	1.52	13	30_DAYS	46	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-470	2540	1.65	0	30_DAYS	50	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-471	2541	1.78	11	30_DAYS	54	5	36	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-472	2542	1.91	6	30_DAYS	58	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-473	2591	1.38	15	30_DAYS	42	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-474	2592	1.51	8	30_DAYS	46	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-475	2593	1.64	12	30_DAYS	50	5	31	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-476	2594	1.77	7	30_DAYS	54	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-477	2595	1.90	10	30_DAYS	57	5	39	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-478	2596	2.03	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-479	2597	2.16	10	30_DAYS	65	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-480	2598	2.29	6	30_DAYS	69	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-481	2599	2.42	8	30_DAYS	73	5	54	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-482	2600	2.55	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-483	2601	0.38	48	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-484	2602	0.51	20	30_DAYS	16	5	6	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-485	2603	0.64	7	30_DAYS	20	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-486	2604	0.77	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-487	2605	0.90	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-488	2606	1.03	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-489	2607	1.16	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-490	2608	1.29	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-491	2609	1.42	1	30_DAYS	43	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-492	2610	1.55	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-493	2611	1.68	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-494	2612	1.81	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-495	2613	1.94	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-496	2614	2.07	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-497	2615	2.20	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-498	2616	2.33	0	30_DAYS	70	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-499	2617	2.46	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-500	2618	2.59	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-501	2619	0.42	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-502	2620	0.55	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-503	2621	0.68	30	30_DAYS	21	5	1	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-504	2622	0.81	15	30_DAYS	25	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-505	2623	0.94	21	30_DAYS	29	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-506	2624	1.07	11	30_DAYS	33	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-507	2625	1.20	15	30_DAYS	36	5	18	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-508	2626	1.33	0	30_DAYS	40	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-509	2627	1.46	14	30_DAYS	44	5	24	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-510	2628	1.59	8	30_DAYS	48	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-511	2629	1.72	12	30_DAYS	52	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-512	2630	1.85	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-513	2631	1.98	10	30_DAYS	60	5	42	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-514	2632	2.11	5	30_DAYS	64	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-515	2633	2.24	1	30_DAYS	68	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-516	2634	2.37	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-517	2635	2.50	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-518	2636	2.63	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-519	2637	0.46	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-520	2638	0.59	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-521	2639	0.72	28	30_DAYS	22	5	2	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-522	2640	0.85	15	30_DAYS	26	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-523	2641	0.98	20	30_DAYS	30	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-524	2642	1.11	10	30_DAYS	34	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-525	2643	1.24	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-526	2644	1.37	8	30_DAYS	42	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-527	2645	1.50	14	30_DAYS	45	5	25	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-528	2646	1.63	8	30_DAYS	49	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-529	2647	1.76	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-530	2648	1.89	6	30_DAYS	57	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-531	2649	2.02	9	30_DAYS	61	5	43	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-532	2650	2.15	5	30_DAYS	65	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-533	2651	2.28	9	30_DAYS	69	5	49	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-534	2652	2.41	5	30_DAYS	73	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-535	2653	2.54	8	30_DAYS	77	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-536	2654	0.37	30	30_DAYS	12	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-537	2655	0.50	36	30_DAYS	15	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-538	2656	0.63	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-539	2657	0.76	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-540	2658	0.89	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-541	2659	1.02	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-542	2660	1.15	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-543	2661	1.28	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-544	2662	1.41	0	30_DAYS	43	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-545	2663	1.54	13	30_DAYS	47	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-546	2664	1.67	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-547	2665	1.80	11	30_DAYS	54	5	35	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-548	2666	1.93	6	30_DAYS	58	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-549	2667	2.06	9	30_DAYS	62	5	44	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-550	2668	2.19	5	30_DAYS	66	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-551	2669	2.32	2	30_DAYS	70	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-552	2670	2.45	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-553	2671	2.58	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-554	2672	0.41	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-555	2673	0.54	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-556	2674	0.67	0	30_DAYS	21	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-557	2675	0.80	25	30_DAYS	24	5	4	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-558	2676	0.93	13	30_DAYS	28	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-559	2677	1.06	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-560	2678	1.19	10	30_DAYS	36	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-561	2679	1.32	14	30_DAYS	40	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-562	2680	1.45	7	30_DAYS	44	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-563	2681	1.58	13	30_DAYS	48	5	28	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-564	2682	1.71	8	30_DAYS	52	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-565	2683	1.84	11	30_DAYS	56	5	37	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-566	2684	1.97	6	30_DAYS	60	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-567	2685	2.10	9	30_DAYS	63	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-568	2686	2.23	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-569	2687	2.36	1	30_DAYS	71	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-570	2688	2.49	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-571	2689	2.62	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-572	2690	0.45	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-573	2691	0.58	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-574	2692	0.71	0	30_DAYS	22	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-575	2693	0.84	24	30_DAYS	26	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-576	2694	0.97	0	30_DAYS	30	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-577	2695	1.10	18	30_DAYS	33	5	14	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-578	2696	1.23	9	30_DAYS	37	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-579	2697	1.36	14	30_DAYS	41	5	23	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-580	2698	1.49	7	30_DAYS	45	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-581	2699	1.62	13	30_DAYS	49	5	29	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-582	2700	1.75	7	30_DAYS	53	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-583	2701	1.88	11	30_DAYS	57	5	38	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-584	2702	2.01	6	30_DAYS	61	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-585	2703	2.14	0	30_DAYS	65	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-586	2704	2.27	5	30_DAYS	69	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-587	2747	0.96	0	30_DAYS	29	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-588	2748	1.09	0	30_DAYS	33	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-589	2749	1.22	0	30_DAYS	37	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-590	2750	1.35	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-591	2751	1.48	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-592	2752	1.61	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-593	2753	1.74	12	30_DAYS	53	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-594	2754	1.87	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-595	2755	2.00	10	30_DAYS	60	5	41	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-596	2756	2.13	6	30_DAYS	64	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-597	2757	2.26	8	30_DAYS	68	5	50	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-598	2758	2.39	5	30_DAYS	72	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-599	2759	2.52	8	30_DAYS	76	5	56	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-600	2760	0.35	35	30_DAYS	11	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-601	2761	0.48	40	30_DAYS	15	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-602	2762	0.61	19	30_DAYS	19	5	8	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-603	2763	0.74	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-604	2764	0.87	12	30_DAYS	27	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-605	2765	1.00	20	30_DAYS	30	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-606	2766	1.13	11	30_DAYS	34	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-607	2767	1.26	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-608	2768	1.39	8	30_DAYS	42	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-609	2769	1.52	12	30_DAYS	46	5	28	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-610	2770	1.65	7	30_DAYS	50	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-611	2771	1.78	3	30_DAYS	54	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-612	2772	1.91	0	30_DAYS	58	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-613	2773	2.04	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-614	2774	2.17	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-615	2775	2.30	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-616	2776	2.43	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-617	2777	2.56	1	30_DAYS	77	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-618	2778	0.39	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-619	2779	0.52	0	30_DAYS	16	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-620	2780	0.65	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-621	2781	0.78	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-622	2782	0.91	0	30_DAYS	28	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-623	2783	1.04	20	30_DAYS	32	5	12	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-624	2784	1.17	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-625	2785	1.30	15	30_DAYS	39	5	20	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-626	2786	1.43	8	30_DAYS	43	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-627	2787	1.56	12	30_DAYS	47	5	29	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-628	2788	1.69	6	30_DAYS	51	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-629	2789	1.82	2	30_DAYS	55	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-630	2790	1.95	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-631	2791	2.08	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-632	2792	2.21	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-633	2793	2.34	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-634	2794	2.47	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-635	2795	2.60	8	30_DAYS	78	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-636	2796	0.43	28	30_DAYS	13	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-637	2797	0.56	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-638	2798	0.69	16	30_DAYS	21	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-639	2799	0.82	22	30_DAYS	25	5	7	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-640	2800	0.95	11	30_DAYS	29	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-641	2801	1.08	19	30_DAYS	33	5	13	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-642	2802	1.21	10	30_DAYS	37	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-643	2803	1.34	15	30_DAYS	41	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-644	2804	1.47	8	30_DAYS	45	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-645	2805	1.60	12	30_DAYS	48	5	30	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-646	2806	1.73	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-647	2807	1.86	2	30_DAYS	56	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-648	2808	1.99	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-649	2809	2.12	0	30_DAYS	64	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-650	2810	2.25	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-651	2811	2.38	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-652	2812	2.51	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-653	2813	2.64	8	30_DAYS	80	5	60	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-654	2814	0.47	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-655	2815	0.60	32	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-656	2816	0.73	16	30_DAYS	22	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-657	2817	0.86	21	30_DAYS	26	5	8	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-658	2818	0.99	11	30_DAYS	30	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-659	2819	1.12	0	30_DAYS	34	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-660	2820	1.25	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-661	2821	1.38	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-662	2822	1.51	0	30_DAYS	46	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-663	2823	1.64	0	30_DAYS	50	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-664	2824	1.77	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-665	2825	1.90	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-666	2826	2.03	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-667	2827	2.16	0	30_DAYS	65	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-668	2828	2.29	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-669	2829	2.42	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-670	2830	2.55	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-671	2831	0.38	53	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-672	2832	0.51	24	30_DAYS	16	5	4	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-673	2833	0.64	30	30_DAYS	20	5	1	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-674	2834	0.77	15	30_DAYS	24	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-675	2835	0.90	20	30_DAYS	27	5	9	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-676	2836	1.03	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-677	2837	1.16	18	30_DAYS	35	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-678	2838	1.29	10	30_DAYS	39	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-679	2839	1.42	14	30_DAYS	43	5	24	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-680	2840	1.55	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-681	2841	1.68	11	30_DAYS	51	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-682	2842	1.81	6	30_DAYS	55	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-683	2843	1.94	11	30_DAYS	59	5	39	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-684	2844	2.07	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-685	2845	2.20	9	30_DAYS	66	5	47	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-686	2846	2.33	5	30_DAYS	70	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-687	2847	2.46	8	30_DAYS	74	5	56	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-688	2848	2.59	4	30_DAYS	78	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-689	2909	1.32	16	30_DAYS	40	5	20	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-690	2910	1.45	9	30_DAYS	44	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-691	2911	1.58	13	30_DAYS	48	5	29	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-692	2912	1.71	7	30_DAYS	52	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-693	2913	1.84	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-694	2914	1.97	6	30_DAYS	60	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-695	2915	2.10	10	30_DAYS	63	5	43	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-696	2916	2.23	6	30_DAYS	67	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-697	2917	2.36	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-698	2918	2.49	5	30_DAYS	75	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-699	2919	2.62	7	30_DAYS	79	5	61	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-700	2920	0.45	23	30_DAYS	14	5	4	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-701	2921	0.58	35	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-702	2922	0.71	17	30_DAYS	22	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-703	2923	0.84	23	30_DAYS	26	5	7	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-704	2924	0.97	12	30_DAYS	30	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-705	2925	1.10	17	30_DAYS	33	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-706	2926	1.23	0	30_DAYS	37	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-707	2927	1.36	2	30_DAYS	41	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-708	2928	1.49	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-709	2929	1.62	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-710	2930	1.75	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-711	2931	1.88	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-712	2932	2.01	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-713	2933	2.14	10	30_DAYS	65	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-714	2934	2.27	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-715	2935	2.40	8	30_DAYS	72	5	53	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-716	2936	2.53	5	30_DAYS	76	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-717	2937	0.36	50	30_DAYS	11	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-718	2938	0.49	21	30_DAYS	15	5	5	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-719	2939	0.62	33	30_DAYS	19	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-720	2940	0.75	16	30_DAYS	23	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-721	2941	0.88	22	30_DAYS	27	5	8	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-722	2942	1.01	11	30_DAYS	31	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-723	2943	1.14	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-724	2944	1.27	8	30_DAYS	39	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-725	2945	1.40	15	30_DAYS	42	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-726	2946	1.53	8	30_DAYS	46	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-727	2947	1.66	0	30_DAYS	50	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-728	2948	1.79	7	30_DAYS	54	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-729	2949	1.92	10	30_DAYS	58	5	40	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-730	2950	2.05	5	30_DAYS	62	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-731	2951	2.18	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-732	2952	2.31	0	30_DAYS	70	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-733	2953	2.44	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-734	2954	2.57	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-735	2955	0.40	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-736	2956	0.53	0	30_DAYS	16	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-737	2957	0.66	31	30_DAYS	20	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-738	2958	0.79	16	30_DAYS	24	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-739	2959	0.92	21	30_DAYS	28	5	9	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-740	2960	1.05	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-741	2961	1.18	16	30_DAYS	36	5	18	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-742	2962	1.31	8	30_DAYS	40	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-743	2963	1.44	3	30_DAYS	44	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-744	2964	1.57	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-745	2965	1.70	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-746	2966	1.83	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-747	2967	1.96	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-748	2968	2.09	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-749	2969	2.22	10	30_DAYS	67	5	47	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-750	2970	2.35	6	30_DAYS	71	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-751	2971	2.48	8	30_DAYS	75	5	56	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-752	2972	2.61	5	30_DAYS	79	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-753	2973	0.44	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-754	2974	0.57	18	30_DAYS	18	5	8	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-755	2975	0.70	29	30_DAYS	21	5	1	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-756	2976	0.83	15	30_DAYS	25	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-757	2977	0.96	0	30_DAYS	29	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-758	2978	1.09	11	30_DAYS	33	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-759	2979	1.22	15	30_DAYS	37	5	19	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-760	2980	1.35	8	30_DAYS	41	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-761	2981	1.48	14	30_DAYS	45	5	25	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-762	2982	1.61	8	30_DAYS	49	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-763	2983	1.74	11	30_DAYS	53	5	34	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-764	2984	1.87	6	30_DAYS	57	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-765	2985	2.00	9	30_DAYS	60	5	42	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-766	2986	2.13	0	30_DAYS	64	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-767	2987	2.26	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-768	2988	2.39	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-769	2989	2.52	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-770	2990	0.35	0	30_DAYS	11	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-771	2991	0.48	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-772	2992	0.61	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-773	2993	0.74	28	30_DAYS	23	5	3	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-774	2994	0.87	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-775	2995	1.00	19	30_DAYS	30	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-776	2996	1.13	10	30_DAYS	34	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-777	2997	1.26	15	30_DAYS	38	5	20	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-778	2998	1.39	8	30_DAYS	42	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-779	2999	1.52	14	30_DAYS	46	5	26	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-780	3000	1.65	8	30_DAYS	50	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-781	3001	1.78	11	30_DAYS	54	5	35	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-782	3002	1.91	6	30_DAYS	58	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-783	3003	2.04	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-784	3004	2.17	5	30_DAYS	66	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-785	3005	2.30	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-786	3006	2.43	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-787	3007	2.56	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-788	3008	0.39	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-789	3009	0.52	0	30_DAYS	16	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-790	3010	0.65	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-791	3011	0.78	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-792	3012	0.91	0	30_DAYS	28	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-793	3013	1.04	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-794	3014	1.17	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-795	3015	1.30	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-796	3016	1.43	0	30_DAYS	43	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-797	3017	1.56	13	30_DAYS	47	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-798	3018	1.69	8	30_DAYS	51	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-799	3019	1.82	11	30_DAYS	55	5	36	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-800	3020	1.95	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-801	3021	2.08	9	30_DAYS	63	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-802	3022	2.21	5	30_DAYS	67	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-803	3023	2.34	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-804	3024	2.47	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-805	3025	2.60	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-806	3026	0.43	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-807	3027	0.56	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-808	3028	0.69	0	30_DAYS	21	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-809	3089	1.72	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-810	3090	1.85	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-811	3091	1.98	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-812	3092	2.11	0	30_DAYS	64	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-813	3093	2.24	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-814	3094	2.37	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-815	3095	2.50	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-816	3096	2.63	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-817	3097	0.46	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-818	3098	0.59	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-819	3099	0.72	0	30_DAYS	22	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-820	3100	0.85	0	30_DAYS	26	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-821	3101	0.98	21	30_DAYS	30	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-822	3102	1.11	11	30_DAYS	34	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-823	3103	1.24	16	30_DAYS	38	5	19	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-824	3104	1.37	9	30_DAYS	42	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-825	3105	1.50	12	30_DAYS	45	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-826	3106	1.63	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-827	3107	1.76	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-828	3108	1.89	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-829	3109	2.02	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-830	3110	2.15	0	30_DAYS	65	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-831	3111	2.28	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-832	3112	2.41	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-833	3113	2.54	1	30_DAYS	77	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-834	3114	0.37	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-835	3115	0.50	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-836	3116	0.63	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-837	3117	0.76	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-838	3118	0.89	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-839	3119	1.02	20	30_DAYS	31	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-840	3120	1.15	11	30_DAYS	35	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-841	3121	1.28	15	30_DAYS	39	5	20	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-842	3122	1.41	8	30_DAYS	43	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-843	3123	1.54	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-844	3124	1.67	6	30_DAYS	51	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-845	3125	1.80	2	30_DAYS	54	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-846	3126	1.93	0	30_DAYS	58	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-847	3127	2.06	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-848	3128	2.19	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-849	3129	2.32	0	30_DAYS	70	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-850	3130	2.45	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-851	3131	2.58	8	30_DAYS	78	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-852	3132	0.41	30	30_DAYS	13	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-853	3133	0.54	36	30_DAYS	17	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-854	3134	0.67	17	30_DAYS	21	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-855	3135	0.80	23	30_DAYS	24	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-856	3136	0.93	0	30_DAYS	28	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-857	3137	1.06	19	30_DAYS	32	5	12	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-858	3138	1.19	11	30_DAYS	36	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-859	3139	1.32	15	30_DAYS	40	5	21	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-860	3140	1.45	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-861	3141	1.58	12	30_DAYS	48	5	30	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-862	3142	1.71	6	30_DAYS	52	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-863	3143	1.84	2	30_DAYS	56	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-864	3144	1.97	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-865	3145	2.10	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-866	3146	2.23	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-867	3147	2.36	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-868	3148	2.49	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-869	3149	2.62	8	30_DAYS	79	5	59	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-870	3150	0.45	27	30_DAYS	14	5	2	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-871	3151	0.58	33	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-872	3152	0.71	16	30_DAYS	22	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-873	3153	0.84	0	30_DAYS	26	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-874	3154	0.97	11	30_DAYS	30	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-875	3155	1.10	19	30_DAYS	33	5	13	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-876	3156	1.23	10	30_DAYS	37	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-877	3157	1.36	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-878	3158	1.49	8	30_DAYS	45	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-879	3159	1.62	12	30_DAYS	49	5	31	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-880	3160	1.75	6	30_DAYS	53	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-881	3161	1.88	11	30_DAYS	57	5	37	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-882	3162	2.01	6	30_DAYS	61	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-883	3163	2.14	9	30_DAYS	65	5	46	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-884	3164	2.27	5	30_DAYS	69	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-885	3165	2.40	8	30_DAYS	72	5	54	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-886	3166	2.53	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-887	3167	0.36	6	30_DAYS	11	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-888	3168	0.49	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-889	3169	0.62	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-890	3170	0.75	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-891	3171	0.88	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-892	3172	1.01	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-893	3173	1.14	18	30_DAYS	35	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-894	3174	1.27	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-895	3175	1.40	14	30_DAYS	42	5	23	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-896	3176	1.53	8	30_DAYS	46	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-897	3177	1.66	11	30_DAYS	50	5	32	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-898	3178	1.79	6	30_DAYS	54	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-899	3179	1.92	3	30_DAYS	58	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-900	3180	2.05	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-901	3181	2.18	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-902	3182	2.31	0	30_DAYS	70	5	70	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-903	3183	2.44	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-904	3184	2.57	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-905	3185	0.40	3	30_DAYS	12	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-906	3186	0.53	0	30_DAYS	16	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-907	3187	0.66	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-908	3188	0.79	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-909	3189	0.92	0	30_DAYS	28	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-910	3190	1.05	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-911	3191	1.18	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-912	3192	1.31	0	30_DAYS	40	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-913	3193	1.44	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-914	3194	1.57	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-915	3195	1.70	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-916	3196	1.83	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-917	3197	1.96	2	30_DAYS	59	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-918	3198	2.09	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-919	3199	2.22	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-920	3200	2.35	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-921	3201	2.48	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-922	3202	2.61	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-923	3203	0.44	46	30_DAYS	14	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-924	3204	0.57	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-925	3205	0.70	28	30_DAYS	21	5	2	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-926	3206	0.83	14	30_DAYS	25	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-927	3207	0.96	19	30_DAYS	29	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-928	3208	1.09	10	30_DAYS	33	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-929	3209	1.22	0	30_DAYS	37	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-930	3210	1.35	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-931	3211	1.48	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-932	3212	1.61	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-933	3213	1.74	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-934	3214	1.87	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-935	3215	2.00	10	30_DAYS	60	5	40	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-936	3216	2.13	6	30_DAYS	64	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-937	3217	2.26	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-938	3218	2.39	5	30_DAYS	72	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-939	3219	2.52	8	30_DAYS	76	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-940	3220	0.35	29	30_DAYS	11	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-941	3221	0.48	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-942	3222	0.61	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-943	3223	0.74	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-944	3224	0.87	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-945	3225	1.00	0	30_DAYS	30	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-946	3226	1.13	0	30_DAYS	34	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-947	3227	1.26	16	30_DAYS	38	5	18	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-948	3228	1.39	9	30_DAYS	42	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-949	3229	1.52	13	30_DAYS	46	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-950	3230	1.65	0	30_DAYS	50	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-951	3231	1.78	11	30_DAYS	54	5	36	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-952	3232	1.91	6	30_DAYS	58	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-953	3233	2.04	10	30_DAYS	62	5	42	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-954	3234	2.17	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-955	3235	2.30	9	30_DAYS	69	5	50	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-956	3236	2.43	5	30_DAYS	73	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-957	3237	2.56	8	30_DAYS	77	5	59	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-958	3238	0.39	26	30_DAYS	12	5	2	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-959	3239	0.52	39	30_DAYS	16	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-960	3240	0.65	19	30_DAYS	20	5	8	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-961	3241	0.78	25	30_DAYS	24	5	5	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-962	3242	0.91	13	30_DAYS	28	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-963	3243	1.04	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-964	3244	1.17	9	30_DAYS	36	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-965	3245	1.30	16	30_DAYS	39	5	19	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-966	3246	1.43	9	30_DAYS	43	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-967	3247	1.56	0	30_DAYS	47	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-968	3248	1.69	7	30_DAYS	51	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-969	3249	1.82	10	30_DAYS	55	5	37	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-970	3250	1.95	6	30_DAYS	59	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-971	3251	2.08	10	30_DAYS	63	5	43	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-972	3252	2.21	6	30_DAYS	67	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-973	3253	2.34	9	30_DAYS	71	5	52	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-974	3254	2.47	5	30_DAYS	75	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-975	3255	2.60	7	30_DAYS	78	5	60	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-976	3256	0.43	0	30_DAYS	13	5	13	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-977	3257	0.56	36	30_DAYS	17	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-978	3258	0.69	18	30_DAYS	21	5	9	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-979	3259	0.82	24	30_DAYS	25	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-980	3260	0.95	0	30_DAYS	29	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-981	3261	1.08	17	30_DAYS	33	5	15	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-982	3262	1.21	9	30_DAYS	37	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-983	3263	1.34	15	30_DAYS	41	5	21	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-984	3264	1.47	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-985	3265	1.60	12	30_DAYS	48	5	29	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-986	3266	1.73	7	30_DAYS	52	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-987	3267	1.86	10	30_DAYS	56	5	38	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-988	3268	1.99	6	30_DAYS	60	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-989	3269	2.12	10	30_DAYS	64	5	44	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-990	3270	2.25	6	30_DAYS	68	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-991	3271	2.38	8	30_DAYS	72	5	53	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-992	3272	2.51	5	30_DAYS	76	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-993	3273	2.64	0	30_DAYS	80	5	80	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-994	3274	0.47	22	30_DAYS	15	5	5	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-995	3275	0.60	34	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-996	3276	0.73	17	30_DAYS	22	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-997	3277	0.86	0	30_DAYS	26	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-998	3278	0.99	12	30_DAYS	30	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-999	3279	1.12	17	30_DAYS	34	5	16	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1000	3280	1.25	8	30_DAYS	38	5	28	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1001	3281	1.38	15	30_DAYS	42	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1002	3282	1.51	8	30_DAYS	46	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1003	3283	1.64	12	30_DAYS	50	5	31	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1004	3284	1.77	7	30_DAYS	54	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1005	3285	1.90	10	30_DAYS	57	5	39	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1006	3286	2.03	0	30_DAYS	61	5	61	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1007	3287	2.16	10	30_DAYS	65	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1008	3288	2.29	6	30_DAYS	69	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1009	3289	2.42	8	30_DAYS	73	5	54	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1010	3290	2.55	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1011	3291	0.38	48	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1012	3292	0.51	20	30_DAYS	16	5	6	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1013	3293	0.64	32	30_DAYS	20	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1014	3294	0.77	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1015	3295	0.90	22	30_DAYS	27	5	8	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1016	3296	1.03	11	30_DAYS	31	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1017	3297	1.16	16	30_DAYS	35	5	17	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1018	3298	1.29	8	30_DAYS	39	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1019	3299	1.42	15	30_DAYS	43	5	23	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1020	3300	1.55	8	30_DAYS	47	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1021	3301	1.68	12	30_DAYS	51	5	32	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1022	3302	1.81	7	30_DAYS	55	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1023	3303	1.94	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1024	3304	2.07	5	30_DAYS	63	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1025	3305	2.20	10	30_DAYS	66	5	46	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1026	3306	2.33	6	30_DAYS	70	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1027	3307	2.46	0	30_DAYS	74	5	74	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1028	3308	2.59	5	30_DAYS	78	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1029	3309	0.42	43	30_DAYS	13	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1030	3310	0.55	19	30_DAYS	17	5	7	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1031	3311	0.68	0	30_DAYS	21	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1032	3312	0.81	0	30_DAYS	25	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1033	3313	0.94	0	30_DAYS	29	5	29	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1034	3314	1.07	0	30_DAYS	33	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1035	3315	1.20	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1036	3316	1.33	0	30_DAYS	40	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1037	3317	1.46	14	30_DAYS	44	5	24	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1038	3318	1.59	8	30_DAYS	48	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1039	3319	1.72	12	30_DAYS	52	5	33	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1040	3320	1.85	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1041	3321	1.98	10	30_DAYS	60	5	42	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1042	3322	2.11	5	30_DAYS	64	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1043	3323	2.24	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1044	3324	2.37	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1045	3325	2.50	0	30_DAYS	75	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1046	3326	2.63	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1047	3327	0.46	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1048	3328	0.59	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1049	3329	0.72	28	30_DAYS	22	5	2	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1050	3330	0.85	15	30_DAYS	26	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1051	3331	0.98	20	30_DAYS	30	5	11	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1052	3332	1.11	10	30_DAYS	34	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1053	3333	1.24	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1054	3334	1.37	8	30_DAYS	42	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1055	3335	1.50	14	30_DAYS	45	5	25	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1056	3336	1.63	8	30_DAYS	49	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1057	3337	1.76	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1058	3338	1.89	6	30_DAYS	57	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1059	3339	2.02	9	30_DAYS	61	5	43	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1060	3340	2.15	5	30_DAYS	65	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1061	3341	2.28	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1062	3342	2.41	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1063	3343	2.54	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1064	3344	0.37	0	30_DAYS	12	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1065	3345	0.50	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1066	3346	0.63	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1067	3347	0.76	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1068	3348	0.89	0	30_DAYS	27	5	27	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1069	3349	1.02	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1070	3350	1.15	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1071	3351	1.28	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1072	3352	1.41	0	30_DAYS	43	5	43	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1073	3353	1.54	1	30_DAYS	47	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1074	3354	1.67	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1075	3355	1.80	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1076	3356	1.93	0	30_DAYS	58	5	58	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1077	3357	2.06	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1078	3358	2.19	0	30_DAYS	66	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1079	3359	2.32	9	30_DAYS	70	5	50	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1080	3360	2.45	5	30_DAYS	74	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1081	3361	2.58	8	30_DAYS	78	5	59	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1082	3362	0.41	27	30_DAYS	13	5	2	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1083	3363	0.54	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1084	3364	0.67	15	30_DAYS	21	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1085	3365	0.80	25	30_DAYS	24	5	4	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1086	3366	0.93	13	30_DAYS	28	5	16	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1087	3367	1.06	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1088	3368	1.19	10	30_DAYS	36	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1089	3369	1.32	14	30_DAYS	40	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1090	3370	1.45	7	30_DAYS	44	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1091	3371	1.58	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1092	3372	1.71	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1093	3373	1.84	0	30_DAYS	56	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1094	3374	1.97	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1095	3375	2.10	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1096	3376	2.23	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1097	3377	2.36	9	30_DAYS	71	5	51	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1098	3378	2.49	5	30_DAYS	75	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1099	3379	2.62	8	30_DAYS	79	5	60	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1100	3380	0.45	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1101	3381	0.58	32	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1102	3382	0.71	15	30_DAYS	22	5	12	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1103	3383	0.84	3	30_DAYS	26	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1104	3384	0.97	0	30_DAYS	30	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1105	3385	1.10	0	30_DAYS	33	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1106	3386	1.23	0	30_DAYS	37	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1107	3387	1.36	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1108	3388	1.49	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1109	3389	1.62	13	30_DAYS	49	5	29	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1110	3390	1.75	7	30_DAYS	53	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1111	3391	1.88	11	30_DAYS	57	5	38	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1112	3392	2.01	6	30_DAYS	61	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1113	3393	2.14	0	30_DAYS	65	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1114	3394	2.27	5	30_DAYS	69	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1115	3395	2.40	2	30_DAYS	72	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1116	3396	2.53	0	30_DAYS	76	5	76	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1117	3397	0.36	0	30_DAYS	11	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1118	3398	0.49	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1119	3399	0.62	0	30_DAYS	19	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1120	3400	0.75	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1121	3401	0.88	2	30_DAYS	27	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1122	3402	1.01	0	30_DAYS	31	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1123	3403	1.14	0	30_DAYS	35	5	35	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1124	3404	1.27	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1125	3405	1.40	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1126	3406	1.53	0	30_DAYS	46	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1127	3407	1.66	13	30_DAYS	50	5	30	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1128	3408	1.79	7	30_DAYS	54	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1129	3409	1.92	10	30_DAYS	58	5	39	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1130	3410	2.05	0	30_DAYS	62	5	62	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1131	3411	2.18	9	30_DAYS	66	5	48	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1132	3412	2.31	5	30_DAYS	70	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1133	3413	2.44	9	30_DAYS	74	5	54	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1134	3414	2.57	0	30_DAYS	78	5	78	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1135	3415	0.40	48	30_DAYS	12	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1136	3416	0.53	21	30_DAYS	16	5	5	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1137	3417	0.66	28	30_DAYS	20	5	2	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1138	3418	0.79	13	30_DAYS	24	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1139	3419	0.92	5	30_DAYS	28	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1140	3420	1.05	0	30_DAYS	32	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1141	3421	1.18	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1142	3422	1.31	0	30_DAYS	40	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1143	3423	1.44	0	30_DAYS	44	5	44	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1144	3424	1.57	0	30_DAYS	48	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1145	3425	1.70	0	30_DAYS	51	5	51	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1146	3426	1.83	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1147	3427	1.96	0	30_DAYS	59	5	59	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1148	3428	2.09	0	30_DAYS	63	5	63	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1149	3429	2.22	0	30_DAYS	67	5	67	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1150	3430	2.35	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1151	3431	2.48	1	30_DAYS	75	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1152	3432	2.61	0	30_DAYS	79	5	79	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1153	3433	0.44	0	30_DAYS	14	5	14	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1154	3434	0.57	0	30_DAYS	18	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1155	3435	0.70	0	30_DAYS	21	5	21	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1156	3436	0.83	0	30_DAYS	25	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1157	3437	0.96	4	30_DAYS	29	5	26	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1158	3438	1.09	0	30_DAYS	33	5	33	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1159	3439	1.22	0	30_DAYS	37	5	37	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1160	3440	1.35	0	30_DAYS	41	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1161	3441	1.48	0	30_DAYS	45	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1162	3442	1.61	0	30_DAYS	49	5	49	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1163	3443	1.74	0	30_DAYS	53	5	53	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1164	3444	1.87	0	30_DAYS	57	5	57	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1165	3445	2.00	0	30_DAYS	60	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1166	3446	2.13	0	30_DAYS	64	5	64	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1167	3447	2.26	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1168	3448	2.39	0	30_DAYS	72	5	72	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1169	3449	2.52	8	30_DAYS	76	5	56	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1170	3450	0.35	35	30_DAYS	11	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1171	3451	0.48	40	30_DAYS	15	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1172	3452	0.61	19	30_DAYS	19	5	8	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1173	3453	0.74	0	30_DAYS	23	5	23	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1174	3454	0.87	12	30_DAYS	27	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1175	3455	1.00	20	30_DAYS	30	5	10	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1176	3456	1.13	11	30_DAYS	34	5	22	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1177	3457	1.26	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1178	3458	1.39	8	30_DAYS	42	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1179	3459	1.52	12	30_DAYS	46	5	28	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1180	3460	1.65	7	30_DAYS	50	5	40	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1181	3461	1.78	12	30_DAYS	54	5	34	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1182	3462	1.91	7	30_DAYS	58	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1183	3463	2.04	10	30_DAYS	62	5	43	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1184	3464	2.17	6	30_DAYS	66	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1185	3465	2.30	8	30_DAYS	69	5	51	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1186	3466	2.43	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1187	3467	2.56	8	30_DAYS	77	5	57	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1188	3468	0.39	31	30_DAYS	12	5	0	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1189	3469	0.52	37	30_DAYS	16	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1190	3470	0.65	0	30_DAYS	20	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1191	3471	0.78	24	30_DAYS	24	5	6	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1192	3472	0.91	11	30_DAYS	28	5	18	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1193	3473	1.04	20	30_DAYS	32	5	12	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1194	3474	1.17	0	30_DAYS	36	5	36	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1195	3475	1.30	15	30_DAYS	39	5	20	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1196	3476	1.43	8	30_DAYS	43	5	32	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1197	3477	1.56	12	30_DAYS	47	5	29	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1198	3478	1.69	6	30_DAYS	51	5	41	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1199	3479	1.82	11	30_DAYS	55	5	35	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1200	3480	1.95	7	30_DAYS	59	5	47	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1201	3481	2.08	10	30_DAYS	63	5	44	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1202	3482	2.21	5	30_DAYS	67	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1203	3483	2.34	0	30_DAYS	71	5	71	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1204	3484	2.47	5	30_DAYS	75	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1205	3485	2.60	8	30_DAYS	78	5	58	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1206	3486	0.43	28	30_DAYS	13	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1207	3487	0.56	0	30_DAYS	17	5	17	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1208	3488	0.69	16	30_DAYS	21	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1209	3489	0.82	22	30_DAYS	25	5	7	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1210	3490	0.95	11	30_DAYS	29	5	19	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1211	3491	1.08	19	30_DAYS	33	5	13	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1212	3492	1.21	10	30_DAYS	37	5	25	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1213	3493	1.34	15	30_DAYS	41	5	22	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1214	3494	1.47	8	30_DAYS	45	5	34	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1215	3495	1.60	12	30_DAYS	48	5	30	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1216	3496	1.73	0	30_DAYS	52	5	52	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1217	3497	1.86	11	30_DAYS	56	5	36	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1218	3498	1.99	7	30_DAYS	60	5	48	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1219	3499	2.12	9	30_DAYS	64	5	45	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1220	3500	2.25	0	30_DAYS	68	5	68	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1221	3501	2.38	8	30_DAYS	72	5	54	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1222	3502	2.51	4	30_DAYS	76	5	66	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1223	3503	2.64	8	30_DAYS	80	5	60	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1224	3504	0.47	0	30_DAYS	15	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1225	3505	0.60	32	30_DAYS	18	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1226	3506	0.73	16	30_DAYS	22	5	11	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1227	3507	0.86	21	30_DAYS	26	5	8	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1228	3508	0.99	11	30_DAYS	30	5	20	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1229	3509	1.12	3	30_DAYS	34	5	31	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1230	3510	1.25	0	30_DAYS	38	5	38	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1231	3511	1.38	0	30_DAYS	42	5	42	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1232	3512	1.51	0	30_DAYS	46	5	46	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1233	3513	1.64	0	30_DAYS	50	5	50	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1234	3514	1.77	0	30_DAYS	54	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1235	3515	1.90	11	30_DAYS	57	5	37	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1236	3516	2.03	1	30_DAYS	61	5	60	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1237	3517	2.16	0	30_DAYS	65	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1238	3518	2.29	0	30_DAYS	69	5	69	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1239	3519	2.42	0	30_DAYS	73	5	73	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1240	3520	2.55	0	30_DAYS	77	5	77	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1241	3521	0.38	29	30_DAYS	12	5	1	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1242	3522	0.51	36	30_DAYS	16	5	0	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1243	3523	0.64	16	30_DAYS	20	5	10	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1244	3524	0.77	0	30_DAYS	24	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1245	3525	0.90	14	30_DAYS	27	5	15	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1246	3526	1.03	19	30_DAYS	31	5	12	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1247	3527	1.16	10	30_DAYS	35	5	24	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1248	3528	1.29	0	30_DAYS	39	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1249	3529	1.42	10	30_DAYS	43	5	30	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1250	3530	1.55	13	30_DAYS	47	5	27	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1251	3531	1.68	8	30_DAYS	51	5	39	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1252	3532	1.81	0	30_DAYS	55	5	55	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1253	3533	1.94	8	30_DAYS	59	5	45	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1254	3534	2.07	5	30_DAYS	63	5	54	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1255	3535	2.20	9	30_DAYS	66	5	47	f	10.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1256	3536	2.33	7	30_DAYS	70	5	56	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1257	3537	2.46	4	30_DAYS	74	5	65	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
-1258	3538	2.59	2	30_DAYS	78	5	75	f	0.00	SALES_VELOCITY_ROP	2026-10-12 07:52:58.318852+00
+18	16	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+19	17	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+20	18	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+21	19	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+22	20	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+23	35	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+24	36	0.03	180	30_DAYS	1	6	5	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+25	37	0.03	390	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+26	38	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+27	39	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+28	40	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+29	48	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+30	49	0.03	390	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+31	50	0.03	600	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+32	51	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+33	52	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+34	53	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+35	61	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+36	62	0.03	510	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+37	63	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+38	64	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+39	65	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+40	66	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+41	76	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+42	77	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+43	78	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+44	79	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+45	80	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+46	81	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+47	87	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+48	88	0.03	300	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+49	89	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+50	90	0.03	270	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+51	91	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+52	92	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+53	108	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+54	109	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+55	110	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+56	111	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+57	112	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+58	113	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+59	126	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+60	127	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+61	128	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+62	129	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+63	130	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+64	131	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+65	150	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+66	151	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+67	152	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+68	153	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+69	154	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+70	155	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+71	162	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+72	163	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+73	164	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+74	165	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+75	166	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+76	167	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+77	180	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+78	181	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+79	182	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+80	183	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+81	184	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+82	185	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+83	198	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+84	199	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+85	200	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+86	201	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+87	202	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+88	203	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+89	217	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+90	218	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+91	219	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+92	220	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+93	221	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+94	222	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+95	239	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+96	240	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+97	241	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+98	242	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+99	243	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+100	244	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+101	257	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+102	258	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+103	259	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+104	260	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+105	261	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+106	262	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+107	282	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+108	283	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+109	284	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+110	285	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+111	286	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+112	287	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+113	301	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+114	302	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+115	303	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+116	304	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+117	305	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+118	306	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+119	325	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+120	326	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+121	327	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+122	328	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+123	329	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+124	330	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+125	348	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+126	349	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+127	350	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+128	351	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+129	352	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+130	353	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+131	369	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+132	370	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+133	371	0.03	240	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+134	372	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+135	373	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+136	374	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+137	412	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+138	413	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+139	414	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+140	415	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+141	416	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+142	417	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+143	422	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+144	423	0.03	180	30_DAYS	1	6	5	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+145	424	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+146	425	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+147	426	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+148	427	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+149	435	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+150	436	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+151	437	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+152	438	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+153	439	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+154	440	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+155	445	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+156	446	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+157	447	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+158	448	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+159	449	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+160	450	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+161	458	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+162	459	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+163	460	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+164	461	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+165	462	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+166	463	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+167	466	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+168	467	0.03	330	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+169	468	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+170	469	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+171	470	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+172	471	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+173	487	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+174	488	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+175	489	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+176	490	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+177	491	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+178	492	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+179	537	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+180	538	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+181	540	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+182	541	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+183	542	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+184	543	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+185	557	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+186	558	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+187	559	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+188	560	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+189	561	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+190	562	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+191	581	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+192	582	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+193	583	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+194	584	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+195	585	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+196	586	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+197	596	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+198	597	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+199	599	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+200	600	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+201	601	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+202	602	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+203	617	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+204	618	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+205	620	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+206	621	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+207	622	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+208	623	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+209	641	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+210	642	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+211	644	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+212	645	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+213	646	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+214	647	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+215	689	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+216	690	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+217	692	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+218	693	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+219	694	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+220	695	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+221	710	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+222	712	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+223	714	0.03	270	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+224	716	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+225	718	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+226	720	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+227	782	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+228	784	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+229	786	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+230	787	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+231	790	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+232	792	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+233	835	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+234	836	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+235	837	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+236	838	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+237	839	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+238	840	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+239	857	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+240	858	0.03	270	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+241	859	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+242	860	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+243	861	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+244	862	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+245	878	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+246	879	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+247	880	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+248	881	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+249	882	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+250	883	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+251	893	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+252	896	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+253	899	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+254	900	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+255	902	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+256	903	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+257	942	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+258	943	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+259	944	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+260	945	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+261	946	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+262	947	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+263	962	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+264	963	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+265	964	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+266	965	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+267	966	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+268	967	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+269	984	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+270	985	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+271	986	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+272	987	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+273	988	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+274	989	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+275	1008	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+276	1009	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+277	1010	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+278	1011	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+279	1012	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+280	1013	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+281	1028	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+282	1029	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+283	1030	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+284	1031	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+285	1032	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+286	1033	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+287	1048	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+288	1049	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+289	1050	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+290	1051	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+291	1052	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+292	1053	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+293	1069	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+294	1070	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+295	1071	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+296	1072	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+297	1073	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+298	1074	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+299	1090	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+300	1091	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+301	1092	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+302	1093	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+303	1094	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+304	1095	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+305	1111	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+306	1112	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+307	1113	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+308	1114	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+309	1115	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+310	1116	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+311	1132	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+312	1133	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+313	1134	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+314	1135	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+315	1136	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+316	1137	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+317	1153	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+318	1154	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+319	1155	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+320	1156	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+321	1157	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+322	1158	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+323	1174	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+324	1175	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+325	1176	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+326	1177	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+327	1178	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+328	1179	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+329	1195	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+330	1196	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+331	1197	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+332	1198	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+333	1199	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+334	1200	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+335	2345	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+336	2346	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+337	2347	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+338	2348	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+339	2349	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+340	2350	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+341	2351	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+342	2352	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+343	2353	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+344	2354	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+345	2355	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+346	2356	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+347	2357	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+348	2358	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+349	2359	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+350	2360	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+351	2361	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+352	2362	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+353	2363	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+354	2364	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+355	2365	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+356	2366	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+357	2367	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+358	2368	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+359	2369	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+360	2370	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+361	2371	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+362	2372	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+363	2373	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+364	2374	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+365	2435	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+366	2436	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+367	2437	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+368	2438	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+369	2439	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+370	2440	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+371	2441	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+372	2442	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+373	2443	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+374	2444	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+375	2445	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+376	2446	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+377	2447	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+378	2448	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+379	2449	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+380	2450	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+381	2451	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+382	2452	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+383	2453	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+384	2454	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+385	2455	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+386	2456	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+387	2457	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+388	2458	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+389	2459	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+390	2460	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+391	2461	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+392	2462	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+393	2463	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+394	2464	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+395	2465	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+396	2466	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+397	2467	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+398	2468	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+399	2469	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+400	2470	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+401	2471	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+402	2472	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+403	2473	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+404	2474	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+405	2475	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+406	2476	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+407	2477	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+408	2478	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+409	2479	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+410	2480	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+411	2481	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+412	2482	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+413	2483	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+414	2484	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+415	2485	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+416	2486	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+417	2487	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+418	2488	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+419	2489	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+420	2490	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+421	2491	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+422	2492	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+423	2493	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+424	2494	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+425	2495	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+426	2496	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+427	2497	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+428	2498	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+429	2499	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+430	2500	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+431	2501	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+432	2502	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+433	2503	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+434	2504	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+435	2505	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+436	2506	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+437	2507	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+438	2508	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+439	2509	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+440	2510	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+441	2511	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+442	2512	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+443	2513	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+444	2514	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+445	2515	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+446	2516	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+447	2517	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+448	2518	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+449	2519	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+450	2520	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+451	2521	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+452	2522	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+453	2523	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+454	2524	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+455	2525	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+456	2526	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+457	2527	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+458	2528	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+459	2529	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+460	2530	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+461	2531	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+462	2532	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+463	2533	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+464	2534	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+465	2535	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+466	2536	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+467	2537	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+468	2538	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+469	2539	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+470	2540	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+471	2541	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+472	2542	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+473	2591	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+474	2592	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+475	2593	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+476	2594	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+477	2595	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+478	2596	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+479	2597	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+480	2598	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+481	2599	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+482	2600	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+483	2601	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+484	2602	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+485	2603	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+486	2604	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+487	2605	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+488	2606	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+489	2607	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+490	2608	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+491	2609	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+492	2610	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+493	2611	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+494	2612	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+495	2613	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+496	2614	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+497	2615	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+498	2616	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+499	2617	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+500	2618	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+501	2619	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+502	2620	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+503	2621	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+504	2622	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+505	2623	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+506	2624	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+507	2625	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+508	2626	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+509	2627	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+510	2628	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+511	2629	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+512	2630	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+513	2631	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+514	2632	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+515	2633	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+516	2634	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+517	2635	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+518	2636	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+519	2637	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+520	2638	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+521	2639	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+522	2640	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+523	2641	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+524	2642	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+525	2643	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+526	2644	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+527	2645	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+528	2646	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+529	2647	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+530	2648	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+531	2649	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+532	2650	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+533	2651	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+534	2652	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+535	2653	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+536	2654	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+537	2655	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+538	2656	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+539	2657	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+540	2658	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+541	2659	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+542	2660	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+543	2661	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+544	2662	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+545	2663	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+546	2664	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+547	2665	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+548	2666	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+549	2667	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+550	2668	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+551	2669	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+552	2670	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+553	2671	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+554	2672	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+555	2673	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+556	2674	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+557	2675	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+558	2676	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+559	2677	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+560	2678	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+561	2679	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+562	2680	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+563	2681	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+564	2682	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+565	2683	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+566	2684	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+567	2685	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+568	2686	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+569	2687	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+570	2688	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+571	2689	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+572	2690	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+573	2691	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+574	2692	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+575	2693	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+576	2694	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+577	2695	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+578	2696	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+579	2697	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+580	2698	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+581	2699	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+582	2700	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+583	2701	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+584	2702	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+585	2703	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+586	2704	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+587	2747	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+588	2748	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+589	2749	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+590	2750	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+591	2751	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+592	2752	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+593	2753	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+594	2754	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+595	2755	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+596	2756	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+597	2757	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+598	2758	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+599	2759	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+600	2760	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+601	2761	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+602	2762	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+603	2763	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+604	2764	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+605	2765	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+606	2766	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+607	2767	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+608	2768	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+609	2769	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+610	2770	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+611	2771	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+612	2772	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+613	2773	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+614	2774	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+615	2775	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+616	2776	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+617	2777	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+618	2778	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+619	2779	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+620	2780	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+621	2781	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+622	2782	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+623	2783	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+624	2784	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+625	2785	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+626	2786	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+627	2787	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+628	2788	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+629	2789	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+630	2790	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+631	2791	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+632	2792	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+633	2793	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+634	2794	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+635	2795	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+636	2796	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+637	2797	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+638	2798	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+639	2799	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+640	2800	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+641	2801	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+642	2802	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+643	2803	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+644	2804	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+645	2805	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+646	2806	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+647	2807	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+648	2808	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+649	2809	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+650	2810	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+651	2811	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+652	2812	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+653	2813	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+654	2814	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+655	2815	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+656	2816	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+657	2817	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+658	2818	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+659	2819	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+660	2820	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+661	2821	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+662	2822	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+663	2823	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+664	2824	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+665	2825	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+666	2826	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+667	2827	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+668	2828	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+669	2829	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+670	2830	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+671	2831	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+672	2832	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+673	2833	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+674	2834	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+675	2835	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+676	2836	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+677	2837	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+678	2838	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+679	2839	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+680	2840	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+681	2841	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+682	2842	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+683	2843	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+684	2844	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+685	2845	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+686	2846	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+687	2847	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+688	2848	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+689	2909	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+690	2910	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+691	2911	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+692	2912	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+693	2913	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+694	2914	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+695	2915	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+696	2916	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+697	2917	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+698	2918	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+699	2919	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+700	2920	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+701	2921	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+702	2922	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+703	2923	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+704	2924	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+705	2925	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+706	2926	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+707	2927	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+708	2928	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+709	2929	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+710	2930	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+711	2931	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+712	2932	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+713	2933	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+714	2934	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+715	2935	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+716	2936	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+717	2937	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+718	2938	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+719	2939	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+720	2940	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+721	2941	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+722	2942	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+723	2943	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+724	2944	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+725	2945	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+726	2946	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+727	2947	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+728	2948	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+729	2949	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+730	2950	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+731	2951	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+732	2952	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+733	2953	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+734	2954	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+735	2955	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+736	2956	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+737	2957	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+738	2958	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+739	2959	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+740	2960	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+741	2961	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+742	2962	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+743	2963	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+744	2964	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+745	2965	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+746	2966	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+747	2967	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+748	2968	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+749	2969	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+750	2970	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+751	2971	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+752	2972	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+753	2973	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+754	2974	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+755	2975	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+756	2976	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+757	2977	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+758	2978	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+759	2979	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+760	2980	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+761	2981	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+762	2982	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+763	2983	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+764	2984	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+765	2985	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+766	2986	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+767	2987	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+768	2988	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+769	2989	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+770	2990	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+771	2991	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+772	2992	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+773	2993	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+774	2994	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+775	2995	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+776	2996	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+777	2997	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+778	2998	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+779	2999	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+780	3000	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+781	3001	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+782	3002	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+783	3003	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+784	3004	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+785	3005	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+786	3006	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+787	3007	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+788	3008	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+789	3009	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+790	3010	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+791	3011	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+792	3012	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+793	3013	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+794	3014	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+795	3015	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+796	3016	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+797	3017	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+798	3018	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+799	3019	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+800	3020	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+801	3021	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+802	3022	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+803	3023	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+804	3024	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+805	3025	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+806	3026	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+807	3027	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+808	3028	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+809	3089	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+810	3090	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+811	3091	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+812	3092	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+813	3093	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+814	3094	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+815	3095	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+816	3096	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+817	3097	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+818	3098	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+819	3099	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+820	3100	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+821	3101	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+822	3102	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+823	3103	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+824	3104	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+825	3105	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+826	3106	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+827	3107	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+828	3108	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+829	3109	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+830	3110	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+831	3111	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+832	3112	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+833	3113	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+834	3114	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+835	3115	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+836	3116	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+837	3117	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+838	3118	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+839	3119	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+840	3120	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+841	3121	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+842	3122	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+843	3123	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+844	3124	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+845	3125	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+846	3126	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+847	3127	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+848	3128	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+849	3129	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+850	3130	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+851	3131	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+852	3132	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+853	3133	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+854	3134	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+855	3135	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+856	3136	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+857	3137	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+858	3138	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+859	3139	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+860	3140	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+861	3141	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+862	3142	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+863	3143	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+864	3144	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+865	3145	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+866	3146	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+867	3147	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+868	3148	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+869	3149	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+870	3150	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+871	3151	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+872	3152	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+873	3153	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+874	3154	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+875	3155	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+876	3156	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+877	3157	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+878	3158	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+879	3159	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+880	3160	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+881	3161	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+882	3162	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+883	3163	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+884	3164	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+885	3165	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+886	3166	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+887	3167	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+888	3168	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+889	3169	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+890	3170	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+891	3171	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+892	3172	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+893	3173	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+894	3174	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+895	3175	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+896	3176	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+897	3177	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+898	3178	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+899	3179	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+900	3180	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+901	3181	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+902	3182	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+903	3183	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+904	3184	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+905	3185	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+906	3186	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+907	3187	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+908	3188	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+909	3189	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+910	3190	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+911	3191	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+912	3192	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+913	3193	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+914	3194	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+915	3195	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+916	3196	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+917	3197	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+918	3198	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+919	3199	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+920	3200	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+921	3201	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+922	3202	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+923	3203	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+924	3204	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+925	3205	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+926	3206	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+927	3207	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+928	3208	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+929	3209	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+930	3210	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+931	3211	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+932	3212	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+933	3213	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+934	3214	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+935	3215	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+936	3216	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+937	3217	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+938	3218	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+939	3219	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+940	3220	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+941	3221	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+942	3222	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+943	3223	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+944	3224	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+945	3225	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+946	3226	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+947	3227	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+948	3228	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+949	3229	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+950	3230	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+951	3231	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+952	3232	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+953	3233	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+954	3234	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+955	3235	0.03	570	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+956	3236	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+957	3237	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+958	3238	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+959	3239	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+960	3240	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+961	3241	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+962	3242	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+963	3243	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+964	3244	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+965	3245	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+966	3246	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+967	3247	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+968	3248	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+969	3249	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+970	3250	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+971	3251	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+972	3252	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+973	3253	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+974	3254	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+975	3255	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+976	3256	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+977	3257	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+978	3258	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+979	3259	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+980	3260	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+981	3261	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+982	3262	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+983	3263	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+984	3264	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+985	3265	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+986	3266	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+987	3267	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+988	3268	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+989	3269	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+990	3270	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+991	3271	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+992	3272	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+993	3273	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+994	3274	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+995	3275	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+996	3276	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+997	3277	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+998	3278	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+999	3279	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1000	3280	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1001	3281	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1002	3282	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1003	3283	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1004	3284	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1005	3285	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1006	3286	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1007	3287	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1008	3288	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1009	3289	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1010	3290	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1011	3291	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1012	3292	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1013	3293	0.03	570	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1014	3294	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1015	3295	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1016	3296	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1017	3297	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1018	3298	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1019	3299	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1020	3300	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1021	3301	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1022	3302	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1023	3303	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1024	3304	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1025	3305	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1026	3306	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1027	3307	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1028	3308	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1029	3309	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1030	3310	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1031	3311	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1032	3312	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1033	3313	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1034	3314	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1035	3315	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1036	3316	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1037	3317	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1038	3318	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1039	3319	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1040	3320	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1041	3321	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1042	3322	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1043	3323	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1044	3324	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1045	3325	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1046	3326	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1047	3327	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1048	3328	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1049	3329	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1050	3330	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1051	3331	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1052	3332	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1053	3333	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1054	3334	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1055	3335	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1056	3336	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1057	3337	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1058	3338	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1059	3339	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1060	3340	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1061	3341	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1062	3342	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1063	3343	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1064	3344	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1065	3345	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1066	3346	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1067	3347	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1068	3348	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1069	3349	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1070	3350	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1071	3351	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1072	3352	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1073	3353	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1074	3354	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1075	3355	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1076	3356	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1077	3357	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1078	3358	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1079	3359	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1080	3360	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1081	3361	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1082	3362	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1083	3363	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1084	3364	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1085	3365	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1086	3366	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1087	3367	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1088	3368	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1089	3369	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1090	3370	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1091	3371	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1092	3372	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1093	3373	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1094	3374	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1	1	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+2	2	0.03	240	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+3	3	0.03	450	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+4	4	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+5	5	0.03	420	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+6	6	0.03	270	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+7	7	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+8	8	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+9	9	0.07	270	30_DAYS	3	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+10	10	0.03	300	30_DAYS	1	6	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+11	11	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+12	12	0.03	0	30_DAYS	1	6	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+13	764	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+14	766	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+15	767	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+16	768	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+17	15	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1095	3375	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1096	3376	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1097	3377	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1098	3378	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1099	3379	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1100	3380	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1101	3381	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1102	3382	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1103	3383	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1104	3384	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1105	3385	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1106	3386	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1107	3387	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1108	3388	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1109	3389	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1110	3390	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1111	3391	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1112	3392	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1113	3393	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1114	3394	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1115	3395	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1116	3396	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1117	3397	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1118	3398	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1119	3399	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1120	3400	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1121	3401	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1122	3402	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1123	3403	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1124	3404	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1125	3405	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1126	3406	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1127	3407	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1128	3408	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1129	3409	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1130	3410	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1131	3411	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1132	3412	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1133	3413	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1134	3414	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1135	3415	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1136	3416	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1137	3417	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1138	3418	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1139	3419	0.00	\N	30_DAYS	0	5	6	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1140	3420	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1141	3421	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1142	3422	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1143	3423	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1144	3424	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1145	3425	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1146	3426	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1147	3427	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1148	3428	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1149	3429	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1150	3430	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1151	3431	0.00	\N	30_DAYS	0	5	8	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1152	3432	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1153	3433	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1154	3434	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1155	3435	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1156	3436	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1157	3437	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1158	3438	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1159	3439	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1160	3440	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1161	3441	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1162	3442	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1163	3443	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1164	3444	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1165	3445	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1166	3446	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1167	3447	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1168	3448	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1169	3449	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1170	3450	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1171	3451	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1172	3452	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1173	3453	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1174	3454	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1175	3455	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1176	3456	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1177	3457	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1178	3458	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1179	3459	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1180	3460	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1181	3461	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1182	3462	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1183	3463	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1184	3464	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1185	3465	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1186	3466	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1187	3467	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1188	3468	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1189	3469	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1190	3470	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1191	3471	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1192	3472	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1193	3473	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1194	3474	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1195	3475	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1196	3476	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1197	3477	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1198	3478	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1199	3479	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1200	3480	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1201	3481	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1202	3482	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1203	3483	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1204	3484	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1205	3485	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1206	3486	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1207	3487	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1208	3488	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1209	3489	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1210	3490	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1211	3491	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1212	3492	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1213	3493	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1214	3494	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1215	3495	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1216	3496	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1217	3497	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1218	3498	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1219	3499	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1220	3500	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1221	3501	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1222	3502	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1223	3503	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1224	3504	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1225	3505	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1226	3506	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1227	3507	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1228	3508	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1229	3509	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1230	3510	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1231	3511	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1232	3512	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1233	3513	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1234	3514	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1235	3515	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1236	3516	0.00	\N	30_DAYS	0	5	9	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1237	3517	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1238	3518	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1239	3519	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1240	3520	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1241	3521	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1242	3522	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1243	3523	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1244	3524	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1245	3525	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1246	3526	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1247	3527	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1248	3528	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1249	3529	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1250	3530	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1251	3531	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1252	3532	0.00	0	30_DAYS	0	5	10	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1253	3533	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1254	3534	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1255	3535	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1256	3536	0.00	\N	30_DAYS	0	5	0	t	15.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1257	3537	0.00	\N	30_DAYS	0	5	0	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
+1258	3538	0.00	\N	30_DAYS	0	5	7	f	0.00	MOVING_VELOCITY_REORDER_POINT	2026-10-12 07:52:58.318852+00
 \.
 
 
 --
--- Data for Name: order_items; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: order_items; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.order_items (id, order_id, product_variant_id, product_name, sku, variant_name, quantity, unit_price, subtotal) FROM stdin;
@@ -7344,7 +7434,7 @@ COPY public.order_items (id, order_id, product_variant_id, product_name, sku, va
 
 
 --
--- Data for Name: order_return_items; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: order_return_items; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.order_return_items (id, order_return_id, order_item_id, requested_quantity, approved_quantity, received_quantity, restockable_quantity, replacement_variant_id, condition_note, restocked_at) FROM stdin;
@@ -7369,7 +7459,7 @@ COPY public.order_return_items (id, order_return_id, order_item_id, requested_qu
 
 
 --
--- Data for Name: order_returns; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: order_returns; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.order_returns (id, order_id, user_id, return_type, reason, evidence_images, status, refund_amount, admin_notes, processed_by, created_at, updated_at, reason_code) FROM stdin;
@@ -7394,13 +7484,12 @@ COPY public.order_returns (id, order_id, user_id, return_type, reason, evidence_
 
 
 --
--- Data for Name: orders; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: orders; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discount_amount, shipping_fee, final_amount, status, payment_status, payment_method, ghn_order_code, ghn_tracking_status, shipping_name, shipping_phone, shipping_province, shipping_district, shipping_ward, shipping_street, note, cancel_reason, created_at, updated_at, delivered_at, checkout_key, shipping_district_id, shipping_ward_code) FROM stdin;
 10041	PS-20261111-P101	1201	\N	2900000.00	0.00	30000.00	2930000.00	PENDING	UNPAID	COD	\N	\N	Hoàng Văn Phúc	0938123456	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	25 Võ Văn Ngân	Giao buổi chiều sau 17h giúp mình nhé	\N	2026-11-11 07:10:00+00	2026-11-11 07:10:00+00	\N	\N	3695	90737
-10043	PS-20261112-P103	1203	\N	3800000.00	0.00	30000.00	3830000.00	PENDING	UNPAID	COD	\N	\N	Vũ Tuấn Kiệt	0918765432	Đà Nẵng	Quận Hải Châu	Phường Thạch Thang	88 Bạch Đằng	\N	\N	2026-11-12 01:20:00+00	2026-11-12 01:20:00+00	\N	\N	1530	30101
-10044	PS-20261112-P104	1204	1008	1560000.00	50000.00	30000.00	1540000.00	PENDING	UNPAID	COD	\N	\N	Đoàn Mỹ Linh	0987654321	TP. Hồ Chí Minh	Quận 7	Phường Tân Phong	101 Nguyễn Đức Cảnh	Giao giờ hành chính	\N	2026-11-12 02:15:00+00	2026-11-12 02:15:00+00	\N	\N	1451	20901
+10043	PS-20261112-P103	1203	\N	3800000.00	0.00	30000.00	3830000.00	PROCESSING	UNPAID	COD	LY6X7K	ready_to_pick	Vũ Tuấn Kiệt	0918765432	Đà Nẵng	Quận Hải Châu	Phường Thạch Thang	88 Bạch Đằng	\N	\N	2026-11-12 01:20:00+00	2026-12-07 16:26:35.570434+00	\N	\N	1530	30101
 10046	PS-20261110-C101	1206	2	4342000.00	30000.00	30000.00	4342000.00	CONFIRMED	UNPAID	COD	\N	\N	Lê Thị Thu Hà	0965432109	Cần Thơ	Quận Ninh Kiều	Phường An Khánh	34 Nguyễn Văn Cừ	Đã xác nhận điện thoại với khách hàng	\N	2026-11-10 03:00:00+00	2026-11-10 03:00:00+00	\N	\N	1572	50101
 10047	PS-20261110-C102	1207	1007	3640000.00	364000.00	35000.00	3311000.00	CONFIRMED	PAID	VNPAY	\N	\N	Trịnh Quốc Bảo	0943210987	Hải Phòng	Quận Hồng Bàng	Phường Hoàng Văn Thụ	56 Đinh Tiên Hoàng	Đã thanh toán qua VNPay thành công	\N	2026-11-10 07:20:00+00	2026-11-10 07:20:00+00	\N	\N	1560	60101
 10048	PS-20261110-C103	1208	\N	2340000.00	0.00	30000.00	2370000.00	CONFIRMED	UNPAID	COD	\N	\N	Ngô Thị Bích Ngọc	0932109876	TP. Hồ Chí Minh	Quận 3	Phường Võ Thị Sáu	120 Nam Kỳ Khởi Nghĩa	\N	\N	2026-11-10 10:45:00+00	2026-11-10 10:45:00+00	\N	\N	1444	20301
@@ -7412,6 +7501,7 @@ COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discou
 10054	PS-20261110-PR104	1214	\N	3800000.00	0.00	30000.00	3830000.00	PROCESSING	UNPAID	COD	GHN26111004	ready_to_pick	Nguyễn Hải Đăng	0967234567	TP. Hồ Chí Minh	Quận Phú Nhuận	Phường 2	142 Phan Xích Long	Bọc bọt khí dày chống sốc	\N	2026-11-10 02:10:00+00	2026-11-10 02:10:00+00	\N	\N	1447	20601
 10003	PS-2026-003	1002	\N	4920000.00	0.00	45000.00	4965000.00	PROCESSING	UNPAID	COD	\N	\N	Trần Thảo	0901001002	TP. Hồ Chí Minh	Quận 3	Phường Võ Thị Sáu	72 Nguyễn Đình Chiểu	\N	\N	2026-10-16 16:32:43.284982+00	2026-10-17 00:32:43.284982+00	\N	\N	1444	90795
 10021	PS-2026-021	1007	1	3356000.00	300000.00	45000.00	3101000.00	COMPLETED	PAID	COD	GHN2610021	delivered	Bùi Mai	0901001007	Hà Nội	Quận Hai Bà Trưng	Phường Bách Khoa	8 Tạ Quang Bửu	\N	\N	2026-09-05 16:32:43.284982+00	2026-09-06 00:32:43.284982+00	2026-09-06 00:32:43.284982+00	\N	1488	1A0302
+10044	PS-20261112-P104	1204	1008	1560000.00	50000.00	30000.00	1540000.00	PROCESSING	UNPAID	COD	LY6TWY	ready_to_pick	Đoàn Mỹ Linh	0987654321	TP. Hồ Chí Minh	Quận 7	Phường Tân Phong	101 Nguyễn Đức Cảnh	Giao giờ hành chính	\N	2026-11-12 02:15:00+00	2026-12-07 09:15:34.37272+00	\N	\N	1451	20901
 10055	PS-20261110-PR105	1215	1010	2990000.00	100000.00	35000.00	2925000.00	PROCESSING	PAID	VNPAY	GHN26111005	ready_to_pick	Hoàng Gia Hân	0945345678	Hà Nội	Quận Hai Bà Trưng	Phường Bạch Mai	216 Bạch Mai	Quà tặng sinh nhật	\N	2026-11-10 04:50:00+00	2026-11-10 04:50:00+00	\N	\N	1486	100501
 10056	PS-20261110-PR106	1216	\N	1560000.00	0.00	30000.00	1590000.00	PROCESSING	UNPAID	COD	GHN26111006	ready_to_pick	Trần Bảo Châu	0936456789	TP. Hồ Chí Minh	Quận Bình Thạnh	Phường 25	48 Điện Biên Phủ	\N	\N	2026-11-10 09:30:00+00	2026-11-10 09:30:00+00	\N	\N	1450	20801
 10057	PS-20261108-SH101	1201	1	4200000.00	300000.00	30000.00	3930000.00	SHIPPING	PAID	VNPAY	GHN26110801	delivering	Hoàng Văn Phúc (Văn phòng)	0938123456	TP. Hồ Chí Minh	Quận 1	Phường Bến Nghé	Tòa nhà Bitexco, 2 Hải Triều	Giao tầng 12 lễ tân	\N	2026-11-08 01:30:00+00	2026-11-08 01:30:00+00	\N	\N	1442	20101
@@ -7485,7 +7575,7 @@ COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discou
 
 
 --
--- Data for Name: payments; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: payments; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.payments (id, order_id, payment_method, transaction_id, amount, provider_response, status, paid_at, created_at) FROM stdin;
@@ -7576,7 +7666,7 @@ COPY public.payments (id, order_id, payment_method, transaction_id, amount, prov
 
 
 --
--- Data for Name: permissions; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: permissions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.permissions (id, code, name, module, description) FROM stdin;
@@ -7597,7 +7687,7 @@ COPY public.permissions (id, code, name, module, description) FROM stdin;
 
 
 --
--- Data for Name: product_reviews; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: product_reviews; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.product_reviews (id, user_id, product_id, order_item_id, rating, comment, is_verified_purchase, status, created_at, admin_reply, replied_by, replied_at) FROM stdin;
@@ -7645,7 +7735,7 @@ COPY public.product_reviews (id, user_id, product_id, order_item_id, rating, com
 
 
 --
--- Data for Name: product_variant_images; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: product_variant_images; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.product_variant_images (image_id, product_variant_id) FROM stdin;
@@ -12283,7 +12373,7 @@ COPY public.product_variant_images (image_id, product_variant_id) FROM stdin;
 
 
 --
--- Data for Name: product_variants; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: product_variants; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.product_variants (id, product_id, sku, color, color_code, size, stock_quantity, safety_stock_threshold, price_adjustment, attributes, created_at, updated_at) FROM stdin;
@@ -12291,7 +12381,9 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 3293	286	A21842C-39	Dragon Ball Z Goku	#808080	39	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-hi-dragon-ball-z-goku", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 61, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019f8618-b63a-735e-b941-6d47f97b39e9", "source_variant_id": "019f8619-308a-7846-9824-125c4d5190a4", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019f8618-b63a-735e-b941-6d47f97b39e9"}	2026-10-06 07:10:37.719339+00	2026-11-17 05:30:41.574479+00
 3215	273	A19080C-39	Black Vintage White	#FFFFFF	39	21	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-throwback-low-black-vintage-white", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 80, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019ca119-aa51-74a5-a7d5-cbdef31ae6d8", "source_variant_id": "ba7361ec-5e3a-4761-b6bf-33116244e675", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019ca119-aa51-74a5-a7d5-cbdef31ae6d8"}	2026-10-06 07:10:37.719339+00	2026-12-06 06:12:29.851005+00
 3538	334	140110-ONESIZE	Standard	\N	ONE SIZE	3	5	0.00	{"source": "official-brand-site", "source_url": "https://jasonmarkk.com/products/refresh-spray", "catalog_kind": "shoe_care"}	2026-10-12 05:14:43.760286+00	2026-12-06 16:26:42.230961+00
+2959	230	M2002RBL-40	Black Dark Grey	#111111	40	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-2002r-black-black-dark-grey", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 78, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99", "source_variant_id": "28816640-3744-4570-95f5-91b594da6f62", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99"}	2026-10-06 07:10:37.719339+00	2026-12-07 06:54:33.580359+00
 790	47	BB550HA1-39	White Black	#FFFFFF	39	8	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-black", "imported_at": "2026-10-06T06:23:53.586Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 110, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "400058d4-0d79-4b8d-a89f-9212adc0901d", "source_variant_id": "77f262d5-a507-43ac-9565-2f5c1fdd100c", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "400058d4-0d79-4b8d-a89f-9212adc0901d"}	2026-10-06 06:22:09.270749+00	2026-11-12 09:47:19.240237+00
+3235	276	150204C/A08791C-41	Comme des Garcons PLAY Black	#111111	41	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-70s-hi-comme-des-garcons-play-black", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 125, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728", "source_variant_id": "294d0285-e4a7-4a0d-ab3f-f90ec6df4621", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728"}	2026-10-06 07:10:37.719339+00	2026-12-07 08:14:05.826281+00
 5	1	AF1-WHT-43	Triple White	#FFFFFF	43	14	5	0.00	{"fit": "true_to_size", "weight_g": 420, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 2787	201	HP8179-43	Kith Denim	#808080	43	18	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-kith-denim", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "01a05824-f756-73da-9f1c-402b52098cf7", "source_variant_id": "01a05825-2e35-761a-91d4-1d8601250237", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "01a05824-f756-73da-9f1c-402b52098cf7"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 3515	323	IO0925-286-ONESIZE	Linen/Black/Bright Crimson	\N	ONE SIZE	20	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/academy-shoe-bag-11l-YO91CwYc/IO0925-286", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
@@ -12325,7 +12417,7 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 6	2	AJ1-CHI-40	Chicago	#E01E2B	40	9	5	0.00	{"fit": "true_to_size", "weight_g": 410, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 764	4	BB550WT1-39	White Green	#FFFFFF	39	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T06:23:53.586Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "eed286a4-04bd-43fd-a6bc-2b6880c24e05", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 767	4	BB550WT1-43	White Green	#FFFFFF	43	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T06:23:53.586Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "76f07698-a914-42d3-8669-c50348c71b5d", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
-1	1	AF1-WHT-39	Triple White	#FFFFFF	39	16	5	0.00	{"fit": "true_to_size", "weight_g": 380, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-06 06:04:36.756563+00
+1	1	AF1-WHT-39	Triple White	#FFFFFF	39	16	5	0.00	{"fit": "true_to_size", "weight_g": 380, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-07 16:10:58.198108+00
 2	1	AF1-WHT-40	Triple White	#FFFFFF	40	8	5	0.00	{"fit": "true_to_size", "weight_g": 390, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-06 16:27:44.371489+00
 768	4	BB550WT1-44	White Green	#FFFFFF	44	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "1530a2d8-9f0e-40a0-96b1-b637ea00988f", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 15	5	CT1990-100-36	LX White (Women's)	#FFFFFF	36	2	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnike-air-force-1-lx-white-w", "imported_at": "2026-10-06T07:10:09.257Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 110, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "8cd662af-6793-488d-88d4-3a04d25d3be6", "source_variant_id": "bec0c55b-ada7-4045-a75c-4f9aea101a77", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "8cd662af-6793-488d-88d4-3a04d25d3be6"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
@@ -12890,7 +12982,6 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 2956	229	M2002RDC-43	Protection Pack Sea Salt	#E7E5E4	43	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-m2002-protection-pack-sea-salt", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 150, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "1ff8cd47-3b0d-46d3-a728-ed9f0978dcfc", "source_variant_id": "fd256547-503d-4c9a-b416-f954eb8b5fea", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "1ff8cd47-3b0d-46d3-a728-ed9f0978dcfc"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2957	230	M2002RBL-38	Black Dark Grey	#111111	38	20	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-2002r-black-black-dark-grey", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 78, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99", "source_variant_id": "6e0ecceb-02b5-4e1b-a20a-8da4cb0f5752", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2958	230	M2002RBL-39	Black Dark Grey	#111111	39	12	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-2002r-black-black-dark-grey", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 78, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99", "source_variant_id": "e0f18a7f-b7a0-4b6d-bc43-d9d2d3198db2", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
-2959	230	M2002RBL-40	Black Dark Grey	#111111	40	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-2002r-black-black-dark-grey", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 78, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99", "source_variant_id": "28816640-3744-4570-95f5-91b594da6f62", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 39	6	CZ1685-107-39	White Elemental Pink (PS)	#FFFFFF	39	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnike-air-force-1-white-elemental-pink-ps", "imported_at": "2026-10-06T07:10:09.258Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 60, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "143c427e-2e79-4288-84fc-3aeaddf378d4", "source_variant_id": "d1ec8237-c15f-498a-9c0a-a042d4c8dde4", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "143c427e-2e79-4288-84fc-3aeaddf378d4"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 40	6	CZ1685-107-40	White Elemental Pink (PS)	#FFFFFF	40	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnike-air-force-1-white-elemental-pink-ps", "imported_at": "2026-10-06T07:10:09.258Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 60, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "143c427e-2e79-4288-84fc-3aeaddf378d4", "source_variant_id": "f01a5742-cf52-40d1-9b33-cfdc1729f5a5", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "143c427e-2e79-4288-84fc-3aeaddf378d4"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 2358	130	CU4687-100-36	Zebra (GS)	#808080	36	12	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnike-air-force-1-zebra-gs", "imported_at": "2026-10-06T07:10:09.259Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 167, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "6f58257a-b017-4198-9912-9d19c1f7e494", "source_variant_id": "224e1227-8a88-4362-a803-f589c64deff1", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "6f58257a-b017-4198-9912-9d19c1f7e494"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
@@ -13130,7 +13221,6 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 2823	207	IF4398-40	Light Purple Floral (Women's)	#7C3AED	40	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-light-purple-floral-womens", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "091a2e94-a4c2-4d96-ac65-4e02bf98c79e", "source_variant_id": "8e82dbaf-fb40-4eb5-ac22-f029abbe2702", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "091a2e94-a4c2-4d96-ac65-4e02bf98c79e"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2824	207	IF4398-41	Light Purple Floral (Women's)	#7C3AED	41	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-light-purple-floral-womens", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "091a2e94-a4c2-4d96-ac65-4e02bf98c79e", "source_variant_id": "621fac5e-c3bc-4cc5-8b11-6da4cff8e21a", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "091a2e94-a4c2-4d96-ac65-4e02bf98c79e"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2825	208	GY4344-39	Wales Bonner Cream Green	#16A34A	39	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-wales-bonner-white-green", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 160, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "35688398-53d6-45dd-9e33-e3ee3e7c2b1f", "source_variant_id": "952c0d2a-f5ab-4df7-a901-3a7ed0a8d616", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "35688398-53d6-45dd-9e33-e3ee3e7c2b1f"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
-3235	276	150204C/A08791C-41	Comme des Garcons PLAY Black	#111111	41	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-70s-hi-comme-des-garcons-play-black", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 125, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728", "source_variant_id": "294d0285-e4a7-4a0d-ab3f-f90ec6df4621", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 3236	276	150204C/A08791C-42	Comme des Garcons PLAY Black	#111111	42	11	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-70s-hi-comme-des-garcons-play-black", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 125, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728", "source_variant_id": "62bf5ecc-6ac3-4cdd-9459-b42ed2eb9f76", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2832	209	JQ4042-40	Aston Villa	#808080	40	12	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-aston-villa", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 110, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "44375bf7-3a58-4de3-a712-e5a6820730de", "source_variant_id": "1379d775-7961-4e1b-b82a-86d2b6c66115", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "44375bf7-3a58-4de3-a712-e5a6820730de"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 3240	277	A22299C-40	Archive Leaf Camo	#808080	40	12	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-throwback-low-archive-leaf-camo", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 80, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019db70a-516f-793e-ac67-c8419831a33c", "source_variant_id": "019db70d-6117-7dfd-99c6-ea8e091f0801", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019db70a-516f-793e-ac67-c8419831a33c"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
@@ -13549,7 +13639,7 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 
 
 --
--- Data for Name: products; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: products; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.products (id, category_id, brand_id, silhouette_id, name, slug, description, base_price, gender, product_type, is_featured, is_deleted, created_at, updated_at, attributes, discount_percent) FROM stdin;
@@ -13776,7 +13866,7 @@ COPY public.products (id, category_id, brand_id, silhouette_id, name, slug, desc
 
 
 --
--- Data for Name: review_images; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: review_images; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.review_images (id, review_id, image_name, created_at) FROM stdin;
@@ -13804,7 +13894,7 @@ COPY public.review_images (id, review_id, image_name, created_at) FROM stdin;
 
 
 --
--- Data for Name: role_permissions; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: role_permissions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.role_permissions (role_id, permission_id) FROM stdin;
@@ -13851,7 +13941,7 @@ COPY public.role_permissions (role_id, permission_id) FROM stdin;
 
 
 --
--- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.roles (id, code, name, hierarchy_level, description, is_system, created_at) FROM stdin;
@@ -13866,7 +13956,7 @@ COPY public.roles (id, code, name, hierarchy_level, description, is_system, crea
 
 
 --
--- Data for Name: shipment_events; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: shipment_events; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.shipment_events (id, shipment_id, event_key, event_type, provider_status, occurred_at, applied, payload, created_at) FROM stdin;
@@ -14136,11 +14226,12 @@ COPY public.shipment_events (id, shipment_id, event_key, event_type, provider_st
 
 
 --
--- Data for Name: shipments; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: shipments; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.shipments (id, order_id, provider, provider_order_code, client_order_code, status, provider_status, cod_amount, shipping_fee, expected_delivery_at, last_event_at, restocked_at, provider_response, created_at, updated_at) FROM stdin;
 1	10037	GHN	LYQLL4	PS-20261020Z-8723E0F5	READY_TO_PICK	ready_to_pick	1661900.00	75900.00	2026-10-30 16:59:59+00	\N	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 75900, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "000-Q-00-00", "total_fee": 75900, "order_code": "LYQLL4", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-10-30T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LYQLL4", "code_message_value": ""}	2026-10-27 04:30:14.764278+00	2026-10-27 04:30:14.764278+00
+70078	10043	GHN	LY6X7K	PS-20261112-P103	READY_TO_PICK	ready_to_pick	3830000.00	93500.00	2026-12-11 16:59:59+00	\N	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 93500, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "209-C-09-00", "total_fee": 93500, "order_code": "LY6X7K", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-12-11T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LY6X7K", "code_message_value": ""}	2026-12-07 16:26:35.559669+00	2026-12-07 16:26:35.559669+00
 70041	10051	GHN	GHN26110901	PS-20261109-PR101	READY_TO_PICK	ready_to_pick	0.00	30000.00	2026-11-11 02:00:00+00	2026-11-09 02:00:00+00	\N	{"status": "ready_to_pick", "total_fee": 30000.00, "order_code": "GHN26110901"}	2026-11-09 02:00:00+00	2026-11-09 02:00:00+00
 70042	10052	GHN	GHN26110902	PS-20261109-PR102	READY_TO_PICK	ready_to_pick	2895000.00	35000.00	2026-11-11 06:25:00+00	2026-11-09 06:25:00+00	\N	{"status": "ready_to_pick", "total_fee": 35000.00, "order_code": "GHN26110902"}	2026-11-09 06:25:00+00	2026-11-09 06:25:00+00
 70043	10053	GHN	GHN26110903	PS-20261109-PR103	READY_TO_PICK	ready_to_pick	0.00	30000.00	2026-11-11 08:40:00+00	2026-11-09 08:40:00+00	\N	{"status": "ready_to_pick", "total_fee": 30000.00, "order_code": "GHN26110903"}	2026-11-09 08:40:00+00	2026-11-09 08:40:00+00
@@ -14201,11 +14292,12 @@ COPY public.shipments (id, order_id, provider, provider_order_code, client_order
 70036	10036	GHN	GHN2610036	PS-2026-036	DELIVERED	delivered	0.00	45000.00	2025-11-04 16:32:43.284982+00	2025-11-03 00:32:43.284982+00	\N	{"source": "demo-seed", "order_code": "GHN-DEMO-10036"}	2025-11-02 17:02:43.284982+00	2025-11-03 00:32:43.284982+00
 70029	10029	GHN	GHN2610029	PS-2026-029	DELIVERED	delivered	3335000.00	45000.00	2026-06-27 16:32:43.284982+00	2026-06-26 00:32:43.284982+00	\N	{"source": "demo-seed", "order_code": "GHN-DEMO-10029"}	2026-06-25 17:02:43.284982+00	2026-06-26 00:32:43.284982+00
 70037	10001	GHN	LYGFM7	PS-2026-001	READY_TO_PICK	ready_to_pick	3389000.00	53900.00	2026-11-11 16:59:59+00	\N	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 53900, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "0-000-0-00", "total_fee": 53900, "order_code": "LYGFM7", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-11-11T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LYGFM7", "code_message_value": ""}	2026-11-09 19:00:34.577287+00	2026-11-09 19:00:34.577287+00
+70073	10044	GHN	LY6TWY	PS-20261112-P104	READY_TO_PICK	ready_to_pick	1540000.00	53900.00	2026-12-08 16:59:59+00	\N	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 53900, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "0-000-0-00", "total_fee": 53900, "order_code": "LY6TWY", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-12-08T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LY6TWY", "code_message_value": ""}	2026-12-07 09:15:34.315012+00	2026-12-07 09:15:34.315012+00
 \.
 
 
 --
--- Data for Name: silhouettes; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: silhouettes; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.silhouettes (id, brand_id, name, slug, description, image_url) FROM stdin;
@@ -14252,14 +14344,14 @@ COPY public.silhouettes (id, brand_id, name, slug, description, image_url) FROM 
 312	312	Shadow	saucony-shadow	Shadow là dòng giày thuộc thương hiệu Saucony, được PeakSneaker phân loại theo thiết kế và mục đích sử dụng.	https://res.cloudinary.com/nbnaq3bw/image/upload/f_jpg,q_auto,w_600/v1791738917/peaksneaker/products/saucony-shadow-bait-cruel-world-2/01.avif
 314	312	Shadow 6000	saucony-shadow-6000	Shadow 6000 là dòng giày thuộc thương hiệu Saucony, được PeakSneaker phân loại theo thiết kế và mục đích sử dụng.	https://res.cloudinary.com/nbnaq3bw/image/upload/f_jpg,q_auto,w_600/v1791738922/peaksneaker/products/saucony-shadow-6000-space-fight/01.avif
 319	312	Shadow 5000	saucony-shadow-5000	Shadow 5000 là dòng giày thuộc thương hiệu Saucony, được PeakSneaker phân loại theo thiết kế và mục đích sử dụng.	https://res.cloudinary.com/nbnaq3bw/image/upload/f_jpg,q_auto,w_600/v1791738932/peaksneaker/products/saucony-shadow-5000-sand-grey/01.avif
-324	324	Bảo vệ & Chống thấm	jason-markk-bao-ve-chong-tham	Giải pháp tạo lớp bảo vệ, hạn chế nước và vết bẩn bám trên giày.	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791782035/peaksneaker/brands/jason-markk.svg
-325	324	Vệ sinh & Chăm sóc	jason-markk-ve-sinh-cham-soc	Dung dịch, khăn lau và bộ dụng cụ phục vụ quy trình làm sạch, chăm sóc giày.	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791782035/peaksneaker/brands/jason-markk.svg
-326	324	Khử mùi & Làm mới	jason-markk-khu-mui-lam-moi	Sản phẩm làm mới và hỗ trợ khử mùi cho giày, phụ kiện.	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791782035/peaksneaker/brands/jason-markk.svg
+324	324	Bảo vệ & Chống thấm	jason-markk-bao-ve-chong-tham	Giải pháp tạo lớp bảo vệ, hạn chế nước và vết bẩn bám trên giày.	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791782029/peaksneaker/products/jason-markk-repel-spray/01.jpg
+325	324	Vệ sinh & Chăm sóc	jason-markk-ve-sinh-cham-soc	Dung dịch, khăn lau và bộ dụng cụ phục vụ quy trình làm sạch, chăm sóc giày.	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791782031/peaksneaker/products/jason-markk-essential-kit/01.jpg
+326	324	Khử mùi & Làm mới	jason-markk-khu-mui-lam-moi	Sản phẩm làm mới và hỗ trợ khử mùi cho giày, phụ kiện.	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791782035/peaksneaker/products/jason-markk-refresh-spray-sierra-rain/01.jpg
 \.
 
 
 --
--- Data for Name: staff_profiles; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: staff_profiles; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.staff_profiles (id, user_id, department, position_title, staff_status, joined_at, notes) FROM stdin;
@@ -14278,7 +14370,7 @@ COPY public.staff_profiles (id, user_id, department, position_title, staff_statu
 
 
 --
--- Data for Name: user_permissions; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: user_permissions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.user_permissions (user_id, permission_id, is_granted) FROM stdin;
@@ -14312,11 +14404,12 @@ COPY public.user_permissions (user_id, permission_id, is_granted) FROM stdin;
 
 
 --
--- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.users (id, email, password_hash, first_name, last_name, phone, avatar_url, role, google_id, is_verified, is_active, created_at, updated_at) FROM stdin;
 1106	quang.d@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Đặng	Quang	0988110006	\N	ROLE_WAREHOUSE	\N	t	f	2026-08-01 10:32:00+00	2026-11-10 05:59:06.93556+00
+1021	trannhattruong257@gmail.com	$2a$10$kVTz6dIJYCiBq4hIb05isO0JpsbkQEbww6HZeltBBaSStMCKuSLMW	Trần	Nhật Trường		https://lh3.googleusercontent.com/a/ACg8ocITq05rM4FrtxIosb-Pq5DZDwTgzdWDRwfVVdUFnV413cteBHtC=s96-c	ROLE_SUPER_ADMIN	113854648859296000907	t	t	2026-10-20 08:24:50.769468+00	2026-12-07 06:36:27.972106+00
 1	admin@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Nhật Trường	Trần	0901234567	\N	ROLE_SUPER_ADMIN	\N	t	t	2026-10-06 06:19:24.910937+00	2026-10-13 07:14:32.121836+00
 2	customer@peaksneaker.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Minh	Nguyễn	0912345678	\N	ROLE_CUSTOMER	\N	t	t	2026-10-06 06:19:24.910937+00	2026-10-06 06:19:24.910937+00
 1001	minh.nguyen26@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Minh	Nguyễn	0901001001	\N	ROLE_CUSTOMER	\N	t	t	2026-10-16 16:32:43.284982+00	2026-11-12 18:27:58.244221+00
@@ -14334,7 +14427,6 @@ COPY public.users (id, email, password_hash, first_name, last_name, phone, avata
 1103	thao.t@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Trần	Thảo	0988110003	\N	ROLE_SUPPORT	\N	t	t	2026-09-18 09:40:00+00	2026-11-10 05:59:06.93556+00
 1104	duc.p@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Phạm	Đức	0988110004	\N	ROLE_SALES	\N	t	t	2026-09-20 04:23:00+00	2026-11-10 05:59:06.93556+00
 1105	anh.h@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Hoàng	Anh	0988110005	\N	ROLE_MARKETING	\N	t	f	2026-09-22 01:10:00+00	2026-11-10 05:59:06.93556+00
-1021	trannhattruong257@gmail.com	$2a$10$kVTz6dIJYCiBq4hIb05isO0JpsbkQEbww6HZeltBBaSStMCKuSLMW	Trần	Nhật Trường		\N	ROLE_SUPER_ADMIN	\N	t	t	2026-10-20 08:24:50.769468+00	2026-10-20 08:24:50.769468+00
 1201	phuc.hoang@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Hoàng Văn	Phúc	0938123456	https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-01-10 01:15:00+00	2026-01-10 01:15:00+00
 1202	ngan.dang@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Đặng Thị Kim	Ngân	0909876543	https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-01-18 03:20:00+00	2026-01-18 03:20:00+00
 1203	kiet.vu@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Vũ Tuấn	Kiệt	0918765432	https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-02-05 07:30:00+00	2026-02-05 07:30:00+00
@@ -14352,12 +14444,12 @@ COPY public.users (id, email, password_hash, first_name, last_name, phone, avata
 1215	han.hoang@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Hoàng Gia	Hân	0945345678	https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-09-15 01:45:00+00	2026-09-15 01:45:00+00
 1216	chau.tran@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Trần Bảo	Châu	0936456789	https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-10-01 03:15:00+00	2026-10-01 03:15:00+00
 1221	anhtuan220704@gmail.com	$2a$10$i0CaDqzYtABYyikiCDS78uMed5tmb.HCVZttT8XvU59XrjvX032qm	Anh Tuan	Bui	0789988899	\N	USER	\N	t	t	2026-11-14 14:35:46.915853+00	2026-11-14 15:11:42.188513+00
-1223	22130306@st.hcmuaf.edu.vn	$2a$10$pCTYAe0nzc18BnDceR/b5OmFNomnoys2DclxlruSWmT0ljcOzgaUi	Trường	Nhật	0321654987	https://lh3.googleusercontent.com/a/ACg8ocI9lcaEeoghlyx1D9H89uttXVenaWpxQbsLR5-8u1-vKMDrqWef=s96-c	USER	111049883126427327377	t	t	2026-11-14 18:16:36.78068+00	2026-12-06 16:13:42.968029+00
+1223	22130306@st.hcmuaf.edu.vn	$2a$10$pCTYAe0nzc18BnDceR/b5OmFNomnoys2DclxlruSWmT0ljcOzgaUi	Trường	Nhật	0321654987	https://lh3.googleusercontent.com/a/ACg8ocI9lcaEeoghlyx1D9H89uttXVenaWpxQbsLR5-8u1-vKMDrqWef=s96-c	USER	111049883126427327377	t	t	2026-11-14 18:16:36.78068+00	2026-12-07 18:16:31.785894+00
 \.
 
 
 --
--- Data for Name: voucher_usages; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: voucher_usages; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.voucher_usages (id, voucher_id, user_id, order_id, used_at) FROM stdin;
@@ -14411,7 +14503,7 @@ COPY public.voucher_usages (id, voucher_id, user_id, order_id, used_at) FROM std
 
 
 --
--- Data for Name: vouchers; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: vouchers; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.vouchers (id, code, description, discount_type, discount_value, min_order_amount, max_discount_amount, usage_limit, used_count, per_user_limit, start_at, expire_at, is_active, created_at, name, application_scope, application_channel, is_combinable, updated_at) FROM stdin;
@@ -14437,7 +14529,7 @@ COPY public.vouchers (id, code, description, discount_type, discount_value, min_
 
 
 --
--- Data for Name: wishlists; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: wishlists; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.wishlists (id, user_id, product_id, created_at) FROM stdin;
@@ -14486,210 +14578,210 @@ COPY public.wishlists (id, user_id, product_id, created_at) FROM stdin;
 
 
 --
--- Name: addresses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: addresses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.addresses_id_seq', 13054, true);
+SELECT pg_catalog.setval('public.addresses_id_seq', 13059, true);
 
 
 --
--- Name: brands_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: brands_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.brands_id_seq', 324, true);
 
 
 --
--- Name: cart_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: cart_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.cart_items_id_seq', 11045, true);
-
-
---
--- Name: carts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.carts_id_seq', 12067, true);
+SELECT pg_catalog.setval('public.cart_items_id_seq', 11049, true);
 
 
 --
--- Name: categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: carts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.carts_id_seq', 12074, true);
+
+
+--
+-- Name: categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.categories_id_seq', 5, true);
 
 
 --
--- Name: contacts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: contacts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.contacts_id_seq', 15033, true);
 
 
 --
--- Name: images_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: images_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.images_id_seq', 1453, true);
 
 
 --
--- Name: inventory_audit_logs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.inventory_audit_logs_id_seq', 2396, true);
-
-
---
--- Name: inventory_batches_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.inventory_batches_id_seq', 1218, true);
+SELECT pg_catalog.setval('public.inventory_audit_logs_id_seq', 2433, true);
 
 
 --
--- Name: inventory_forecasts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: inventory_batches_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.inventory_batches_id_seq', 1226, true);
+
+
+--
+-- Name: inventory_forecasts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.inventory_forecasts_id_seq', 1258, true);
 
 
 --
--- Name: order_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: order_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.order_items_id_seq', 20180, true);
-
-
---
--- Name: order_return_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.order_return_items_id_seq', 21, true);
+SELECT pg_catalog.setval('public.order_items_id_seq', 20202, true);
 
 
 --
--- Name: order_returns_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: order_return_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.order_returns_id_seq', 40021, true);
-
-
---
--- Name: orders_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.orders_id_seq', 10159, true);
+SELECT pg_catalog.setval('public.order_return_items_id_seq', 22, true);
 
 
 --
--- Name: payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: order_returns_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.payments_id_seq', 30138, true);
+SELECT pg_catalog.setval('public.order_returns_id_seq', 40022, true);
 
 
 --
--- Name: permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: orders_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.orders_id_seq', 10183, true);
+
+
+--
+-- Name: payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.payments_id_seq', 30159, true);
+
+
+--
+-- Name: permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.permissions_id_seq', 13, true);
 
 
 --
--- Name: product_reviews_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: product_reviews_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.product_reviews_id_seq', 50047, true);
-
-
---
--- Name: product_variants_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.product_variants_id_seq', 3568, true);
+SELECT pg_catalog.setval('public.product_reviews_id_seq', 50048, true);
 
 
 --
--- Name: products_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: product_variants_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.product_variants_id_seq', 3576, true);
+
+
+--
+-- Name: products_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.products_id_seq', 334, true);
 
 
 --
--- Name: review_images_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: review_images_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.review_images_id_seq', 51024, true);
 
 
 --
--- Name: roles_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: roles_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.roles_id_seq', 7, true);
 
 
 --
--- Name: shipment_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: shipment_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.shipment_events_id_seq', 381, true);
-
-
---
--- Name: shipments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.shipments_id_seq', 70071, true);
+SELECT pg_catalog.setval('public.shipment_events_id_seq', 410, true);
 
 
 --
--- Name: silhouettes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: shipments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.shipments_id_seq', 70078, true);
+
+
+--
+-- Name: silhouettes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.silhouettes_id_seq', 326, true);
 
 
 --
--- Name: staff_profiles_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: staff_profiles_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.staff_profiles_id_seq', 44, true);
-
-
---
--- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.users_id_seq', 1250, true);
+SELECT pg_catalog.setval('public.staff_profiles_id_seq', 49, true);
 
 
 --
--- Name: voucher_usages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.voucher_usages_id_seq', 60076, true);
-
-
---
--- Name: vouchers_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.vouchers_id_seq', 1040, true);
+SELECT pg_catalog.setval('public.users_id_seq', 1261, true);
 
 
 --
--- Name: wishlists_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+-- Name: voucher_usages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.voucher_usages_id_seq', 60080, true);
+
+
+--
+-- Name: vouchers_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.vouchers_id_seq', 1044, true);
+
+
+--
+-- Name: wishlists_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.wishlists_id_seq', 14045, true);
 
 
 --
--- Name: addresses addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: addresses addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.addresses
@@ -14697,7 +14789,7 @@ ALTER TABLE ONLY public.addresses
 
 
 --
--- Name: brands brands_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: brands brands_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.brands
@@ -14705,7 +14797,7 @@ ALTER TABLE ONLY public.brands
 
 
 --
--- Name: brands brands_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: brands brands_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.brands
@@ -14713,7 +14805,7 @@ ALTER TABLE ONLY public.brands
 
 
 --
--- Name: brands brands_slug_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: brands brands_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.brands
@@ -14721,7 +14813,7 @@ ALTER TABLE ONLY public.brands
 
 
 --
--- Name: cart_items cart_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: cart_items cart_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cart_items
@@ -14729,7 +14821,7 @@ ALTER TABLE ONLY public.cart_items
 
 
 --
--- Name: carts carts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: carts carts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.carts
@@ -14737,7 +14829,7 @@ ALTER TABLE ONLY public.carts
 
 
 --
--- Name: carts carts_user_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: carts carts_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.carts
@@ -14745,7 +14837,7 @@ ALTER TABLE ONLY public.carts
 
 
 --
--- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.categories
@@ -14753,7 +14845,7 @@ ALTER TABLE ONLY public.categories
 
 
 --
--- Name: categories categories_slug_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: categories categories_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.categories
@@ -14761,7 +14853,7 @@ ALTER TABLE ONLY public.categories
 
 
 --
--- Name: contacts contacts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: contacts contacts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.contacts
@@ -14769,7 +14861,7 @@ ALTER TABLE ONLY public.contacts
 
 
 --
--- Name: images images_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: images images_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.images
@@ -14777,7 +14869,7 @@ ALTER TABLE ONLY public.images
 
 
 --
--- Name: inventory_audit_logs inventory_audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs inventory_audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_audit_logs
@@ -14785,7 +14877,7 @@ ALTER TABLE ONLY public.inventory_audit_logs
 
 
 --
--- Name: inventory_batches inventory_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory_batches inventory_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_batches
@@ -14793,7 +14885,7 @@ ALTER TABLE ONLY public.inventory_batches
 
 
 --
--- Name: inventory_forecasts inventory_forecasts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory_forecasts inventory_forecasts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_forecasts
@@ -14801,7 +14893,7 @@ ALTER TABLE ONLY public.inventory_forecasts
 
 
 --
--- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_items
@@ -14809,7 +14901,7 @@ ALTER TABLE ONLY public.order_items
 
 
 --
--- Name: order_return_items order_return_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_return_items order_return_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_return_items
@@ -14817,7 +14909,7 @@ ALTER TABLE ONLY public.order_return_items
 
 
 --
--- Name: order_returns order_returns_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_returns order_returns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_returns
@@ -14825,7 +14917,7 @@ ALTER TABLE ONLY public.order_returns
 
 
 --
--- Name: orders orders_order_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: orders orders_order_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.orders
@@ -14833,7 +14925,7 @@ ALTER TABLE ONLY public.orders
 
 
 --
--- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.orders
@@ -14841,7 +14933,7 @@ ALTER TABLE ONLY public.orders
 
 
 --
--- Name: payments payments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payments payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payments
@@ -14849,7 +14941,7 @@ ALTER TABLE ONLY public.payments
 
 
 --
--- Name: payments payments_transaction_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payments payments_transaction_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payments
@@ -14857,7 +14949,7 @@ ALTER TABLE ONLY public.payments
 
 
 --
--- Name: permissions permissions_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: permissions permissions_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permissions
@@ -14865,7 +14957,7 @@ ALTER TABLE ONLY public.permissions
 
 
 --
--- Name: permissions permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: permissions permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permissions
@@ -14873,7 +14965,7 @@ ALTER TABLE ONLY public.permissions
 
 
 --
--- Name: product_reviews product_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_reviews product_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_reviews
@@ -14881,7 +14973,7 @@ ALTER TABLE ONLY public.product_reviews
 
 
 --
--- Name: product_variant_images product_variant_images_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variant_images product_variant_images_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variant_images
@@ -14889,7 +14981,7 @@ ALTER TABLE ONLY public.product_variant_images
 
 
 --
--- Name: product_variants product_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variants product_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variants
@@ -14897,7 +14989,7 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
--- Name: product_variants product_variants_sku_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variants product_variants_sku_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variants
@@ -14905,7 +14997,7 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
--- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
@@ -14913,7 +15005,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: products products_slug_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: products products_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
@@ -14921,7 +15013,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: review_images review_images_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: review_images review_images_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.review_images
@@ -14929,7 +15021,7 @@ ALTER TABLE ONLY public.review_images
 
 
 --
--- Name: role_permissions role_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: role_permissions role_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permissions
@@ -14937,7 +15029,7 @@ ALTER TABLE ONLY public.role_permissions
 
 
 --
--- Name: roles roles_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: roles roles_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.roles
@@ -14945,7 +15037,7 @@ ALTER TABLE ONLY public.roles
 
 
 --
--- Name: roles roles_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: roles roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.roles
@@ -14953,7 +15045,7 @@ ALTER TABLE ONLY public.roles
 
 
 --
--- Name: shipment_events shipment_events_event_key_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: shipment_events shipment_events_event_key_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shipment_events
@@ -14961,7 +15053,7 @@ ALTER TABLE ONLY public.shipment_events
 
 
 --
--- Name: shipment_events shipment_events_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: shipment_events shipment_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shipment_events
@@ -14969,7 +15061,7 @@ ALTER TABLE ONLY public.shipment_events
 
 
 --
--- Name: shipments shipments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: shipments shipments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shipments
@@ -14977,7 +15069,7 @@ ALTER TABLE ONLY public.shipments
 
 
 --
--- Name: shipments shipments_provider_order_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: shipments shipments_provider_order_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shipments
@@ -14985,7 +15077,7 @@ ALTER TABLE ONLY public.shipments
 
 
 --
--- Name: silhouettes silhouettes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: silhouettes silhouettes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.silhouettes
@@ -14993,7 +15085,7 @@ ALTER TABLE ONLY public.silhouettes
 
 
 --
--- Name: silhouettes silhouettes_slug_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: silhouettes silhouettes_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.silhouettes
@@ -15001,7 +15093,7 @@ ALTER TABLE ONLY public.silhouettes
 
 
 --
--- Name: staff_profiles staff_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: staff_profiles staff_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.staff_profiles
@@ -15009,7 +15101,7 @@ ALTER TABLE ONLY public.staff_profiles
 
 
 --
--- Name: staff_profiles staff_profiles_user_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: staff_profiles staff_profiles_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.staff_profiles
@@ -15017,7 +15109,7 @@ ALTER TABLE ONLY public.staff_profiles
 
 
 --
--- Name: order_return_items uk_order_return_item; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_return_items uk_order_return_item; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_return_items
@@ -15025,7 +15117,7 @@ ALTER TABLE ONLY public.order_return_items
 
 
 --
--- Name: cart_items uq_cart_variant; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: cart_items uq_cart_variant; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cart_items
@@ -15033,7 +15125,7 @@ ALTER TABLE ONLY public.cart_items
 
 
 --
--- Name: product_variants uq_product_variant_color_size; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variants uq_product_variant_color_size; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variants
@@ -15041,7 +15133,7 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
--- Name: wishlists uq_wishlist_user_product; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: wishlists uq_wishlist_user_product; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.wishlists
@@ -15049,7 +15141,7 @@ ALTER TABLE ONLY public.wishlists
 
 
 --
--- Name: user_permissions user_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: user_permissions user_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_permissions
@@ -15057,7 +15149,7 @@ ALTER TABLE ONLY public.user_permissions
 
 
 --
--- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -15065,7 +15157,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_google_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: users users_google_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -15073,7 +15165,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_phone_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: users users_phone_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -15081,7 +15173,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -15089,7 +15181,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: voucher_usages voucher_usages_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: voucher_usages voucher_usages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.voucher_usages
@@ -15097,7 +15189,7 @@ ALTER TABLE ONLY public.voucher_usages
 
 
 --
--- Name: vouchers vouchers_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: vouchers vouchers_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.vouchers
@@ -15105,7 +15197,7 @@ ALTER TABLE ONLY public.vouchers
 
 
 --
--- Name: vouchers vouchers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: vouchers vouchers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.vouchers
@@ -15113,7 +15205,7 @@ ALTER TABLE ONLY public.vouchers
 
 
 --
--- Name: wishlists wishlists_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: wishlists wishlists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.wishlists
@@ -15121,168 +15213,168 @@ ALTER TABLE ONLY public.wishlists
 
 
 --
--- Name: idx_brands_slug; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_brands_slug; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_brands_slug ON public.brands USING btree (slug);
 
 
 --
--- Name: idx_categories_slug; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_categories_slug; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_categories_slug ON public.categories USING btree (slug);
 
 
 --
--- Name: idx_images_product; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_images_product; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_images_product ON public.images USING btree (product_id);
 
 
 --
--- Name: idx_orders_code; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_orders_code; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_orders_code ON public.orders USING btree (order_code);
 
 
 --
--- Name: idx_orders_user_created; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_orders_user_created; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_orders_user_created ON public.orders USING btree (user_id, created_at DESC);
 
 
 --
--- Name: idx_payments_txn; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_payments_txn; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_payments_txn ON public.payments USING btree (transaction_id);
 
 
 --
--- Name: idx_products_brand; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_products_brand; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_products_brand ON public.products USING btree (brand_id);
 
 
 --
--- Name: idx_products_category; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_products_category; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_products_category ON public.products USING btree (category_id);
 
 
 --
--- Name: idx_products_search; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_products_search; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_products_search ON public.products USING gin (to_tsvector('simple'::regconfig, (((name)::text || ' '::text) || COALESCE(description, ''::text))));
 
 
 --
--- Name: idx_products_silhouette; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_products_silhouette; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_products_silhouette ON public.products USING btree (silhouette_id);
 
 
 --
--- Name: idx_products_slug; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_products_slug; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_products_slug ON public.products USING btree (slug);
 
 
 --
--- Name: idx_shipment_events_shipment_time; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_shipment_events_shipment_time; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_shipment_events_shipment_time ON public.shipment_events USING btree (shipment_id, occurred_at, id);
 
 
 --
--- Name: idx_shipments_order_created; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_shipments_order_created; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_shipments_order_created ON public.shipments USING btree (order_id, created_at DESC);
 
 
 --
--- Name: idx_shipments_status; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_shipments_status; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_shipments_status ON public.shipments USING btree (status);
 
 
 --
--- Name: idx_silhouettes_slug; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_silhouettes_slug; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_silhouettes_slug ON public.silhouettes USING btree (slug);
 
 
 --
--- Name: idx_users_email; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_users_email; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_users_email ON public.users USING btree (email);
 
 
 --
--- Name: idx_variant_images_variant; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_variant_images_variant; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_variant_images_variant ON public.product_variant_images USING btree (product_variant_id);
 
 
 --
--- Name: idx_variants_attributes; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_variants_attributes; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_variants_attributes ON public.product_variants USING gin (attributes);
 
 
 --
--- Name: idx_variants_product; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_variants_product; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_variants_product ON public.product_variants USING btree (product_id);
 
 
 --
--- Name: idx_variants_sku; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_variants_sku; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_variants_sku ON public.product_variants USING btree (sku);
 
 
 --
--- Name: uq_inventory_forecasts_variant; Type: INDEX; Schema: public; Owner: postgres
+-- Name: uq_inventory_forecasts_variant; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX uq_inventory_forecasts_variant ON public.inventory_forecasts USING btree (variant_id);
 
 
 --
--- Name: uq_silhouettes_brand_normalized_name; Type: INDEX; Schema: public; Owner: postgres
+-- Name: uq_silhouettes_brand_normalized_name; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX uq_silhouettes_brand_normalized_name ON public.silhouettes USING btree (brand_id, lower(btrim((name)::text)));
 
 
 --
--- Name: ux_orders_checkout_key; Type: INDEX; Schema: public; Owner: postgres
+-- Name: ux_orders_checkout_key; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX ux_orders_checkout_key ON public.orders USING btree (checkout_key) WHERE (checkout_key IS NOT NULL);
 
 
 --
--- Name: addresses addresses_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: addresses addresses_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.addresses
@@ -15290,7 +15382,7 @@ ALTER TABLE ONLY public.addresses
 
 
 --
--- Name: cart_items cart_items_cart_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: cart_items cart_items_cart_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cart_items
@@ -15298,7 +15390,7 @@ ALTER TABLE ONLY public.cart_items
 
 
 --
--- Name: cart_items cart_items_product_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: cart_items cart_items_product_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cart_items
@@ -15306,7 +15398,7 @@ ALTER TABLE ONLY public.cart_items
 
 
 --
--- Name: carts carts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: carts carts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.carts
@@ -15314,7 +15406,7 @@ ALTER TABLE ONLY public.carts
 
 
 --
--- Name: categories categories_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: categories categories_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.categories
@@ -15322,7 +15414,7 @@ ALTER TABLE ONLY public.categories
 
 
 --
--- Name: images images_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: images images_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.images
@@ -15330,7 +15422,7 @@ ALTER TABLE ONLY public.images
 
 
 --
--- Name: inventory_audit_logs inventory_audit_logs_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory_audit_logs inventory_audit_logs_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_audit_logs
@@ -15338,7 +15430,7 @@ ALTER TABLE ONLY public.inventory_audit_logs
 
 
 --
--- Name: inventory_batches inventory_batches_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory_batches inventory_batches_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_batches
@@ -15346,7 +15438,7 @@ ALTER TABLE ONLY public.inventory_batches
 
 
 --
--- Name: inventory_forecasts inventory_forecasts_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory_forecasts inventory_forecasts_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.inventory_forecasts
@@ -15354,7 +15446,7 @@ ALTER TABLE ONLY public.inventory_forecasts
 
 
 --
--- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_items
@@ -15362,7 +15454,7 @@ ALTER TABLE ONLY public.order_items
 
 
 --
--- Name: order_items order_items_product_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_items order_items_product_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_items
@@ -15370,7 +15462,7 @@ ALTER TABLE ONLY public.order_items
 
 
 --
--- Name: order_return_items order_return_items_order_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_return_items order_return_items_order_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_return_items
@@ -15378,7 +15470,7 @@ ALTER TABLE ONLY public.order_return_items
 
 
 --
--- Name: order_return_items order_return_items_order_return_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_return_items order_return_items_order_return_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_return_items
@@ -15386,7 +15478,7 @@ ALTER TABLE ONLY public.order_return_items
 
 
 --
--- Name: order_return_items order_return_items_replacement_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_return_items order_return_items_replacement_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_return_items
@@ -15394,7 +15486,7 @@ ALTER TABLE ONLY public.order_return_items
 
 
 --
--- Name: order_returns order_returns_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_returns order_returns_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_returns
@@ -15402,7 +15494,7 @@ ALTER TABLE ONLY public.order_returns
 
 
 --
--- Name: order_returns order_returns_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: order_returns order_returns_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_returns
@@ -15410,7 +15502,7 @@ ALTER TABLE ONLY public.order_returns
 
 
 --
--- Name: orders orders_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: orders orders_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.orders
@@ -15418,7 +15510,7 @@ ALTER TABLE ONLY public.orders
 
 
 --
--- Name: orders orders_voucher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: orders orders_voucher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.orders
@@ -15426,7 +15518,7 @@ ALTER TABLE ONLY public.orders
 
 
 --
--- Name: payments payments_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payments payments_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payments
@@ -15434,7 +15526,7 @@ ALTER TABLE ONLY public.payments
 
 
 --
--- Name: product_reviews product_reviews_order_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_reviews product_reviews_order_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_reviews
@@ -15442,7 +15534,7 @@ ALTER TABLE ONLY public.product_reviews
 
 
 --
--- Name: product_reviews product_reviews_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_reviews product_reviews_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_reviews
@@ -15450,7 +15542,7 @@ ALTER TABLE ONLY public.product_reviews
 
 
 --
--- Name: product_reviews product_reviews_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_reviews product_reviews_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_reviews
@@ -15458,7 +15550,7 @@ ALTER TABLE ONLY public.product_reviews
 
 
 --
--- Name: product_variant_images product_variant_images_image_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variant_images product_variant_images_image_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variant_images
@@ -15466,7 +15558,7 @@ ALTER TABLE ONLY public.product_variant_images
 
 
 --
--- Name: product_variant_images product_variant_images_product_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variant_images product_variant_images_product_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variant_images
@@ -15474,7 +15566,7 @@ ALTER TABLE ONLY public.product_variant_images
 
 
 --
--- Name: product_variants product_variants_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product_variants product_variants_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.product_variants
@@ -15482,7 +15574,7 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
--- Name: products products_brand_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: products products_brand_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
@@ -15490,7 +15582,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
@@ -15498,7 +15590,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: products products_silhouette_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: products products_silhouette_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
@@ -15506,7 +15598,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: review_images review_images_review_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: review_images review_images_review_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.review_images
@@ -15514,7 +15606,7 @@ ALTER TABLE ONLY public.review_images
 
 
 --
--- Name: role_permissions role_permissions_permission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: role_permissions role_permissions_permission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permissions
@@ -15522,7 +15614,7 @@ ALTER TABLE ONLY public.role_permissions
 
 
 --
--- Name: role_permissions role_permissions_role_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: role_permissions role_permissions_role_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permissions
@@ -15530,7 +15622,7 @@ ALTER TABLE ONLY public.role_permissions
 
 
 --
--- Name: shipment_events shipment_events_shipment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: shipment_events shipment_events_shipment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shipment_events
@@ -15538,7 +15630,7 @@ ALTER TABLE ONLY public.shipment_events
 
 
 --
--- Name: shipments shipments_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: shipments shipments_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shipments
@@ -15546,7 +15638,7 @@ ALTER TABLE ONLY public.shipments
 
 
 --
--- Name: silhouettes silhouettes_brand_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: silhouettes silhouettes_brand_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.silhouettes
@@ -15554,7 +15646,7 @@ ALTER TABLE ONLY public.silhouettes
 
 
 --
--- Name: staff_profiles staff_profiles_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: staff_profiles staff_profiles_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.staff_profiles
@@ -15562,7 +15654,7 @@ ALTER TABLE ONLY public.staff_profiles
 
 
 --
--- Name: user_permissions user_permissions_permission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: user_permissions user_permissions_permission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_permissions
@@ -15570,7 +15662,7 @@ ALTER TABLE ONLY public.user_permissions
 
 
 --
--- Name: user_permissions user_permissions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: user_permissions user_permissions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_permissions
@@ -15578,7 +15670,7 @@ ALTER TABLE ONLY public.user_permissions
 
 
 --
--- Name: voucher_usages voucher_usages_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: voucher_usages voucher_usages_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.voucher_usages
@@ -15586,7 +15678,7 @@ ALTER TABLE ONLY public.voucher_usages
 
 
 --
--- Name: voucher_usages voucher_usages_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: voucher_usages voucher_usages_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.voucher_usages
@@ -15594,7 +15686,7 @@ ALTER TABLE ONLY public.voucher_usages
 
 
 --
--- Name: voucher_usages voucher_usages_voucher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: voucher_usages voucher_usages_voucher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.voucher_usages
@@ -15602,7 +15694,7 @@ ALTER TABLE ONLY public.voucher_usages
 
 
 --
--- Name: wishlists wishlists_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: wishlists wishlists_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.wishlists
@@ -15610,7 +15702,7 @@ ALTER TABLE ONLY public.wishlists
 
 
 --
--- Name: wishlists wishlists_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: wishlists wishlists_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.wishlists
