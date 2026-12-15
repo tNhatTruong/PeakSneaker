@@ -16,7 +16,6 @@ import {
   Star,
   Mail,
   EyeOff,
-  Lock,
 } from "lucide-react";
 import { isAxiosError } from "axios";
 import { useCallback, useEffect, useState } from "react";
@@ -40,10 +39,6 @@ import {
   type ReviewResponse,
 } from "../../services/reviewService";
 import {
-  VoucherService,
-  type VoucherResponse,
-} from "../../services/voucherService";
-import {
   AdminOrderService,
   type OrderResponse,
 } from "../../services/admin/adminOrderService";
@@ -54,7 +49,7 @@ import {
 import AdminOrderDetailPanel from "../../components/admin/orders/AdminOrderDetailPanel";
 import toast from "react-hot-toast";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
-import AdminFilterHeader from "../../components/admin/AdminFilterHeader";
+import AdminStickyFilter from "../../components/admin/AdminStickyFilter";
 import { AdminDetailEmptyState, AdminDetailPanel } from "../../components/admin/AdminDetailPanel";
 import AdminPagination from "../../components/admin/AdminPagination";
 
@@ -84,13 +79,12 @@ export default function AdminCustomersPage() {
   const [workspaceTab, setWorkspaceTab] = useState<"customers" | "contacts" | "reviews">(
     initialTab === "contacts" ? "contacts" : initialTab === "reviews" ? "reviews" : "customers"
   );
-  const [sendingVoucher, setSendingVoucher] = useState(false);
 
   // Contacts Support tab states
   const [contacts, setContacts] = useState<ContactResponse[]>([]);
   const [contactsLoading, setContactsLoading] = useState(false);
   const showContactsLoading = useDelayedLoading(contactsLoading);
-  const [contactStatusFilter, setContactStatusFilter] = useState<"" | ContactStatusType>("");
+  const [contactStatusFilter, setContactStatusFilter] = useState<"" | ContactStatusType>("PENDING");
   const [contactPage, setContactPage] = useState(0);
   const [contactTotalPages, setContactTotalPages] = useState(0);
   const [contactTotalElements, setContactTotalElements] = useState(0);
@@ -124,7 +118,6 @@ export default function AdminCustomersPage() {
   const [dispatchingShipment, setDispatchingShipment] = useState(false);
 
   // Filter states
-  const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tất cả");
@@ -257,14 +250,17 @@ export default function AdminCustomersPage() {
     }
   }, [contactPage, contactStatusFilter]);
 
+  // SD-18.1. Mở tab Đánh giá & chọn đánh giá
   const fetchModerationReviews = useCallback(async () => {
     setReviewsLoading(true);
     try {
+      // SD-18.2. GET /api/v1/reviews/admin
       const res = await ReviewService.getAdminReviews({
         status: reviewStatusFilter === "ALL" ? undefined : reviewStatusFilter,
         page: reviewPage,
         size: PAGE_SIZE,
       });
+      // SD-18.8. Hiển thị nội dung & ảnh đánh giá
       setAdminReviews(res?.content || []);
       setReviewTotalPages(res?.totalPages || 0);
       setReviewTotalElements(res?.totalElements || 0);
@@ -288,57 +284,12 @@ export default function AdminCustomersPage() {
     else if (workspaceTab === "reviews") void fetchModerationReviews();
   }, [workspaceTab, fetchAdminContacts, fetchModerationReviews]);
 
-  // Voucher picker modal state (BUG-13)
-  const [voucherModalTarget, setVoucherModalTarget] = useState<{ customerId: number; email: string; vipPriority: boolean } | null>(null);
-  const [activeVouchers, setActiveVouchers] = useState<VoucherResponse[]>([]);
-  const [selectedVoucherCode, setSelectedVoucherCode] = useState<string>("");
-  const [loadingVouchers, setLoadingVouchers] = useState(false);
-
   // Contact in-app reply modal state (BUG-15)
   const [replyContactTarget, setReplyContactTarget] = useState<ContactResponse | null>(null);
   const [contactReplyDraft, setContactReplyDraft] = useState("");
   const [sendingContactReply, setSendingContactReply] = useState(false);
 
-  const handleSendPromotionalVoucher = async (customerId: number, email: string, vipPriority: boolean) => {
-    setVoucherModalTarget({ customerId, email, vipPriority });
-    setSelectedVoucherCode("");
-    setLoadingVouchers(true);
-    try {
-      const res = await VoucherService.getVouchers(0, 50);
-      const now = Date.now();
-      const list = (res?.items || []).filter(
-        (v) => v.isActive && (!v.expireAt || new Date(v.expireAt).getTime() > now) && (!v.startAt || new Date(v.startAt).getTime() <= now)
-      );
-      setActiveVouchers(list);
-      if (list.length > 0) {
-        setSelectedVoucherCode(list[0].code);
-      }
-    } catch {
-      setActiveVouchers([]);
-    } finally {
-      setLoadingVouchers(false);
-    }
-  };
-
-  const handleConfirmSendVoucher = async () => {
-    if (!voucherModalTarget || sendingVoucher) return;
-    setSendingVoucher(true);
-    const toastId = toast.loading(voucherModalTarget.vipPriority ? "Đang cấp và gửi voucher VIP..." : "Đang gửi mã ưu đãi...");
-    try {
-      const voucher = await AdminUserService.sendPromotionalVoucher(
-        voucherModalTarget.customerId,
-        voucherModalTarget.vipPriority,
-        selectedVoucherCode || undefined
-      );
-      toast.success(`Đã gửi mã ${voucher.code} tới ${voucherModalTarget.email}!`, { id: toastId });
-      setVoucherModalTarget(null);
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, "Không thể gửi mã ưu đãi lúc này."), { id: toastId });
-    } finally {
-      setSendingVoucher(false);
-    }
-  };
-
+  // SD-20.17. Mở thư Chờ phản hồi, nhập trả lời & gửi
   const handleSubmitContactReply = async () => {
     if (!replyContactTarget) return;
     if (!contactReplyDraft.trim()) {
@@ -347,10 +298,12 @@ export default function AdminCustomersPage() {
     }
     setSendingContactReply(true);
     try {
+      // SD-20.18. POST /api/v1/admin/contacts/{id}/reply
       await ContactService.replyContact(replyContactTarget.id, contactReplyDraft.trim());
       toast.success(`Đã gửi email phản hồi tới ${replyContactTarget.email}.`);
       setReplyContactTarget(null);
       setContactReplyDraft("");
+      // SD-20.25. Chuyển thư sang mục Đã phản hồi
       await fetchAdminContacts();
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Không thể gửi email phản hồi lúc này."));
@@ -359,11 +312,11 @@ export default function AdminCustomersPage() {
     }
   };
 
-  const handleUpdateContactStatus = async (id: number, status: ContactStatusType) => {
+  const handleUpdateContactStatus = async (id: number, status: ContactStatusType, successMessage?: string) => {
     setUpdatingContactId(id);
     try {
       await ContactService.updateStatus(id, status);
-      toast.success("Đã cập nhật trạng thái liên hệ.");
+      toast.success(successMessage || "Đã cập nhật trạng thái liên hệ.");
       await fetchAdminContacts();
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Không thể cập nhật trạng thái liên hệ."));
@@ -372,6 +325,7 @@ export default function AdminCustomersPage() {
     }
   };
 
+  // SD-18.17. Chuyển trạng thái hiển thị
   const handleUpdateReviewStatus = async (id: number, status: "APPROVED" | "HIDDEN" | "REJECTED") => {
     if (!canHideOrRestoreReviews) {
       toast.error("Chỉ Super Admin / Dev mới có thẩm quyền ẩn hoặc khôi phục đánh giá.");
@@ -379,8 +333,10 @@ export default function AdminCustomersPage() {
     }
     setUpdatingReviewId(id);
     try {
+      // SD-18.18. PATCH /api/v1/reviews/admin/{id}/status
       await ReviewService.updateReviewStatusAdmin(id, status);
       toast.success("Đã cập nhật trạng thái hiển thị đánh giá.");
+      // SD-18.24. Cập nhật trạng thái trên danh sách
       await fetchModerationReviews();
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Không thể cập nhật trạng thái đánh giá."));
@@ -397,6 +353,7 @@ export default function AdminCustomersPage() {
     );
   };
 
+  // SD-18.9. Nhập phản hồi & nhấn Gửi
   const handleSubmitReviewReply = async (reviewId: number) => {
     if (!replyDraft.trim()) {
       toast.error("Vui lòng nhập nội dung phản hồi cho khách hàng.");
@@ -404,10 +361,12 @@ export default function AdminCustomersPage() {
     }
     setSubmittingReply(true);
     try {
+      // SD-18.10. PATCH /api/v1/reviews/admin/{id}/reply
       await ReviewService.replyToReview(reviewId, replyDraft.trim());
       toast.success("Đã gửi phản hồi đánh giá thành công!");
       setReplyingReviewId(null);
       setReplyDraft("");
+      // SD-18.16. Hiển thị phản hồi của cửa hàng
       await fetchModerationReviews();
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Không thể gửi phản hồi đánh giá."));
@@ -423,10 +382,13 @@ export default function AdminCustomersPage() {
   }, [workspaceTab, fetchUsers]);
 
   // Fetch detailed customer info when selected
+  // SD-20.1. Chọn khách hàng xem hồ sơ chi tiết
   const fetchCustomerDetail = useCallback(async (customerId: number) => {
     setLoadingDetail(true);
     try {
+      // SD-20.2. GET /api/v1/admin/users/{id}/customer-detail
       const detail = await AdminUserService.getCustomerDetail(customerId);
+      // SD-20.8. Hiển thị thông tin, đơn hàng & địa chỉ
       setCustomerDetail(detail);
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Không thể tải chi tiết khách hàng."));
@@ -453,14 +415,17 @@ export default function AdminCustomersPage() {
     toast.success("Đã đặt lại bộ lọc.");
   };
 
+  // SD-20.9. Chuyển trạng thái tài khoản
   const handleToggleStatus = async () => {
     if (!targetUser) return;
     const toastId = toast.loading("Đang cập nhật trạng thái...");
     try {
+      // SD-20.10. PATCH /api/v1/admin/users/{id}/status
       await AdminUserService.updateUserStatus(targetUser.id, !targetUser.isActive);
       toast.success(targetUser.isActive ? "Đã khóa tài khoản khách hàng." : "Đã mở khóa tài khoản.", { id: toastId });
       setIsConfirmModalOpen(false);
       setTargetUser(null);
+      // SD-20.16. Hiển thị Hoạt động / Bị khóa
       fetchUsers();
     } catch (error: unknown) {
       toast.error(getApiErrorMessage(error, "Cập nhật thất bại."), { id: toastId });
@@ -596,16 +561,11 @@ export default function AdminCustomersPage() {
       {workspaceTab === "customers" && (
         <>
           {/* Bộ lọc thông minh */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-        <AdminFilterHeader
-          isOpen={isFilterExpanded}
-          onToggle={() => setIsFilterExpanded(!isFilterExpanded)}
-          activeCount={activeFilterCount}
-          onReset={handleClearFilters}
-        />
-
-        {isFilterExpanded && (
-          <div className="border-t border-slate-100 p-4 space-y-3">
+      <AdminStickyFilter
+        activeCount={activeFilterCount}
+        onReset={handleClearFilters}
+      >
+          <div className="p-4 space-y-3">
             {/* Search Input */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -676,8 +636,7 @@ export default function AdminCustomersPage() {
               </div>
             </div>
           </div>
-        )}
-      </div>
+      </AdminStickyFilter>
 
       {/* 2-Column Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -833,8 +792,8 @@ export default function AdminCustomersPage() {
         </div>
 
         {/* Panel Chi tiết Khách hàng (Cột phải) */}
-        <div className="lg:col-span-5 xl:col-span-4 sticky top-4">
-          <AdminDetailPanel ariaLabel="Chi tiết khách hàng">
+        <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-14">
+          <AdminDetailPanel ariaLabel="Chi tiết khách hàng" className="2xl:top-14 2xl:max-h-[calc(100dvh-9rem)]">
             {loadingDetail ? (
               <div className="p-8 text-center text-slate-400">
                 <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
@@ -874,26 +833,17 @@ export default function AdminCustomersPage() {
                 </div>
 
                 {/* Quick actions */}
-                <div className="grid grid-cols-2 gap-2">
+                <div>
                   <button
                     type="button"
                     onClick={() => setDetailTab("orders")}
-                    className={`inline-flex items-center justify-center gap-1.5 h-8 rounded-lg px-3 text-xs font-bold shadow-sm transition ${
+                    className={`inline-flex w-full items-center justify-center gap-1.5 h-8 rounded-lg px-3 text-xs font-bold shadow-sm transition ${
                       detailTab === "orders"
                         ? "bg-blue-600 text-white hover:bg-blue-700"
                         : "bg-slate-900 text-white hover:bg-slate-800"
                     }`}
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" /> Xem đơn ({customerDetail.orderCount})
-                  </button>
-                  <button
-                    type="button"
-                    disabled={sendingVoucher || !customerDetail.isActive}
-                    onClick={() => void handleSendPromotionalVoucher(customerDetail.id, customerDetail.email, false)}
-                    className="inline-flex items-center justify-center gap-1.5 h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
-                  >
-                    {sendingVoucher ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" /> : <Send className="w-3.5 h-3.5 text-blue-600" />}
-                    Gửi ưu đãi
+                    <ShoppingBag className="w-3.5 h-3.5" /> Xem lịch sử đơn hàng ({customerDetail.orderCount})
                   </button>
                 </div>
 
@@ -957,25 +907,16 @@ export default function AdminCustomersPage() {
                       </div>
                     </div>
 
-                    {/* VIP Reward suggestion card */}
+                    {/* VIP status card */}
                     {customerDetail.totalSpent >= 20000000 ? (
-                      <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs space-y-1.5">
+                      <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs space-y-1">
                         <div className="flex items-center gap-1.5 font-bold text-purple-900">
                           <Award className="w-4 h-4 text-purple-600" />
-                          Đặc quyền Khách hàng VIP
+                          Khách hàng hạng VIP
                         </div>
                         <p className="text-[11px] text-purple-700">
-                          Khách hàng này đã chi tiêu hơn 20.000.000 đ, đủ điều kiện nhận voucher VIP giảm 15% cho đơn tiếp theo.
+                          Đã đạt mốc chi tiêu tích lũy từ 20.000.000 đ trở lên.
                         </p>
-                        <button
-                          type="button"
-                          disabled={sendingVoucher || !customerDetail.isActive}
-                          onClick={() => void handleSendPromotionalVoucher(customerDetail.id, customerDetail.email, true)}
-                          className="mt-1 inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-purple-700 text-white font-bold text-[11px] hover:bg-purple-800 transition disabled:opacity-50"
-                        >
-                          {sendingVoucher && <Loader2 className="w-3 h-3 animate-spin" />}
-                          Cấp ưu đãi VIP
-                        </button>
                       </div>
                     ) : (
                       <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-600">
@@ -1148,23 +1089,33 @@ export default function AdminCustomersPage() {
                 Danh sách yêu cầu liên hệ ({contactTotalElements})
               </h3>
               <p className="text-xs text-slate-500">
-                Bao gồm phản hồi từ trang Liên hệ và đăng ký nhận thông báo khi có hàng.
+                Bao gồm yêu cầu từ trang Liên hệ và đăng ký nhận thông báo khi có hàng.
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={contactStatusFilter}
-                onChange={(e) => {
-                  setContactStatusFilter(e.target.value as "" | ContactStatusType);
-                  setContactPage(0);
-                }}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500"
-              >
-                <option value="">Tất cả trạng thái</option>
-                <option value="PENDING">Chờ phản hồi</option>
-                <option value="REPLIED">Đã phản hồi</option>
-                <option value="CLOSED">Đã đóng</option>
-              </select>
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              {(
+                [
+                  { value: "PENDING", label: "Chờ phản hồi" },
+                  { value: "REPLIED", label: "Đã phản hồi" },
+                  { value: "CLOSED", label: "Spam" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => {
+                    setContactStatusFilter(tab.value);
+                    setContactPage(0);
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    contactStatusFilter === tab.value
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -1216,7 +1167,7 @@ export default function AdminCustomersPage() {
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          className={`inline-flex whitespace-nowrap items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                             c.status === "PENDING" || c.status === "IN_PROGRESS"
                               ? "bg-amber-50 text-amber-700 border-amber-200"
                               : c.status === "REPLIED" || c.status === "RESOLVED"
@@ -1228,45 +1179,66 @@ export default function AdminCustomersPage() {
                             ? "Chờ phản hồi"
                             : c.status === "REPLIED" || c.status === "RESOLVED"
                               ? "Đã phản hồi"
-                              : "Đã đóng"}
+                              : "Spam"}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyContactTarget(c);
-                              setContactReplyDraft("");
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"
-                          >
-                            <Send className="h-3 w-3" /> Phản hồi
-                          </button>
-                          <a
-                            href={`mailto:${c.email}?subject=${encodeURIComponent("Phản hồi từ PeakSneaker: " + c.subject)}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
-                          >
-                            <Mail className="h-3 w-3" /> Email
-                          </a>
-                          {c.status !== "REPLIED" && (
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {(c.status === "PENDING" || c.status === "IN_PROGRESS") && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReplyContactTarget(c);
+                                  setContactReplyDraft("");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"
+                              >
+                                <Send className="h-3 w-3" /> Phản hồi
+                              </button>
+                              <button
+                                type="button"
+                                disabled={updatingContactId === c.id}
+                                onClick={() =>
+                                  void handleUpdateContactStatus(
+                                    c.id,
+                                    "CLOSED",
+                                    "Đã chuyển vào mục Spam."
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                                title="Đánh dấu thư rác"
+                              >
+                                Spam
+                              </button>
+                            </>
+                          )}
+                          {(c.status === "REPLIED" || c.status === "RESOLVED") && (
                             <button
                               type="button"
-                              disabled={updatingContactId === c.id}
-                              onClick={() => void handleUpdateContactStatus(c.id, "REPLIED")}
-                              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                              onClick={() => {
+                                setReplyContactTarget(c);
+                                setContactReplyDraft("");
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
                             >
-                              Đã phản hồi
+                              <Send className="h-3 w-3" /> Phản hồi thêm
                             </button>
                           )}
-                          {c.status !== "CLOSED" && (
+                          {c.status === "CLOSED" && (
                             <button
                               type="button"
                               disabled={updatingContactId === c.id}
-                              onClick={() => void handleUpdateContactStatus(c.id, "CLOSED")}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+                              onClick={() =>
+                                void handleUpdateContactStatus(
+                                  c.id,
+                                  "PENDING",
+                                  "Đã khôi phục yêu cầu về mục Chờ phản hồi."
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                             >
-                              Đóng
+                              Khôi phục
                             </button>
                           )}
                         </div>
@@ -1301,7 +1273,9 @@ export default function AdminCustomersPage() {
                 Đánh giá & Phản hồi khách hàng ({reviewTotalElements})
               </h3>
               <p className="text-xs text-slate-500">
-                Nhân sự phụ trách được phép gửi phản hồi chính thức tới khách hàng. Quyền ẩn/khôi phục đánh giá chỉ dành riêng cho Super Admin / Dev.
+                {canHideOrRestoreReviews
+                  ? "Gửi phản hồi chính thức tới khách hàng và kiểm duyệt trạng thái hiển thị đánh giá."
+                  : "Theo dõi nhận xét sản phẩm và gửi phản hồi chính thức tới khách hàng."}
               </p>
             </div>
             <select
@@ -1457,8 +1431,8 @@ export default function AdminCustomersPage() {
                             {r.adminReply ? "Sửa phản hồi" : "Phản hồi"}
                           </button>
 
-                          {canHideOrRestoreReviews ? (
-                            r.status === "HIDDEN" || r.status === "REJECTED" ? (
+                          {canHideOrRestoreReviews &&
+                            (r.status === "HIDDEN" || r.status === "REJECTED" ? (
                               <button
                                 type="button"
                                 disabled={updatingReviewId === r.id}
@@ -1476,15 +1450,7 @@ export default function AdminCustomersPage() {
                               >
                                 <EyeOff className="h-3.5 w-3.5" /> Ẩn đánh giá
                               </button>
-                            )
-                          ) : (
-                            <span
-                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400"
-                              title="Chỉ Quản trị viên tối cao (Super Admin / Dev) mới có quyền ẩn hoặc khôi phục đánh giá"
-                            >
-                              <Lock className="h-3 w-3" /> Chỉ Super Admin được ẩn
-                            </span>
-                          )}
+                            ))}
                         </div>
                       </td>
                     </tr>
@@ -1539,75 +1505,6 @@ export default function AdminCustomersPage() {
         </div>
       )}
 
-      {/* Modal Chọn mã & Xác nhận Gửi ưu đãi Voucher (BUG-13) */}
-      {voucherModalTarget &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
-            onMouseDown={(e) => {
-              if (e.currentTarget === e.target && !sendingVoucher) setVoucherModalTarget(null);
-            }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Xác nhận gửi mã ưu đãi"
-          >
-            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  {voucherModalTarget.vipPriority ? "Cấp & Gửi Voucher VIP" : "Gửi mã ưu đãi cho khách hàng"}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Email nhận: <strong className="text-slate-800">{voucherModalTarget.email}</strong>
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700">Chọn mã khuyến mãi đang hoạt động</label>
-                {loadingVouchers ? (
-                  <div className="flex items-center gap-2 py-2 text-xs text-slate-500">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách mã hoạt động...
-                  </div>
-                ) : activeVouchers.length === 0 ? (
-                  <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">
-                    Hiện không có mã khuyến mãi nào đang ở trạng thái hoạt động.
-                  </p>
-                ) : (
-                  <select
-                    value={selectedVoucherCode}
-                    onChange={(e) => setSelectedVoucherCode(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
-                  >
-                    {activeVouchers.map((v) => (
-                      <option key={v.id} value={v.code}>
-                        {v.code} — {v.name} ({v.discountType === "PERCENTAGE" ? `-${v.discountValue}%` : `-${formatVND(v.discountValue)}`})
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  disabled={sendingVoucher}
-                  onClick={() => setVoucherModalTarget(null)}
-                  className="h-9 rounded-lg border border-slate-200 px-4 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  disabled={sendingVoucher || activeVouchers.length === 0}
-                  onClick={() => void handleConfirmSendVoucher()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
-                >
-                  {sendingVoucher ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                  Xác nhận gửi Email
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-
       {/* Modal Soạn & Gửi Email Phản hồi Liên hệ trong App (BUG-15) */}
       {replyContactTarget &&
         createPortal(
@@ -1641,24 +1538,32 @@ export default function AdminCustomersPage() {
                   className="w-full rounded-lg border border-slate-200 p-3 text-xs text-slate-800 outline-none focus:border-blue-500"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  disabled={sendingContactReply}
-                  onClick={() => setReplyContactTarget(null)}
-                  className="h-9 rounded-lg border border-slate-200 px-4 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <a
+                  href={`mailto:${replyContactTarget.email}?subject=${encodeURIComponent("Phản hồi từ PeakSneaker: " + replyContactTarget.subject)}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-600"
                 >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  disabled={sendingContactReply || !contactReplyDraft.trim()}
-                  onClick={() => void handleSubmitContactReply()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {sendingContactReply ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                  Gửi Email & Đánh dấu đã phản hồi
-                </button>
+                  <Mail className="h-3.5 w-3.5" /> Mở ứng dụng Email ngoài
+                </a>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sendingContactReply}
+                    onClick={() => setReplyContactTarget(null)}
+                    className="h-9 rounded-lg border border-slate-200 px-4 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sendingContactReply || !contactReplyDraft.trim()}
+                    onClick={() => void handleSubmitContactReply()}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {sendingContactReply ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                    Gửi Email phản hồi
+                  </button>
+                </div>
               </div>
             </div>
           </div>,

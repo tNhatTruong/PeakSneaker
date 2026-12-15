@@ -89,14 +89,6 @@ export interface AdminUserQueryParams {
   size?: number;
 }
 
-export interface SentVoucherSummary {
-  id: number;
-  code: string;
-  name: string;
-  discountType: string;
-  discountValue: number;
-}
-
 export const AdminUserService = {
   getUsers: async (params?: AdminUserQueryParams) => {
     const response = await apiClient.get<ApiResponse<PaginatedResponse<UserResponse>>>('/admin/users', { params });
@@ -124,13 +116,6 @@ export const AdminUserService = {
 
   updateUserInfo: async (id: number, request: UpdateUserRequest) => {
     const response = await apiClient.put<ApiResponse<UserResponse>>(`/admin/users/${id}`, request);
-    return response.data;
-  },
-
-  sendPromotionalVoucher: async (id: number, vipPriority = false, voucherCode?: string) => {
-    const response = await apiClient.post<ApiResponse<SentVoucherSummary>>(`/admin/users/${id}/send-voucher`, null, {
-      params: { vipPriority, ...(voucherCode ? { voucherCode } : {}) },
-    });
     return response.data;
   },
 };
