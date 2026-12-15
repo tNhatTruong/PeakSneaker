@@ -55,12 +55,14 @@ public class CartServiceImpl implements CartService {
         return mapToResponse(cart);
     }
 
+    // SD-05.3. addToCart(userId, request)
     @Override
     @Transactional
     public CartResponse addToCart(Long userId, AddToCartRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
 
+        // SD-05.9. findByUser(user)
         Cart cart = cartRepository.findByUser(user)
                 .orElseGet(() -> {
                     Cart newCart = Cart.builder()
@@ -70,6 +72,7 @@ public class CartServiceImpl implements CartService {
                     return cartRepository.save(newCart);
                 });
 
+        // SD-05.4. findById(variantId)
         ProductVariant variant = productVariantRepository.findById(request.getVariantId())
                 .orElseThrow(() -> new ResourceNotFoundException("Biến thể", "id", request.getVariantId()));
 
@@ -82,16 +85,20 @@ public class CartServiceImpl implements CartService {
         int totalRequestedQuantity = currentQuantityInCart + request.getQuantity();
 
         if (totalRequestedQuantity > variant.getStockQuantity()) {
+            // SD-05.6. throw BadRequestException
             throw new BadRequestException("Tổng số lượng yêu cầu vượt quá tồn kho của biến thể sản phẩm. Hiện có: " 
                     + variant.getStockQuantity() + (currentQuantityInCart > 0 ? " (đã có " + currentQuantityInCart + " trong giỏ)" : ""));
         }
 
         cart.addItem(variant, request.getQuantity());
 
+        // SD-05.11. save(cart)
         Cart savedCart = cartRepository.save(cart);
+        // SD-05.13. CartResponse
         return mapToResponse(savedCart);
     }
 
+    // SD-05.18. updateCartItem(userId, itemId, request)
     @Override
     @Transactional
     public CartResponse updateCartItem(Long userId, Long itemId, UpdateCartItemRequest request) {
@@ -108,23 +115,74 @@ public class CartServiceImpl implements CartService {
             throw new BadRequestException("Sản phẩm này không thuộc giỏ hàng của bạn.");
         }
 
-        ProductVariant variant = cartItem.getProductVariant();
-        if (variant == null) {
+        ProductVariant currentVariant = cartItem.getProductVariant();
+        if (currentVariant == null) {
             throw new BadRequestException("Biến thể sản phẩm liên kết với vật phẩm này không tồn tại.");
         }
 
-        if (request.getQuantity() > variant.getStockQuantity()) {
-            throw new BadRequestException("Số lượng yêu cầu vượt quá số lượng tồn kho. Hiện có: " + variant.getStockQuantity());
-        }
+        if (request.getVariantId() != null && !request.getVariantId().equals(currentVariant.getId())) {
+            // SD-05.19. findById(targetVariantId)
+            ProductVariant newVariant = productVariantRepository.findById(request.getVariantId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Biến thể", "id", request.getVariantId()));
 
-        cartItem.setQuantity(request.getQuantity());
-        cartItemRepository.save(cartItem);
+            Product currentProduct = currentVariant.getProduct();
+            Product targetProduct = newVariant.getProduct();
+            if (currentProduct == null || targetProduct == null || !currentProduct.getId().equals(targetProduct.getId())) {
+                throw new BadRequestException("Chỉ được chuyển đổi giữa các biến thể của cùng một sản phẩm.");
+            }
+            if (Boolean.TRUE.equals(targetProduct.getIsDeleted())) {
+                throw new BadRequestException("Sản phẩm này hiện đã ngừng kinh doanh.");
+            }
+
+            CartItem existingTargetItem = cart.getItems().stream()
+                    .filter(item -> !item.getId().equals(cartItem.getId())
+                            && item.getProductVariant() != null
+                            && item.getProductVariant().getId().equals(newVariant.getId()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (existingTargetItem != null) {
+                int mergedQuantity = existingTargetItem.getQuantity() + request.getQuantity();
+                if (mergedQuantity > newVariant.getStockQuantity()) {
+                    throw new BadRequestException("Tổng số lượng sau khi gộp biến thể vượt quá tồn kho. Hiện có: "
+                            + newVariant.getStockQuantity() + " (đã có " + existingTargetItem.getQuantity() + " trong giỏ).");
+                }
+                if (mergedQuantity > 99) {
+                    throw new BadRequestException("Số lượng tối đa cho mỗi biến thể trong giỏ là 99 sản phẩm.");
+                }
+                existingTargetItem.setQuantity(mergedQuantity);
+                // SD-05.21. save(cart)
+                cartItemRepository.save(existingTargetItem);
+                cart.getItems().remove(cartItem);
+                cartItemRepository.delete(cartItem);
+            } else {
+                if (request.getQuantity() > newVariant.getStockQuantity()) {
+                    throw new BadRequestException("Số lượng yêu cầu vượt quá tồn kho của phân loại mới. Hiện có: "
+                            + newVariant.getStockQuantity());
+                }
+                cartItem.setProductVariant(newVariant);
+                cartItem.setQuantity(request.getQuantity());
+                // SD-05.21. save(cart)
+                cartItemRepository.save(cartItem);
+            }
+        } else {
+            if (request.getQuantity() > currentVariant.getStockQuantity()) {
+                throw new BadRequestException("Số lượng yêu cầu vượt quá số lượng tồn kho. Hiện có: "
+                        + currentVariant.getStockQuantity());
+            }
+
+            cartItem.setQuantity(request.getQuantity());
+            // SD-05.21. save(cart)
+            cartItemRepository.save(cartItem);
+        }
 
         Cart updatedCart = cartRepository.findById(cart.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Giỏ hàng", "id", cart.getId()));
+        // SD-05.23. CartResponse
         return mapToResponse(updatedCart);
     }
 
+    // SD-05.28. removeCartItem(userId, itemId)
     @Override
     @Transactional
     public CartResponse removeCartItem(Long userId, Long itemId) {
@@ -142,10 +200,12 @@ public class CartServiceImpl implements CartService {
         }
 
         cart.getItems().remove(cartItem);
+        // SD-05.29. save(cart)
         cartItemRepository.delete(cartItem);
 
         Cart updatedCart = cartRepository.findById(cart.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Giỏ hàng", "id", cart.getId()));
+        // SD-05.31. CartResponse
         return mapToResponse(updatedCart);
     }
 
