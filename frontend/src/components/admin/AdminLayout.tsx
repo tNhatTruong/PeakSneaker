@@ -7,7 +7,6 @@ import {
   ShoppingBag,
   Layers,
   Ticket,
-  Bell,
   LogOut,
   Menu,
   FolderTree,
@@ -19,25 +18,13 @@ import {
   ShieldCheck,
   History,
   ShieldAlert,
-  MessageSquare,
-  AlertTriangle,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import { isStaffOrAdminRole, getRoleDisplayName } from "../../services/authService";
-import apiClient from "../../services/api";
 import logo from "../../assets/logo.png";
-
-interface OperationalNotificationItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  count: number;
-  path: string;
-  tone: "amber" | "rose" | "blue" | "emerald";
-}
 
 interface AdminNavItem {
   name: string;
@@ -55,23 +42,16 @@ interface AdminNavGroup {
 export default function AdminLayout() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
-  const [isNotifOpen, setIsNotifOpen] = useState(false);
-  const [notifItems, setNotifItems] = useState<OperationalNotificationItem[]>([]);
-  const [notifLoading, setNotifLoading] = useState(false);
-  const notifRef = useRef<HTMLDivElement | null>(null);
+  const mainScrollRef = useRef<HTMLElement | null>(null);
   const location = useLocation();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const showAuthLoading = useDelayedLoading(isLoading);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
-        setIsNotifOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTop = 0;
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     const desktopMedia = window.matchMedia("(min-width: 1280px)");
@@ -254,107 +234,6 @@ export default function AdminLayout() {
     );
 
   const fallbackPath = allowedNavItems[0]?.path || "/admin/dashboard";
-  const allowedPermKey = allowedNavItems.map((i) => i.pagePermission).join(",");
-
-  const loadOperationalNotifications = useCallback(async () => {
-    if (!isAuthenticated || !isStaffOrAdmin) return;
-    const permSet = new Set(allowedPermKey ? allowedPermKey.split(",") : []);
-    setNotifLoading(true);
-    const items: OperationalNotificationItem[] = [];
-    try {
-      const tasks: Promise<void>[] = [];
-      if (permSet.has("PAGE_ORDERS")) {
-        tasks.push(
-          apiClient
-            .get<{ data?: { totalElements?: number } }>("/admin/orders", { params: { status: "PENDING", page: 0, size: 1 } })
-            .then((res) => {
-              const count = Number(res?.data?.totalElements ?? 0);
-              if (count > 0) {
-                items.push({
-                  id: "pending-orders",
-                  title: `${count} đơn hàng chờ xác nhận`,
-                  subtitle: "Cần kiểm duyệt và lên vận đơn GHN",
-                  count,
-                  path: "/admin/orders?status=PENDING",
-                  tone: "amber",
-                });
-              }
-            })
-            .catch(() => {})
-        );
-      }
-      if (permSet.has("PAGE_RETURNS")) {
-        tasks.push(
-          apiClient
-            .get<{ data?: { totalElements?: number; content?: unknown[] } }>("/admin/returns", { params: { status: "REQUESTED", page: 0, size: 1 } })
-            .then((res) => {
-              const count = Number(res?.data?.totalElements ?? res?.data?.content?.length ?? 0);
-              if (count > 0) {
-                items.push({
-                  id: "pending-returns",
-                  title: `${count} yêu cầu đổi trả mới`,
-                  subtitle: "Khách hàng đang chờ phản hồi xử lý",
-                  count,
-                  path: "/admin/returns?status=REQUESTED",
-                  tone: "rose",
-                });
-              }
-            })
-            .catch(() => {})
-        );
-      }
-      if (permSet.has("PAGE_FORECAST")) {
-        tasks.push(
-          apiClient
-            .get<{ data?: { criticalCount?: number; warningCount?: number } }>("/admin/batches/forecast/summary", { params: { days: 30 } })
-            .then((res) => {
-              const critical = Number(res?.data?.criticalCount ?? 0);
-              const warning = Number(res?.data?.warningCount ?? 0);
-              const totalAlert = critical + warning;
-              if (totalAlert > 0) {
-                items.push({
-                  id: "critical-stock",
-                  title: `${totalAlert} SKU cần nhập bổ sung (${critical} cạn kho)`,
-                  subtitle: "Cần lên kế hoạch nhập bổ sung sớm",
-                  count: totalAlert,
-                  path: "/admin/forecast?risk=CRITICAL",
-                  tone: "rose",
-                });
-              }
-            })
-            .catch(() => {})
-        );
-      }
-      if (permSet.has("PAGE_CUSTOMERS")) {
-        tasks.push(
-          apiClient
-            .get<{ data?: { totalElements?: number } }>("/admin/contacts", { params: { status: "PENDING", page: 0, size: 1 } })
-            .then((res) => {
-              const count = Number(res?.data?.totalElements ?? 0);
-              if (count > 0) {
-                items.push({
-                  id: "pending-contacts",
-                  title: `${count} liên hệ khách hàng chờ phản hồi`,
-                  subtitle: "Mở phân hệ Khách hàng > Liên hệ hỗ trợ",
-                  count,
-                  path: "/admin/customers?tab=contacts",
-                  tone: "blue",
-                });
-              }
-            })
-            .catch(() => {})
-        );
-      }
-      await Promise.all(tasks);
-      setNotifItems(items);
-    } finally {
-      setNotifLoading(false);
-    }
-  }, [isAuthenticated, isStaffOrAdmin, allowedPermKey]);
-
-  useEffect(() => {
-    void loadOperationalNotifications();
-  }, [loadOperationalNotifications]);
 
   if (isLoading) {
     if (!showAuthLoading) {
@@ -374,8 +253,6 @@ export default function AdminLayout() {
   if (currentPath === "/admin" || currentPath === "/admin/") {
     return <Navigate to={fallbackPath} replace />;
   }
-
-  const totalNotifBadge = notifItems.length;
 
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-zinc-50 font-sans">
@@ -476,80 +353,6 @@ export default function AdminLayout() {
               <span>Xem cửa hàng</span>
             </Link>
 
-            <div className="relative" ref={notifRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !isNotifOpen;
-                  setIsNotifOpen(next);
-                  if (next) void loadOperationalNotifications();
-                }}
-                className="relative p-2 text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-slate-100 transition-colors"
-                title="Thông báo vận hành"
-                aria-label="Thông báo vận hành"
-              >
-                <Bell className="w-5 h-5" />
-                {totalNotifBadge > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-red-600 text-white text-[9px] font-black rounded-full flex items-center justify-center">
-                    {totalNotifBadge > 99 ? "99+" : totalNotifBadge}
-                  </span>
-                )}
-              </button>
-
-              {isNotifOpen && (
-                <div className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                    <span className="text-xs font-black uppercase tracking-wider text-slate-900">
-                      Thông báo vận hành
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                      {notifItems.length} hạng mục
-                    </span>
-                  </div>
-                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                    {notifLoading && notifItems.length === 0 ? (
-                      <div className="px-4 py-6 text-center text-xs text-slate-400">
-                        Đang kiểm tra hàng đợi vận hành...
-                      </div>
-                    ) : notifItems.length === 0 ? (
-                      <div className="px-4 py-6 text-center text-xs text-slate-500">
-                        Không có cảnh báo tồn đọng nào cần xử lý ngay.
-                      </div>
-                    ) : (
-                      notifItems.map((item) => (
-                        <Link
-                          key={item.id}
-                          to={item.path}
-                          onClick={() => setIsNotifOpen(false)}
-                          className="flex items-start gap-3 px-4 py-3 transition hover:bg-slate-50"
-                        >
-                          <span
-                            className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg ${
-                              item.tone === "rose"
-                                ? "bg-rose-50 text-rose-600"
-                                : item.tone === "amber"
-                                  ? "bg-amber-50 text-amber-600"
-                                  : "bg-blue-50 text-blue-600"
-                            }`}
-                          >
-                            {item.id === "pending-contacts" ? (
-                              <MessageSquare className="h-3.5 w-3.5" />
-                            ) : (
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                            )}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-slate-900">{item.title}</p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">{item.subtitle}</p>
-                          </div>
-                        </Link>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
             <div className="flex items-center gap-2 pl-2 border-l border-zinc-200">
               <div className="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">
                 {user?.fullName ? user.fullName.charAt(0) : "AD"}
@@ -563,7 +366,11 @@ export default function AdminLayout() {
         </header>
 
         {/* Dynamic Page Content */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-3 sm:p-4 lg:p-5">
+        <main
+          ref={mainScrollRef}
+          data-admin-scroll-container
+          className="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-3 sm:p-4 lg:p-5"
+        >
           <div className="mx-auto w-full max-w-[1800px]">
             {!isCurrentPathAllowed ? (
               <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8 bg-white rounded-3xl border border-slate-200/80 shadow-sm max-w-lg mx-auto mt-12 space-y-4">

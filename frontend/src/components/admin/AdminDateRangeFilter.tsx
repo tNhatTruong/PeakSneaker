@@ -3,6 +3,7 @@ import {
   createAdminDateRange,
   formatAdminDateInput,
   getAdminDateRangeError,
+  inferAdminDatePreset,
   type AdminDatePreset,
   type AdminDateRangeValue,
 } from "../../utils/adminDateRange";
@@ -26,8 +27,50 @@ const DATE_PRESETS: Array<{ key: AdminDatePreset; label: string }> = [
   { key: "sevenDays", label: "7 ngày" },
   { key: "thirtyDays", label: "30 ngày" },
   { key: "year", label: "Năm nay" },
-  { key: "custom", label: "Tùy chọn" },
 ];
+
+interface AdminDatePresetBarProps {
+  from: string;
+  to: string;
+  allowAll?: boolean;
+  onSelect: (range: AdminDateRangeValue) => void;
+  className?: string;
+}
+
+export function AdminDatePresetBar({
+  from,
+  to,
+  allowAll = false,
+  onSelect,
+  className = "",
+}: AdminDatePresetBarProps) {
+  const activePreset = inferAdminDatePreset(from, to, allowAll);
+  const presets = allowAll ? DATE_PRESETS : DATE_PRESETS.filter((preset) => preset.key !== "all");
+
+  return (
+    <div className={`flex flex-wrap items-center gap-1.5 ${className}`} role="group" aria-label="Chọn nhanh khoảng thời gian">
+      <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500">
+        <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+        Chọn nhanh:
+      </span>
+      {presets.map((preset) => (
+        <button
+          key={preset.key}
+          type="button"
+          onClick={() => onSelect(createAdminDateRange(preset.key))}
+          aria-pressed={activePreset === preset.key}
+          className={`h-8 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
+            activePreset === preset.key
+              ? "border-slate-950 bg-slate-950 text-white shadow-sm"
+              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+          }`}
+        >
+          {preset.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminDateRangeFilter({
   value,

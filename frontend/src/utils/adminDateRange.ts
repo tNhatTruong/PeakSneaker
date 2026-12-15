@@ -36,6 +36,25 @@ export const createAdminDateRange = (preset: AdminDatePreset): AdminDateRangeVal
   };
 };
 
+export const inferAdminDatePreset = (
+  from: string,
+  to: string,
+  allowAll = true,
+): AdminDatePreset => {
+  if (!from && !to) {
+    return allowAll ? "all" : "custom";
+  }
+
+  for (const preset of ["today", "sevenDays", "thirtyDays", "year"] as const) {
+    const candidate = createAdminDateRange(preset);
+    if (candidate.from === from && candidate.to === to) {
+      return preset;
+    }
+  }
+
+  return "custom";
+};
+
 export const getAdminDateRangeError = (
   value: AdminDateRangeValue,
   maxRangeDays?: number,
