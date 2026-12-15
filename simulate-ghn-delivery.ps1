@@ -51,7 +51,7 @@ $StatusMeta = @{
     "delivery_fail"     = @{ Label = "Giao hang chua thanh cong";    Effect = "Order: SHIPPING" }
     "waiting_to_return" = @{ Label = "Cho hoan hang ve shop";        Effect = "Order: SHIPPING" }
     "returning"         = @{ Label = "Dang hoan hang ve shop";       Effect = "Order: SHIPPING" }
-    "returned"          = @{ Label = "Shop da nhan lai hang hoan";   Effect = "Order -> CANCELLED + Hoan kho FIFO" }
+    "returned"          = @{ Label = "Shop da nhan lai hang hoan";   Effect = "Order -> CANCELLED + Hoan kho theo lo" }
 }
 
 function Get-WebhookSecret {

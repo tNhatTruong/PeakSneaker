@@ -13947,7 +13947,7 @@ COPY public.role_permissions (role_id, permission_id) FROM stdin;
 COPY public.roles (id, code, name, hierarchy_level, description, is_system, created_at) FROM stdin;
 1	ROLE_SUPER_ADMIN	Quản trị viên cấp cao	1	Ban Giám Đốc / Chủ cửa hàng - Toàn quyền kiểm soát tài chính, nhân sự và hệ thống.	t	2026-11-10 05:56:41.742178+00
 2	ROLE_STAFF_MANAGER	Quản lý Nhân sự & Vận hành	2	Quản lý nhân viên, phân công vai trò, giám sát hoạt động; không can thiệp tài khoản Super Admin.	t	2026-11-10 05:56:41.742178+00
-3	ROLE_WAREHOUSE	Quản lý Kho & Vận chuyển	3	Quản lý tồn kho biến thể, nhập lô hàng FIFO, kiểm kê và dự báo chạm đáy.	t	2026-11-10 05:56:41.742178+00
+3	ROLE_WAREHOUSE	Quản lý Kho & Vận chuyển	3	Quản lý tồn kho biến thể, nhập lô hàng, kiểm kê và dự báo chạm đáy.	t	2026-11-10 05:56:41.742178+00
 4	ROLE_SALES	Nhân viên Bán hàng	3	Xử lý đơn hàng, tạo đơn hotline/tại quầy, in phiếu vận đơn GHN A5 và tiếp nhận đổi trả.	t	2026-11-10 05:56:41.742178+00
 5	ROLE_SUPPORT	Nhân viên CSKH	3	Chăm sóc khách hàng, tra cứu thông tin đơn hàng và ghi chú hỗ trợ khiếu nại.	t	2026-11-10 05:56:41.742178+00
 6	ROLE_MARKETING	Nhân viên Nội dung & Marketing	3	Quản lý chương trình khuyến mãi, voucher, thương hiệu và danh mục sản phẩm.	t	2026-11-10 05:56:41.742178+00
