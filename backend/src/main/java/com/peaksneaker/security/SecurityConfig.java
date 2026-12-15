@@ -28,6 +28,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final RateLimitingFilter rateLimitingFilter;
+    private final AdminAuditFilter adminAuditFilter;
 
     private static final String[] STAFF_ROLES = {
             "ROLE_SUPER_ADMIN", "SUPER_ADMIN",
@@ -91,6 +92,7 @@ public class SecurityConfig {
 
         http.addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(adminAuditFilter, JwtAuthFilter.class);
 
         return http.build();
     }
