@@ -13,8 +13,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useSearchParams } from "react-router-dom";
-import AdminDateRangeFilter from "../../components/admin/AdminDateRangeFilter";
-import AdminFilterHeader from "../../components/admin/AdminFilterHeader";
+import AdminDateRangeFilter, { AdminDatePresetBar } from "../../components/admin/AdminDateRangeFilter";
+import AdminStickyFilter from "../../components/admin/AdminStickyFilter";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
 import AdminPagination from "../../components/admin/AdminPagination";
 import AdminCreateOrderModal from "../../components/admin/orders/AdminCreateOrderModal";
@@ -112,7 +112,6 @@ export default function AdminOrdersPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [dispatchingShipment, setDispatchingShipment] = useState(false);
   const [isStatusModalOpen, setStatusModalOpen] = useState(false);
-  const [isFilterOpen, setFilterOpen] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<OrderResponse | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [isBatchWaybillOpen, setBatchWaybillOpen] = useState(false);
@@ -322,11 +321,14 @@ export default function AdminOrdersPage() {
     setSearchParams(nextParams, { replace: true });
   };
 
+  // SD-11.27. Chọn trạng thái mới / Hủy đơn
   const handleUpdateStatus = async (status: OrderResponse["status"]) => {
     if (!selectedOrder) return;
     const toastId = toast.loading("Đang cập nhật trạng thái...");
     try {
+      // SD-11.28. PATCH /api/v1/admin/orders/{id}/status
       const updatedOrder = await AdminOrderService.updateOrderStatus(selectedOrder.id, status);
+      // SD-11.35. Cập nhật trạng thái đơn hàng
       setSelectedOrder(updatedOrder);
       setStatusModalOpen(false);
       await Promise.all([fetchOrders(), fetchSummary()]);
@@ -336,11 +338,13 @@ export default function AdminOrdersPage() {
     }
   };
 
+  // SD-11.9. Nhấn Tạo vận đơn GHN
   const handleDispatchShipment = async () => {
     if (!selectedOrder || dispatchingShipment) return;
     setDispatchingShipment(true);
     const toastId = toast.loading("Đang tạo vận đơn GHN...");
     try {
+      // SD-11.10. POST /api/v1/admin/orders/{id}/shipment
       const shipment = await AdminOrderService.dispatchShipment(selectedOrder.id);
       setStatusModalOpen(false);
       const [updatedDetail] = await Promise.all([
@@ -348,6 +352,7 @@ export default function AdminOrdersPage() {
         fetchOrders(),
         fetchSummary(),
       ]);
+      // SD-11.18. Hiển thị mã vận đơn & In phiếu A5
       setSelectedOrder(updatedDetail);
       toast.success(`Đã tạo vận đơn ${shipment.providerOrderCode}`, { id: toastId });
     } catch (error: unknown) {
@@ -453,16 +458,10 @@ export default function AdminOrdersPage() {
 
       <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:items-start">
       <div className="min-w-0 space-y-3">
-      <div className="z-30 -mx-1 bg-slate-50 px-1 pb-2 2xl:sticky 2xl:-top-5">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <AdminFilterHeader
-            isOpen={isFilterOpen}
-            onToggle={() => setFilterOpen((current) => !current)}
-            activeCount={activeFilterCount}
-            onReset={handleResetFilters}
-          />
-
-          {isFilterOpen && (
+      <AdminStickyFilter
+        activeCount={activeFilterCount}
+        onReset={handleResetFilters}
+      >
             <div className="space-y-3 p-3">
               <div className="grid items-end gap-2 lg:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.4fr)]">
               <label>
@@ -475,6 +474,13 @@ export default function AdminOrdersPage() {
               </label>
                 <AdminDateRangeFilter value={dateRange} onChange={(value) => { setDateRange(value); setPage(0); }} title="Kỳ đơn hàng" allowAll={false} maxRangeDays={366} variant="toolbar" showPresets={false} />
               </div>
+
+              <AdminDatePresetBar
+                from={dateRange.from}
+                to={dateRange.to}
+                allowAll={false}
+                onSelect={(next) => { setDateRange(next); setPage(0); }}
+              />
 
               <div className="grid items-end gap-2 border-t border-slate-100 pt-3 md:grid-cols-2 xl:grid-cols-[minmax(190px,1fr)_minmax(190px,1fr)_minmax(320px,1.4fr)_auto]">
                 <label>
@@ -513,9 +519,7 @@ export default function AdminOrdersPage() {
               {amountError && <p className="text-xs font-semibold text-red-600" role="alert">Giá trị từ không được lớn hơn giá trị đến.</p>}
               {dateRangeError && <p className="text-xs font-semibold text-red-600" role="alert">{dateRangeError}</p>}
             </div>
-          )}
-        </section>
-      </div>
+      </AdminStickyFilter>
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <nav className="overflow-x-auto border-b border-slate-200 bg-slate-50/60 px-3 pb-2 pt-2.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-slate-100" aria-label="Lọc nhanh trạng thái đơn hàng">
@@ -651,7 +655,7 @@ export default function AdminOrdersPage() {
                               href={`/admin/returns?orderId=${order.id}`}
                               className="mt-1.5 block text-[11px] font-bold text-violet-600 hover:underline"
                             >
-                              RMA #{order.latestReturnId} · {order.latestReturnStatus}
+                              Đổi trả #{order.latestReturnId} · {order.latestReturnStatus}
                             </a>
                           )}
                         </td>
@@ -743,10 +747,12 @@ export default function AdminOrdersPage() {
                 </div>
               )}
               {selectedOrder.status === "DELIVERED" && (
-                <button type="button" onClick={() => void handleUpdateStatus("COMPLETED")} className="flex w-full items-center gap-4 rounded-lg border border-slate-200 p-4 text-left hover:border-emerald-300 hover:bg-emerald-50">
-                  <Check className="h-6 w-6 text-emerald-500" />
-                  <span><strong className="block text-sm text-slate-800">Hoàn tất đơn hàng</strong><small className="mt-1 block text-xs text-slate-400">Kết thúc quy trình giao nhận của đơn hàng</small></span>
-                </button>
+                <div className="rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+                  <strong className="block">Chờ khách hàng xác nhận đã nhận hàng</strong>
+                  <span className="mt-1 block text-xs text-teal-800">
+                    Quản trị viên không cập nhật hoàn thành thủ công. Đơn hàng sẽ chuyển sang Hoàn thành khi khách bấm &ldquo;Đã nhận được hàng&rdquo; hoặc hệ thống tự động hoàn thành sau 7 ngày (nếu không có yêu cầu đổi trả đang mở).
+                  </span>
+                </div>
               )}
               {(selectedOrder.status === "PENDING" || selectedOrder.status === "CONFIRMED") && (
                 <button type="button" onClick={() => void handleUpdateStatus("CANCELLED")} className="flex w-full items-center gap-4 rounded-lg border border-slate-200 p-4 text-left hover:border-red-300 hover:bg-red-50">
@@ -775,6 +781,7 @@ export default function AdminOrdersPage() {
         open={isCreateModalOpen}
         onClose={() => setCreateModalOpen(false)}
         onCreated={(createdOrder) => {
+          // SD-11.1. Điền form tạo đơn trực tiếp / SD-11.8. Hiển thị đơn mới trong danh sách
           setSelectedOrder(createdOrder);
           void fetchOrders();
           void fetchSummary();

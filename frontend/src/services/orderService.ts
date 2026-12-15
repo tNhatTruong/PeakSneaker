@@ -111,6 +111,11 @@ export const cancelOrder = async (id: number): Promise<OrderResponse> => {
   return response.data;
 };
 
+export const confirmOrderReceived = async (id: number): Promise<OrderResponse> => {
+  const response = await apiClient.post<ApiResponse<OrderResponse>>(`/orders/${id}/confirm-received`);
+  return response.data;
+};
+
 export const retryOrderPayment = async (id: number): Promise<CheckoutResponse> => {
   const response = await apiClient.post<ApiResponse<CheckoutResponse>>(`/orders/${id}/retry-payment`);
   return response.data;

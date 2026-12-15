@@ -22,7 +22,8 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
+import AdminStickyFilter from '../../components/admin/AdminStickyFilter';
+import { AdminDatePresetBar } from '../../components/admin/AdminDateRangeFilter';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
@@ -105,7 +106,7 @@ const REASON_LABELS = Object.fromEntries(
 
 const NEXT_STATUS: Record<ReturnStatus, ReturnStatus[]> = {
   REQUESTED: ['APPROVED', 'REJECTED'],
-  APPROVED: ['GOODS_RECEIVED'],
+  APPROVED: ['GOODS_RECEIVED', 'REJECTED'],
   GOODS_RECEIVED: ['COMPLETED'],
   COMPLETED: [],
   REJECTED: [],
@@ -150,18 +151,19 @@ function StatusBadge({ status }: { status: ReturnStatus }) {
 
 function ReturnTypeBadge({ type }: { type: OrderReturnItem['returnType'] }) {
   return type === 'RETURN_REFUND'
-    ? <span className="inline-flex rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Hoàn tiền</span>
-    : <span className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700">Đổi hàng</span>;
+    ? <span className="inline-flex whitespace-nowrap rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Hoàn tiền</span>
+    : <span className="inline-flex whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700">Đổi hàng</span>;
 }
 
 const calculateMaximumRefund = (item: OrderReturnItem, order: OrderResponse | null): number => {
-  const approvedGross = item.items.reduce(
-    (sum, line) => sum + line.unitPrice * (line.approvedQuantity || line.requestedQuantity),
+  const useReceived = item.status === 'GOODS_RECEIVED' || item.status === 'COMPLETED';
+  const eligibleGross = item.items.reduce(
+    (sum, line) => sum + line.unitPrice * (useReceived ? line.receivedQuantity : (line.approvedQuantity || line.requestedQuantity)),
     0,
   );
-  if (!order || order.subtotalAmount <= 0) return Math.floor(approvedGross);
+  if (!order || order.subtotalAmount <= 0) return Math.floor(eligibleGross);
   const merchandisePaid = Math.max(0, order.subtotalAmount - order.discountAmount);
-  const proRated = (approvedGross * merchandisePaid) / order.subtotalAmount;
+  const proRated = (eligibleGross * merchandisePaid) / order.subtotalAmount;
   return Math.floor(Math.min(proRated, merchandisePaid));
 };
 
@@ -172,7 +174,6 @@ export default function AdminReturnsPage() {
   const [draftFilters, setDraftFilters] = useState<FilterState>({ ...EMPTY_FILTERS, status: initialStatus });
   const [appliedFilters, setAppliedFilters] = useState<FilterState>({ ...EMPTY_FILTERS, status: initialStatus });
   const [orderIdFilter, setOrderIdFilter] = useState(initialOrderId);
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [returns, setReturns] = useState<OrderReturnItem[]>([]);
   const [filterOptions, setFilterOptions] = useState<ReturnFilterOptions>({ statusCounts: {}, products: [] });
   const { confirm, prompt } = useConfirm();
@@ -235,6 +236,7 @@ export default function AdminReturnsPage() {
     })));
   }, []);
 
+  // SD-12.1. Mở chi tiết phiếu đổi trả
   const openDetail = useCallback(async (item: OrderReturnItem) => {
     setSelectedReturn(item);
     setSelectedOrder(null);
@@ -242,9 +244,11 @@ export default function AdminReturnsPage() {
     setDetailLoading(true);
     try {
       const [returnDetail, orderDetail] = await Promise.all([
+        // SD-12.2. GET /api/v1/admin/returns/{id}
         AdminReturnsService.getReturnById(item.id),
         AdminOrderService.getOrderById(item.orderId),
       ]);
+      // SD-12.8. Hiển thị thông tin & ảnh minh chứng
       setSelectedReturn(returnDetail);
       setSelectedOrder(orderDetail);
       initializeDecisionState(returnDetail, orderDetail);
@@ -365,6 +369,7 @@ export default function AdminReturnsPage() {
     })),
   });
 
+  // SD-12.9. Nhập lý do từ chối & xác nhận / SD-12.18. Xác nhận SL duyệt & chuyển APPROVED / SD-12.27. Kiểm định hàng gửi về kho
   const processReturn = async (item: OrderReturnItem, status: ReturnStatus, notes = modalAdminNotes) => {
     if (status === 'REJECTED' && !notes.trim()) {
       toast.error('Vui lòng nhập lý do từ chối');
@@ -387,6 +392,7 @@ export default function AdminReturnsPage() {
     }
     if (item.returnType === 'EXCHANGE' && status === 'COMPLETED') {
       for (const line of item.items) {
+        if (line.receivedQuantity <= 0) continue;
         const chosenId = Number(replacementVariants[line.id] || line.replacementVariantId || 0);
         const productVariants = line.productId != null ? (productVariantsMap[line.productId] || []) : [];
         const matched = productVariants.some((v) => v.id === chosenId);
@@ -398,7 +404,9 @@ export default function AdminReturnsPage() {
     }
     try {
       setUpdating(true);
+      // SD-12.10. PATCH /api/v1/admin/returns/{id}/status / SD-12.19. PATCH /api/v1/admin/returns/{id}/status / SD-12.28. PATCH /api/v1/admin/returns/{id}/status / SD-12.36. PATCH /api/v1/admin/returns/{id}/status / SD-12.42. PATCH /api/v1/admin/returns/{id}/status
       const updated = await AdminReturnsService.updateStatus(item.id, buildPayload(item, status, notes));
+      // SD-12.17. Cập nhật trạng thái Từ chối / SD-12.26. Hiển thị trạng thái Đã duyệt / SD-12.35. Cập nhật trạng thái Từ chối / SD-12.53. Hiển thị trạng thái Hoàn tất
       toast.success(status === 'REJECTED' ? 'Đã từ chối yêu cầu' : 'Đã cập nhật yêu cầu đổi trả');
       setSelectedReturn((current) => current?.id === updated.id ? updated : current);
       if (selectedOrder && updated.orderId === selectedOrder.id) {
@@ -420,13 +428,14 @@ export default function AdminReturnsPage() {
     }
   };
 
+  // SD-12.9. Nhập lý do từ chối & xác nhận / SD-12.18. Xác nhận SL duyệt & chuyển APPROVED
   const quickDecision = async (item: OrderReturnItem, status: 'APPROVED' | 'REJECTED') => {
-    const rmaCode = `RMA-${String(item.id).padStart(5, '0')}`;
+    const returnCode = `DT-${String(item.id).padStart(5, '0')}`;
     let notes = '';
     if (status === 'REJECTED') {
       const reason = await prompt({
         title: 'Từ chối yêu cầu đổi trả',
-        message: `Nhập lý do từ chối yêu cầu ${rmaCode}.`,
+        message: `Nhập lý do từ chối phiếu ${returnCode}.`,
         placeholder: 'Nhập lý do từ chối...',
         required: true,
         requiredMessage: 'Vui lòng nhập lý do từ chối yêu cầu.',
@@ -438,13 +447,14 @@ export default function AdminReturnsPage() {
     } else {
       const accepted = await confirm({
         title: 'Duyệt yêu cầu đổi trả',
-        message: `Xác nhận duyệt yêu cầu ${rmaCode}?`,
+        message: `Xác nhận duyệt phiếu ${returnCode}?`,
         confirmLabel: 'Duyệt yêu cầu',
       });
       if (!accepted) return;
     }
     setQuickActionId(item.id);
     try {
+      // SD-12.10. PATCH /api/v1/admin/returns/{id}/status / SD-12.19. PATCH /api/v1/admin/returns/{id}/status
       await AdminReturnsService.updateStatus(item.id, {
         status,
         adminNotes: notes || undefined,
@@ -452,6 +462,7 @@ export default function AdminReturnsPage() {
           ? item.items.map((line) => ({ returnItemId: line.id, approvedQuantity: line.requestedQuantity }))
           : undefined,
       });
+      // SD-12.17. Cập nhật trạng thái Từ chối / SD-12.26. Hiển thị trạng thái Đã duyệt
       toast.success(status === 'APPROVED' ? 'Đã duyệt yêu cầu' : 'Đã từ chối yêu cầu');
       await Promise.all([fetchReturns(), fetchOptions()]);
     } catch (error) {
@@ -509,10 +520,7 @@ export default function AdminReturnsPage() {
 
       <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:items-start">
       <div className="min-w-0 space-y-3">
-      <div className="z-30 -mx-1 bg-slate-50 px-1 pb-2 2xl:sticky 2xl:-top-5">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <AdminFilterHeader isOpen={filtersOpen} onToggle={() => setFiltersOpen((value) => !value)} activeCount={activeFilterCount} onReset={resetFilters} />
-          {filtersOpen && (
+      <AdminStickyFilter activeCount={activeFilterCount} onReset={resetFilters}>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -528,7 +536,7 @@ export default function AdminReturnsPage() {
                     type="search"
                     value={draftFilters.query}
                     onChange={(event) => setDraftFilters((current) => ({ ...current, query: event.target.value }))}
-                    placeholder="Tìm mã RMA, mã đơn, khách hàng, email, SĐT hoặc sản phẩm..."
+                    placeholder="Tìm mã phiếu đổi trả, mã đơn, khách hàng, email, SĐT hoặc sản phẩm..."
                     className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none focus:border-slate-400 focus:bg-white focus:ring-2 focus:ring-slate-100"
                   />
                 </label>
@@ -541,6 +549,18 @@ export default function AdminReturnsPage() {
                   <input type="date" value={draftFilters.to} onChange={(event) => setDraftFilters((current) => ({ ...current, to: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-slate-400" />
                 </label>
               </div>
+
+              <AdminDatePresetBar
+                from={draftFilters.from}
+                to={draftFilters.to}
+                allowAll
+                onSelect={(next) => {
+                  const updated = { ...draftFilters, from: next.from, to: next.to };
+                  setDraftFilters(updated);
+                  setAppliedFilters(updated);
+                  setPage(0);
+                }}
+              />
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
                 <label className="space-y-1.5">
@@ -597,11 +617,9 @@ export default function AdminReturnsPage() {
                 </div>
               )}
             </form>
-          )}
-        </section>
-      </div>
+      </AdminStickyFilter>
 
-      <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [&_table]:table-fixed [&_table]:!min-w-[860px]">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [&_table]:table-fixed [&_table]:!min-w-[960px]">
         <header className="border-b border-slate-200 px-4 pt-4">
           <div className="flex items-center justify-between gap-3 pb-3"><div><h2 className="text-sm font-black text-slate-950">Danh sách yêu cầu đổi trả</h2><p className="mt-0.5 text-xs text-slate-500">{totalElements.toLocaleString('vi-VN')} yêu cầu phù hợp</p></div></div>
           <div className="overflow-x-auto pb-1 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-slate-100">
@@ -612,22 +630,22 @@ export default function AdminReturnsPage() {
         </header>
 
         {loading && (showLoading || returns.length === 0) ? (showLoading ? <div className="py-20 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải danh sách...</div> : <div className="py-20" />) : returns.length === 0 ? <div className="py-20 text-center text-slate-400"><RotateCcw className="mx-auto h-9 w-9 opacity-30" /><p className="mt-3 text-sm font-semibold">Không tìm thấy yêu cầu phù hợp</p></div> : <>
-          <div className="grid gap-3 p-3 xl:hidden">{returns.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm font-black">RMA-{String(item.id).padStart(5, '0')}</p><p className="mt-1 text-xs font-bold text-blue-600">{item.orderCode || `Đơn #${item.orderId}`}</p></div><StatusBadge status={item.status} /></div><p className="mt-3 text-sm font-bold">{item.items[0]?.productName}</p><p className="mt-1 text-xs text-slate-500">{item.customerName || item.userEmail} · {getReasonLabel(item.reasonCode)}</p><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{formatDateTime(item.createdAt)}</span><div className="flex gap-2">{item.status === 'REQUESTED' && <><IconButton label="Duyệt" onClick={() => void quickDecision(item, 'APPROVED')}><Check className="h-4 w-4" /></IconButton><IconButton label="Từ chối" danger onClick={() => void quickDecision(item, 'REJECTED')}><X className="h-4 w-4" /></IconButton></>}<IconButton label="Xem chi tiết" onClick={() => void openDetail(item)}><Eye className="h-4 w-4" /></IconButton></div></div></article>)}</div>
+          <div className="grid gap-3 p-3 xl:hidden">{returns.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm font-black">DT-{String(item.id).padStart(5, '0')}</p><p className="mt-1 text-xs font-bold text-blue-600">{item.orderCode || `Đơn #${item.orderId}`}</p></div><StatusBadge status={item.status} /></div><p className="mt-3 text-sm font-bold">{item.items[0]?.productName}</p><p className="mt-1 text-xs text-slate-500">{item.customerName || item.userEmail} · {getReasonLabel(item.reasonCode)}</p><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{formatDateTime(item.createdAt)}</span><div className="flex gap-2">{item.status === 'REQUESTED' && <><IconButton label="Duyệt" onClick={() => void quickDecision(item, 'APPROVED')}><Check className="h-4 w-4" /></IconButton><IconButton label="Từ chối" danger onClick={() => void quickDecision(item, 'REJECTED')}><X className="h-4 w-4" /></IconButton></>}<IconButton label="Xem chi tiết" onClick={() => void openDetail(item)}><Eye className="h-4 w-4" /></IconButton></div></div></article>)}</div>
           <div className="hidden overflow-x-auto xl:block">
-            <table className="w-full min-w-[860px] text-left text-xs">
+            <table className="w-full min-w-[960px] text-left text-xs">
               <colgroup>
-                <col className="w-[10%]" /><col className="w-[13%]" /><col className="w-[14%]" /><col className="w-[18%]" />
-                <col className="w-[10%]" /><col className="w-[15%]" /><col className="w-[11%]" /><col className="w-[9%]" />
+                <col className="w-[9%]" /><col className="w-[12%]" /><col className="w-[13%]" /><col className="w-[17%]" />
+                <col className="w-[10%]" /><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[11%]" />
               </colgroup>
               <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-wide text-slate-500">
-                <tr><th className="px-3 py-3">Mã RMA</th><th className="px-3 py-3">Mã đơn</th><th className="px-3 py-3">Khách hàng</th><th className="px-3 py-3">Sản phẩm</th><th className="px-3 py-3">Phân loại</th><th className="px-3 py-3">Lý do & mô tả</th><th className="px-3 py-3">Trạng thái</th><th className="px-3 py-3">Ngày gửi</th></tr>
+                <tr><th className="px-3 py-3 whitespace-nowrap">Mã phiếu</th><th className="px-3 py-3 whitespace-nowrap">Mã đơn</th><th className="px-3 py-3 whitespace-nowrap">Khách hàng</th><th className="px-3 py-3 whitespace-nowrap">Sản phẩm</th><th className="px-3 py-3 whitespace-nowrap">Phân loại</th><th className="px-3 py-3 whitespace-nowrap">Lý do & mô tả</th><th className="px-3 py-3 whitespace-nowrap">Trạng thái</th><th className="px-3 py-3 whitespace-nowrap">Ngày gửi</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {returns.map((item) => {
                   const first = item.items[0];
                   return (
                     <tr key={item.id} onClick={() => void openDetail(item)} className={`cursor-pointer align-middle transition hover:bg-blue-50/40 ${selectedReturn?.id === item.id ? 'bg-blue-50/60' : ''}`}>
-                      <td className="truncate px-3 py-3 font-mono font-black text-slate-950" title={`RMA-${String(item.id).padStart(5, '0')}`}>RMA-{String(item.id).padStart(5, '0')}</td>
+                      <td className="truncate px-3 py-3 font-mono font-black text-slate-950" title={`DT-${String(item.id).padStart(5, '0')}`}>DT-{String(item.id).padStart(5, '0')}</td>
                       <td className="truncate px-3 py-3 font-bold text-blue-600" title={item.orderCode || `#${item.orderId}`}>{item.orderCode || `#${item.orderId}`}</td>
                       <td className="min-w-0 px-3 py-3"><p className="truncate font-bold text-slate-800">{item.customerName || 'Khách hàng'}</p><p className="mt-1 truncate text-[11px] text-slate-400">{item.userEmail}</p></td>
                       <td className="min-w-0 px-3 py-3"><p className="truncate font-bold text-slate-800">{first?.productName ?? '—'}</p><p className="mt-1 truncate text-[11px] text-slate-400">{first ? `${first.variantName} · ${first.sku}${item.items.length > 1 ? ` · +${item.items.length - 1}` : ''}` : '—'}</p></td>
@@ -722,7 +740,7 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
   const maxRefund = calculateMaximumRefund(item, order);
 
   return (
-    <AdminDetailPanel ariaLabel={`Chi tiết yêu cầu RMA-${String(item.id).padStart(5, '0')}`} className="flex flex-col">
+    <AdminDetailPanel ariaLabel={`Chi tiết phiếu đổi trả DT-${String(item.id).padStart(5, '0')}`} className="flex flex-col">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 px-4">
           <div>
@@ -743,7 +761,7 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-lg font-black text-slate-950">RMA-{String(item.id).padStart(5, '0')}</p>
+                        <p className="text-lg font-black text-slate-950">DT-{String(item.id).padStart(5, '0')}</p>
                         <StatusBadge status={item.status} />
                       </div>
                       <p className="mt-1.5 text-xs text-slate-500">
@@ -839,16 +857,16 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
                           )}
                           {!closed && status === 'GOODS_RECEIVED' && (
                             <div className="mt-3 grid gap-2">
-                              <NumberField label="Số lượng đã nhận" value={decisions[line.id]?.receivedQuantity ?? 0} max={line.approvedQuantity} onChange={(value) => setDecisions((current) => ({ ...current, [line.id]: { ...current[line.id], receivedQuantity: value, restockableQuantity: Math.min(current[line.id]?.restockableQuantity ?? value, value) } }))} />
-                              <NumberField label="Đủ điều kiện hoàn kho" value={decisions[line.id]?.restockableQuantity ?? 0} max={decisions[line.id]?.receivedQuantity ?? line.approvedQuantity} onChange={(value) => setDecisions((current) => ({ ...current, [line.id]: { ...current[line.id], restockableQuantity: value } }))} />
+                              <NumberField label="Số lượng tiếp nhận hợp lệ" value={decisions[line.id]?.receivedQuantity ?? 0} max={line.approvedQuantity} onChange={(value) => setDecisions((current) => ({ ...current, [line.id]: { ...current[line.id], receivedQuantity: value, restockableQuantity: Math.min(current[line.id]?.restockableQuantity ?? value, value) } }))} />
+                              <NumberField label="Đủ điều kiện tái nhập kho" value={decisions[line.id]?.restockableQuantity ?? 0} max={decisions[line.id]?.receivedQuantity ?? line.approvedQuantity} onChange={(value) => setDecisions((current) => ({ ...current, [line.id]: { ...current[line.id], restockableQuantity: value } }))} />
                               <label className="text-xs font-semibold text-slate-600">Kết quả kiểm định
                                 <input value={decisions[line.id]?.conditionNote ?? ''} onChange={(event) => setDecisions((current) => ({ ...current, [line.id]: { ...current[line.id], conditionNote: event.target.value } }))} placeholder="VD: Đế giày nguyên vẹn, hộp hơi móp..." className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-slate-400" />
                               </label>
                             </div>
                           )}
-                          {!closed && item.returnType === 'EXCHANGE' && status === 'COMPLETED' && (
+                          {!closed && item.returnType === 'EXCHANGE' && status === 'COMPLETED' && line.receivedQuantity > 0 && (
                             <label className="mt-3 block text-xs font-semibold text-slate-600">
-                              Chọn biến thể xuất đổi (cần tồn ≥ {line.approvedQuantity})
+                              Chọn biến thể xuất đổi (cần tồn ≥ {line.receivedQuantity})
                               {availableVariants.length > 0 ? (
                                 <select
                                   value={replacementVariants[line.id] ?? ''}
@@ -858,7 +876,7 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
                                   <option value="">-- Chọn phân loại thay thế --</option>
                                   {availableVariants.map((variant) => {
                                     const isOriginal = variant.id === line.productVariantId;
-                                    const insufficientStock = variant.stock < line.approvedQuantity;
+                                    const insufficientStock = variant.stock < line.receivedQuantity;
                                     return (
                                       <option
                                         key={variant.id}
@@ -960,8 +978,8 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
                           </p>
                         </div>
                       )}
-                      <label className="block text-xs font-bold text-slate-600">{item.status === 'REQUESTED' ? 'Ghi chú phán định' : 'Ghi chú xử lý'}
-                        <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={item.status === 'REQUESTED' ? 'Nhập hướng dẫn gửi hàng hoặc lý do từ chối...' : 'Nhập kết quả kiểm định hoặc nội dung xử lý...'} className="mt-1 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm leading-5 outline-none focus:border-slate-400" />
+                      <label className="block text-xs font-bold text-slate-600">{item.status === 'REQUESTED' || status === 'REJECTED' ? 'Ghi chú phán định' : 'Ghi chú xử lý'}
+                        <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={status === 'REJECTED' ? 'Nhập lý do từ chối bắt buộc (VD: hàng gửi về sai mẫu, đã qua sử dụng, quá hạn gửi hàng)...' : item.status === 'REQUESTED' ? 'Nhập hướng dẫn gửi hàng hoặc lý do từ chối...' : 'Nhập kết quả kiểm định hoặc nội dung xử lý...'} className="mt-1 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm leading-5 outline-none focus:border-slate-400" />
                       </label>
                     </div>
                   )}
@@ -982,7 +1000,14 @@ function ReturnDetailPanel(props: ReturnDetailPanelProps) {
                     </button>
                   </>
                 ) : (
-                  <button type="button" disabled={updating} onClick={() => onProcess(status)} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50">
+                  <button
+                    type="button"
+                    disabled={updating}
+                    onClick={() => onProcess(status)}
+                    className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold text-white disabled:opacity-50 ${
+                      status === 'REJECTED' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-slate-950 hover:bg-slate-800'
+                    }`}
+                  >
                     {updating && <Loader2 className="h-4 w-4 animate-spin" />}Xác nhận {STATUS_LABELS[status].toLowerCase()}
                   </button>
                 )}

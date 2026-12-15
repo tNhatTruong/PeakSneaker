@@ -62,6 +62,7 @@ export default function OrderReturnPage() {
     { value: 'OTHER', label: 'Lý do khác' },
   ];
 
+  // SD-09.1. Nhấn Yêu cầu đổi trả trên đơn
   useEffect(() => {
     const fetchData = async () => {
       if (!id) return;
@@ -72,6 +73,7 @@ export default function OrderReturnPage() {
 
         // Fetch existing return requests to see if user has already submitted
         try {
+          // SD-09.2. GET /api/v1/orders/returns
           const userReturns = await ReturnService.getUserReturns();
           const related = userReturns.filter((r) => r.orderId === Number(id));
           setExistingReturns(related);
@@ -106,6 +108,7 @@ export default function OrderReturnPage() {
     setEvidenceImages(evidenceImages.filter((_, i) => i !== index));
   };
 
+  // SD-09.10. Chọn ảnh minh chứng lỗi
   const handleUploadEvidenceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
@@ -119,10 +122,12 @@ export default function OrderReturnPage() {
     try {
       const uploaded: string[] = [];
       for (const file of files.slice(0, slots)) {
+        // SD-09.11. POST /api/v1/orders/returns/evidence-images
         const url = await ReturnService.uploadEvidenceImage(file);
         if (url) uploaded.push(url);
       }
       if (uploaded.length > 0) {
+        // SD-09.15. Hiển thị ảnh xem trước
         setEvidenceImages((prev) => [...prev, ...uploaded].slice(0, 5));
         toast.success(`Đã tải lên ${uploaded.length} ảnh bằng chứng.`);
       }
@@ -133,6 +138,7 @@ export default function OrderReturnPage() {
     }
   };
 
+  // SD-09.16. Điền form đổi trả & gửi yêu cầu
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!order) return;
@@ -152,6 +158,7 @@ export default function OrderReturnPage() {
 
     try {
       setSubmitting(true);
+      // SD-09.17. POST /api/v1/orders/returns
       await ReturnService.createReturn({
         orderId: order.id,
         returnType,
@@ -161,6 +168,7 @@ export default function OrderReturnPage() {
         items: selectedItems,
       });
 
+      // SD-09.25. Hiển thị trạng thái Chờ duyệt
       toast.success('Gửi yêu cầu đổi/trả hàng thành công! Đội ngũ CSKH sẽ liên hệ hỗ trợ bạn.');
       navigate(`/orders/${order.id}`);
     } catch (error: unknown) {
@@ -199,8 +207,9 @@ export default function OrderReturnPage() {
   const returnDeadline = order.deliveredAt
     ? new Date(new Date(order.deliveredAt).getTime() + 7 * 24 * 60 * 60 * 1000)
     : null;
-  const eligibleStatus = order.status === 'DELIVERED' || order.status === 'COMPLETED';
+  const eligibleStatus = order.status === 'DELIVERED';
   const withinReturnWindow = returnDeadline !== null && evaluatedAt <= returnDeadline.getTime();
+  // SD-09.8. Thông báo không đủ điều kiện đổi trả / SD-09.9. Hiển thị form chọn sản phẩm & lý do
   const canCreateReturn = eligibleStatus && withinReturnWindow
     && order.items.some((item) => availableQuantity(item.id, item.quantity) > 0);
 
@@ -272,7 +281,9 @@ export default function OrderReturnPage() {
         {!canCreateReturn && (
           <div className="mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             {!eligibleStatus
-              ? 'Đơn hàng cần được giao thành công trước khi tạo yêu cầu đổi trả.'
+              ? order.status === 'COMPLETED'
+                ? 'Đơn hàng đã hoàn thành nên không còn đủ điều kiện yêu cầu đổi trả.'
+                : 'Đơn hàng cần ở trạng thái Đã giao hàng trước khi tạo yêu cầu đổi trả.'
               : !withinReturnWindow
                 ? 'Đơn hàng đã quá thời hạn đổi trả 7 ngày.'
                 : 'Toàn bộ số lượng đủ điều kiện đã có trong các yêu cầu trước.'}
@@ -315,19 +326,25 @@ export default function OrderReturnPage() {
                 </div>
                 <div className="flex items-center gap-3 text-right">
                   {(selectedQuantities[item.id] ?? 0) > 0 && (
-                    <select
-                      value={selectedQuantities[item.id]}
-                      onChange={(event) => setSelectedQuantities((current) => ({
-                        ...current,
-                        [item.id]: Number(event.target.value),
-                      }))}
-                      className="rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm text-zinc-950"
-                      aria-label={`Số lượng đổi trả của ${item.productName}`}
-                    >
-                      {Array.from({ length: available }, (_, index) => index + 1).map((quantity) => (
-                        <option key={quantity} value={quantity}>{quantity}</option>
-                      ))}
-                    </select>
+                    available > 1 ? (
+                      <select
+                        value={selectedQuantities[item.id]}
+                        onChange={(event) => setSelectedQuantities((current) => ({
+                          ...current,
+                          [item.id]: Number(event.target.value),
+                        }))}
+                        className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-zinc-950"
+                        aria-label={`Số lượng đổi trả của ${item.productName}`}
+                      >
+                        {Array.from({ length: available }, (_, index) => index + 1).map((quantity) => (
+                          <option key={quantity} value={quantity}>{quantity}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-bold text-zinc-700">
+                        SL: 1
+                      </span>
+                    )
                   )}
                   <p className="hidden text-sm font-extrabold text-zinc-950 sm:block">{formatPrice(item.subtotal)}</p>
                 </div>
@@ -471,9 +488,19 @@ export default function OrderReturnPage() {
           </div>
 
           {/* Action Button */}
+          {canCreateReturn && Object.values(selectedQuantities).every((qty) => qty <= 0) && (
+            <p className="text-center text-xs font-semibold text-amber-700">
+              Vui lòng chọn ít nhất một sản phẩm cần đổi trả ở danh sách phía trên.
+            </p>
+          )}
           <button
             type="submit"
-            disabled={submitting || !canCreateReturn}
+            disabled={
+              submitting ||
+              uploadingImage ||
+              !canCreateReturn ||
+              Object.values(selectedQuantities).every((qty) => qty <= 0)
+            }
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 py-4 text-sm font-extrabold text-white shadow-lg transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
           >
             {submitting ? (

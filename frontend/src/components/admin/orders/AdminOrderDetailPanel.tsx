@@ -249,14 +249,20 @@ export default function AdminOrderDetailPanel({
                     Bước {Math.max(currentStepIndex + 1, 1)}/{ORDER_FLOW_STEPS.length}:{" "}
                     <strong className="text-slate-800">{status.label}</strong>
                   </span>
-                  {order.status !== "COMPLETED" && (
-                    <button
-                      type="button"
-                      onClick={onManage}
-                      className="font-bold text-blue-600 hover:underline"
-                    >
-                      Chuyển trạng thái →
-                    </button>
+                  {order.status === "DELIVERED" ? (
+                    <span className="font-semibold text-teal-700">
+                      Chờ khách xác nhận (tự hoàn thành sau 7 ngày)
+                    </span>
+                  ) : (
+                    order.status !== "COMPLETED" && (
+                      <button
+                        type="button"
+                        onClick={onManage}
+                        className="font-bold text-blue-600 hover:underline"
+                      >
+                        Chuyển trạng thái →
+                      </button>
+                    )
                   )}
                 </div>
               </div>
@@ -326,17 +332,24 @@ export default function AdminOrderDetailPanel({
                     <ol className="space-y-2.5 border-l border-blue-300 pl-3.5">
                       {shipment!
                         .events!.filter((event) => event.applied)
-                        .map((event) => (
-                          <li key={event.id} className="relative text-xs">
-                            <span className="absolute -left-[19px] top-1 h-2 w-2 rounded-full bg-blue-600 ring-2 ring-blue-50" />
-                            <p className="font-bold text-blue-950">
-                              {getShipmentStatusText(event.providerStatus)}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-blue-700/80">
-                              {formatOrderDateTime(event.occurredAt)}
-                            </p>
-                          </li>
-                        ))}
+                        .map((event, idx, appliedEvents) => {
+                          const isLatest = idx === appliedEvents.length - 1;
+                          return (
+                            <li key={event.id} className="relative text-xs">
+                              <span
+                                className={`absolute -left-[19px] top-1 h-2 w-2 rounded-full ring-2 ring-blue-50 ${
+                                  isLatest ? "bg-blue-600" : "bg-blue-300"
+                                }`}
+                              />
+                              <p className={isLatest ? "font-bold text-blue-950" : "font-medium text-blue-900/75"}>
+                                {getShipmentStatusText(event.providerStatus)}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-blue-700/80">
+                                {formatOrderDateTime(event.occurredAt)}
+                              </p>
+                            </li>
+                          );
+                        })}
                     </ol>
                   )}
                 </div>
@@ -488,7 +501,7 @@ export default function AdminOrderDetailPanel({
               </p>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-black text-violet-950">RMA #{order.latestReturnId}</p>
+                  <p className="text-sm font-black text-violet-950">Phiếu đổi trả #{order.latestReturnId}</p>
                   <p className="mt-0.5 text-xs text-violet-700">
                     Trạng thái: {order.latestReturnStatus}
                   </p>
@@ -497,7 +510,7 @@ export default function AdminOrderDetailPanel({
                   href={`/admin/returns?orderId=${order.id}`}
                   className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white hover:bg-violet-800"
                 >
-                  Mở hồ sơ RMA
+                  Mở phiếu đổi trả
                 </a>
               </div>
             </section>

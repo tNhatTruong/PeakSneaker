@@ -26,8 +26,10 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
 
   const isLoggedIn = !!localStorage.getItem("token");
 
+  // SD-10.1. Mở mục Đánh giá sản phẩm
   const checkReviewStatus = useCallback(async () => {
     try {
+      // SD-10.2. GET /api/v1/reviews/product/{id}/can-review
       const resCanReview = await ReviewService.checkCanReview(productId);
       setCanReview(resCanReview);
 
@@ -53,6 +55,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     void checkReviewStatus();
   }, [isLoggedIn, checkReviewStatus]);
 
+  // SD-10.12. Chọn ảnh thực tế sản phẩm
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
     e.target.value = "";
@@ -67,7 +70,9 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     const toUpload = selectedFiles.slice(0, remainingSlots);
     setUploadingImages(true);
     try {
+      // SD-10.13. POST /api/v1/reviews/images
       const uploadedUrls = await ReviewService.uploadReviewImages(toUpload);
+      // SD-10.19. Hiển thị ảnh đính kèm
       setImageUrls((prev) => [...prev, ...uploadedUrls].slice(0, 5));
       toast.success(`Đã tải lên ${uploadedUrls.length} ảnh đánh giá`);
     } catch (err: unknown) {
@@ -82,6 +87,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     setImageUrls((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  // SD-10.20. Chọn sao, nhập nhận xét & nhấn Gửi
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isLoggedIn) {
@@ -97,6 +103,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
 
     try {
       setLoading(true);
+      // SD-10.21. POST /api/v1/reviews
       await ReviewService.addOrUpdateReview({
         productId,
         rating,
@@ -105,6 +112,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
       });
       toast.success(existingReview ? "Cập nhật đánh giá thành công!" : "Gửi đánh giá thành công!");
       await checkReviewStatus();
+      // SD-10.27. Hiển thị đánh giá & điểm sao mới
       onReviewSubmitted();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -156,6 +164,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     );
   }
 
+  // SD-10.8. Khóa form & thông báo điều kiện
   if (!canReview && !existingReview) {
     return (
       <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-6 sm:p-8 text-center space-y-4">
@@ -168,7 +177,6 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
           </h3>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
             Bạn chỉ có thể đánh giá sản phẩm sau khi đã đặt mua thành công và đơn hàng chuyển sang trạng thái{" "}
-            <span className="font-bold text-zinc-900">Đã giao hàng</span> hoặc{" "}
             <span className="font-bold text-zinc-900">Hoàn thành</span>.
           </p>
         </div>
@@ -192,6 +200,7 @@ export default function ReviewForm({ productId, onReviewSubmitted }: ReviewFormP
     );
   }
 
+  // SD-10.11. Hiển thị form chọn sao & nhận xét
   return (
     <div className="text-left">
       <h3 className="text-lg sm:text-xl font-black uppercase tracking-wide text-zinc-950 mb-6">
