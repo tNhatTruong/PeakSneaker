@@ -53,10 +53,14 @@ public class InventoryController {
         return ResponseEntity.ok(ApiResponse.success("OK", inventoryService.getVariantSummary()));
     }
 
+    // SD-14.21. PATCH /api/v1/admin/inventory/variants/{id}/threshold / SD-16.11. PATCH /api/v1/admin/inventory/variants/{id}/threshold
     @PatchMapping("/inventory/variants/{variantId}/threshold")
+    @PreAuthorize("hasAnyAuthority('PAGE_INVENTORY', 'PAGE_FORECAST', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<InventoryVariantResponse>> updateSafetyStockThreshold(
             @PathVariable Long variantId,
             @RequestParam int threshold) {
+        // SD-14.22. updateSafetyStockThreshold(id, threshold) / SD-16.12. updateSafetyStockThreshold(id, threshold)
+        // SD-14.28. 200 OK / SD-16.18. 200 OK
         return ResponseEntity.ok(ApiResponse.success(
                 "Cập nhật ngưỡng tồn kho an toàn thành công",
                 inventoryService.updateSafetyStockThreshold(variantId, threshold)));
@@ -71,13 +75,17 @@ public class InventoryController {
         return ResponseEntity.ok(ApiResponse.success("Tạo biến thể mới thành công", variant));
     }
 
+    // SD-14.2. POST /api/v1/admin/inventory/transactions
     @PostMapping("/inventory/transactions")
     public ResponseEntity<ApiResponse<InventoryTransactionResponse>> createTransaction(
             @Valid @RequestBody CreateTransactionRequest request) {
+        // SD-14.3. createTransaction(request)
         InventoryTransactionResponse response = inventoryService.createTransaction(request);
+        // SD-14.18. 200 OK
         return ResponseEntity.ok(ApiResponse.success("Thực hiện giao dịch kho thành công", response));
     }
 
+    // SD-14.31. GET /api/v1/admin/inventory/transactions
     @GetMapping("/inventory/transactions")
     public ResponseEntity<ApiResponse<PaginatedResponse<InventoryTransactionResponse>>> getTransactions(
             @RequestParam(required = false) Long productId,
@@ -99,9 +107,11 @@ public class InventoryController {
         if (startDate != null) startInstant = startDate.atStartOfDay(zone).toInstant();
         if (endDate != null) endInstant = endDate.plusDays(1).atStartOfDay(zone).minusNanos(1).toInstant();
 
+        // SD-14.32. getTransactions(variantId, pageable)
         PaginatedResponse<InventoryTransactionResponse> response = inventoryService.getTransactions(
                 productId, variantId, type, startInstant, endInstant, page, size);
 
+        // SD-14.36. 200 OK
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách giao dịch kho thành công", response));
     }
 }

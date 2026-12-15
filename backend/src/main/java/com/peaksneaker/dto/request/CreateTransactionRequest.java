@@ -32,4 +32,12 @@ public class CreateTransactionRequest {
     private LocalDate manufacturingDate;
 
     private LocalDate expiryDate;
+
+    private String poNumber;
+
+    private String invoiceNumber;
+
+    private String paymentStatus;
+
+    private Long batchId;
 }

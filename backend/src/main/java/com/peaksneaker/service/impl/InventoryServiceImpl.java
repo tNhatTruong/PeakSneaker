@@ -3,6 +3,7 @@ package com.peaksneaker.service.impl;
 import com.peaksneaker.dto.request.CreateBatchRequest;
 import com.peaksneaker.dto.request.CreateTransactionRequest;
 import com.peaksneaker.dto.request.CreateVariantRequest;
+import com.peaksneaker.dto.request.UpdateBatchDocumentRequest;
 import com.peaksneaker.dto.response.*;
 import com.peaksneaker.entity.*;
 import com.peaksneaker.enums.InventoryChangeType;
@@ -106,16 +107,20 @@ public class InventoryServiceImpl implements InventoryService {
                 .build();
     }
 
+    // SD-14.22. updateSafetyStockThreshold(id, threshold) / SD-16.12. updateSafetyStockThreshold(id, threshold)
     @Override
     @Transactional
     public InventoryVariantResponse updateSafetyStockThreshold(Long variantId, int threshold) {
         if (threshold < 0) {
             throw new BadRequestException("Ngưỡng tồn kho an toàn không được nhỏ hơn 0.");
         }
+        // SD-14.23. findByIdWithLock(id) / SD-14.24. ProductVariant / SD-16.13. findByIdWithLock(id) / SD-16.14. ProductVariant
         ProductVariant variant = productVariantRepository.findByIdWithLock(variantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Biến thể", "id", variantId));
         variant.setSafetyStockThreshold(threshold);
+        // SD-14.25. save(variant) / SD-14.26. savedVariant / SD-16.15. save(variant) / SD-16.16. savedVariant
         ProductVariant saved = productVariantRepository.save(variant);
+        // SD-14.27. InventoryVariantResponse / SD-16.17. InventoryVariantResponse
         return mapVariantResponse(saved);
     }
 
@@ -200,9 +205,11 @@ public class InventoryServiceImpl implements InventoryService {
                 .build();
     }
 
+    // SD-14.3. createTransaction(request)
     @Override
     @Transactional
     public InventoryTransactionResponse createTransaction(CreateTransactionRequest request) {
+        // SD-14.4. findByIdWithLock(variantId) / SD-14.5. ProductVariant
         ProductVariant variant = productVariantRepository.findByIdWithLock(request.getVariantId())
                 .orElseThrow(() -> new ResourceNotFoundException("Biến thể", "id", request.getVariantId()));
 
@@ -211,6 +218,7 @@ public class InventoryServiceImpl implements InventoryService {
 
         if (request.getType() == InventoryTransactionType.IMPORT) {
             variant.increaseStock(request.getQuantity());
+            // SD-14.6. save(newBatch) / SD-14.7. savedBatch
             InventoryBatch batch = createBatchForImportTransaction(variant, request);
             String baseNote = request.getNote() == null || request.getNote().isBlank()
                     ? "Nhập kho theo lô " + batch.getBatchCode() + " (NCC: " + batch.getSupplierName() + ")"
@@ -221,17 +229,41 @@ public class InventoryServiceImpl implements InventoryService {
                 throw new BadRequestException("Số lượng tồn kho hiện tại không đủ. Hiện có: "
                         + variant.getStockQuantity() + ", yêu cầu xuất: " + request.getQuantity());
             }
+            String batchSuffix = "";
+            if (request.getBatchId() != null) {
+                InventoryBatch targetBatch = inventoryBatchRepository.findById(request.getBatchId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Lô hàng", "id", request.getBatchId()));
+                if (targetBatch.getVariant() == null || !variant.getId().equals(targetBatch.getVariant().getId())) {
+                    throw new BadRequestException("Lô hàng được chọn không thuộc biến thể này.");
+                }
+                if (Boolean.TRUE.equals(targetBatch.getIsQuarantined())) {
+                    throw new BadRequestException("Lô hàng đang bị phong tỏa, không thể xuất kho trực tiếp.");
+                }
+                int batchAvailable = targetBatch.getQuantityRemaining() != null ? targetBatch.getQuantityRemaining() : 0;
+                if (batchAvailable < request.getQuantity()) {
+                    throw new BadRequestException("Lô " + targetBatch.getBatchCode()
+                            + " chỉ còn " + batchAvailable + " sản phẩm, không đủ để xuất " + request.getQuantity() + ".");
+                }
+                targetBatch.setQuantityRemaining(batchAvailable - request.getQuantity());
+                // SD-14.11. save(batch) / SD-14.12. savedBatch
+                inventoryBatchRepository.save(targetBatch);
+                batchSuffix = " [Lô: " + targetBatch.getBatchCode() + "]";
+            } else {
+                // SD-14.10. deductBatches(variantId, qty)
+                deductBatches(variant.getId(), request.getQuantity());
+            }
             variant.decreaseStock(request.getQuantity());
-            deductBatchesFifo(variant.getId(), request.getQuantity());
-            auditReason = request.getNote() == null || request.getNote().isBlank()
+            String baseNote = request.getNote() == null || request.getNote().isBlank()
                     ? "Xuất kho / điều chỉnh kiểm kê thủ công"
                     : request.getNote().trim();
+            auditReason = baseNote + batchSuffix;
         } else {
             auditReason = request.getNote() == null || request.getNote().isBlank()
                     ? "Điều chỉnh kho"
                     : request.getNote().trim();
         }
 
+        // SD-14.8. save(variant) / SD-14.9. savedVariant / SD-14.13. save(variant) / SD-14.14. savedVariant
         productVariantRepository.save(variant);
 
         int quantityChanged = request.getType() == InventoryTransactionType.IMPORT
@@ -248,7 +280,9 @@ public class InventoryServiceImpl implements InventoryService {
                 .performedBy(actor)
                 .build();
 
+        // SD-14.15. save(auditLog) / SD-14.16. savedLog
         InventoryAuditLog saved = inventoryAuditLogRepository.save(transaction);
+        // SD-14.17. InventoryTransactionResponse
         return mapToResponse(saved);
     }
 
@@ -281,6 +315,16 @@ public class InventoryServiceImpl implements InventoryService {
                         ? latestBatch.getUnitCost()
                         : fallbackCost);
 
+        String poNumber = request.getPoNumber() != null && !request.getPoNumber().isBlank()
+                ? request.getPoNumber().trim()
+                : "PO-" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + variant.getId();
+        String invoiceNumber = request.getInvoiceNumber() != null && !request.getInvoiceNumber().isBlank()
+                ? request.getInvoiceNumber().trim()
+                : null;
+        String paymentStatus = request.getPaymentStatus() != null && !request.getPaymentStatus().isBlank()
+                ? normalizePaymentStatus(request.getPaymentStatus())
+                : "PAID";
+
         InventoryBatch batch = InventoryBatch.builder()
                 .variant(variant)
                 .batchCode(batchCode)
@@ -290,9 +334,23 @@ public class InventoryServiceImpl implements InventoryService {
                 .unitCost(unitCost)
                 .manufacturingDate(request.getManufacturingDate())
                 .expiryDate(request.getExpiryDate())
+                .poNumber(poNumber)
+                .invoiceNumber(invoiceNumber)
+                .paymentStatus(paymentStatus)
+                .isQuarantined(false)
                 .receivedDate(Instant.now())
                 .build();
+        // SD-14.6. save(newBatch) / SD-14.7. savedBatch
         return inventoryBatchRepository.save(batch);
+    }
+
+    private String normalizePaymentStatus(String raw) {
+        if (raw == null || raw.isBlank()) return "PAID";
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        if ("PENDING".equals(upper) || "UNPAID".equals(upper)) {
+            return "PENDING";
+        }
+        return "PAID";
     }
 
     private String generateUniqueBatchCode(ProductVariant variant) {
@@ -312,9 +370,10 @@ public class InventoryServiceImpl implements InventoryService {
         return "BATCH-" + skuPart + "-" + System.currentTimeMillis();
     }
 
+    // SD-06.16. deductBatches(variantId, qty) / SD-12.46. deductBatches(repId, receivedQty) / SD-14.10. deductBatches(variantId, qty)
     @Override
     @Transactional
-    public void deductBatchesFifo(Long variantId, int quantityToDeduct) {
+    public void deductBatches(Long variantId, int quantityToDeduct) {
         if (variantId == null || quantityToDeduct <= 0) return;
         int remaining = quantityToDeduct;
         List<InventoryBatch> activeBatches = inventoryBatchRepository
@@ -325,23 +384,27 @@ public class InventoryServiceImpl implements InventoryService {
             if (available <= 0) continue;
             int deducted = Math.min(available, remaining);
             batch.setQuantityRemaining(available - deducted);
+            // SD-14.11. save(batch) / SD-14.12. savedBatch
             inventoryBatchRepository.save(batch);
             remaining -= deducted;
         }
+        // SD-06.17. void / SD-12.47. void
     }
 
+    // SD-08.14. restoreBatches(variantId, qty) / SD-12.44. restoreBatches(id, restockQty)
     @Override
     @Transactional
-    public void restoreBatchesFifo(Long variantId, int quantityToRestore) {
+    public void restoreBatches(Long variantId, int quantityToRestore) {
         if (variantId == null || quantityToRestore <= 0) return;
         int remaining = quantityToRestore;
         List<InventoryBatch> batches = inventoryBatchRepository
                 .findByVariantIdOrderByReceivedDateDescIdDesc(variantId);
         if (batches.isEmpty()) return;
 
-        // Ưu tiên hoàn vào các lô còn dung lượng chưa đầy (quantityRemaining < quantityReceived)
+        // Ưu tiên hoàn vào các lô đang hoạt động còn dung lượng chưa đầy (quantityRemaining < quantityImported)
         for (InventoryBatch batch : batches) {
             if (remaining <= 0) break;
+            if (Boolean.TRUE.equals(batch.getIsQuarantined())) continue;
             int received = batch.getQuantityImported() != null ? batch.getQuantityImported() : 0;
             int current = batch.getQuantityRemaining() != null ? batch.getQuantityRemaining() : 0;
             int capacity = Math.max(0, received - current);
@@ -353,13 +416,26 @@ public class InventoryServiceImpl implements InventoryService {
             remaining -= restored;
         }
 
-        // Nếu còn dư (ví dụ tất cả các lô đã đầy), cộng vào lô mới nhất
+        // Không bao giờ cộng tràn vượt quá quantityImported của lô cũ (tránh "Đã xuất bán" ra số âm).
+        // Nếu vẫn còn dư (do đơn cũ phát sinh trước khi theo dõi lô), tạo 1 lô hoàn kho bổ sung cân bằng tồn.
         if (remaining > 0) {
             InventoryBatch latest = batches.get(0);
-            int current = latest.getQuantityRemaining() != null ? latest.getQuantityRemaining() : 0;
-            latest.setQuantityRemaining(current + remaining);
-            inventoryBatchRepository.save(latest);
+            ProductVariant variant = latest.getVariant();
+            InventoryBatch restockBatch = InventoryBatch.builder()
+                    .variant(variant)
+                    .batchCode(generateUniqueBatchCode(variant) + "-RT")
+                    .supplierName(latest.getSupplierName() != null ? latest.getSupplierName() : "Hoàn nhập kho nội bộ")
+                    .quantityImported(remaining)
+                    .quantityRemaining(remaining)
+                    .unitCost(latest.getUnitCost() != null ? latest.getUnitCost() : BigDecimal.ZERO)
+                    .poNumber("HOAN-KHO")
+                    .paymentStatus("PAID")
+                    .isQuarantined(false)
+                    .receivedDate(Instant.now())
+                    .build();
+            inventoryBatchRepository.save(restockBatch);
         }
+        // SD-08.15. void / SD-12.45. void
     }
 
     private String resolveCurrentActor() {
@@ -373,6 +449,7 @@ public class InventoryServiceImpl implements InventoryService {
         return "ADMIN";
     }
 
+    // SD-14.32. getTransactions(variantId, pageable)
     @Override
     public PaginatedResponse<InventoryTransactionResponse> getTransactions(
             Long productId,
@@ -387,14 +464,18 @@ public class InventoryServiceImpl implements InventoryService {
         Specification<InventoryAuditLog> spec = InventoryTransactionSpecification.filterTransactions(
                 productId, variantId, type, startDate, endDate);
         
+        // SD-14.33. findByVariantIdOrderByCreatedAtDesc(id) / SD-14.34. Page
         Page<InventoryAuditLog> transactionPage = inventoryAuditLogRepository.findAll(spec, pageable);
         Page<InventoryTransactionResponse> responsePage = transactionPage.map(this::mapToResponse);
+        // SD-14.35. PaginatedResponse
         return PaginatedResponse.from(responsePage);
     }
 
+    // SD-15.3. createBatch(request)
     @Override
     @Transactional
     public BatchResponse createBatch(CreateBatchRequest request) {
+        // SD-15.4. existsByBatchCode(batchCode) / SD-15.5. boolean
         if (inventoryBatchRepository.existsByBatchCode(request.getBatchCode())) {
             throw new ConflictException("Mã lô hàng này đã tồn tại: " + request.getBatchCode());
         }
@@ -428,10 +509,12 @@ public class InventoryServiceImpl implements InventoryService {
                 .receivedDate(Instant.now())
                 .build();
 
+        // SD-15.6. save(batch) / SD-15.7. savedBatch
         batch = inventoryBatchRepository.save(batch);
 
         // Tăng số lượng tồn kho
         variant.setStockQuantity(variant.getStockQuantity() + request.getQuantityImported());
+        // SD-15.8. save(variant) / SD-15.9. savedVariant
         productVariantRepository.save(variant);
 
         // Ghi nhận Audit Log
@@ -445,7 +528,40 @@ public class InventoryServiceImpl implements InventoryService {
                 .build();
         inventoryAuditLogRepository.save(auditLog);
 
+        // SD-15.10. BatchResponse
         return BatchResponse.fromEntity(batch);
+    }
+
+    // SD-15.15. updateBatchDocument(id, request)
+    @Override
+    @Transactional
+    public BatchResponse updateBatchDocument(Long batchId, UpdateBatchDocumentRequest request) {
+        InventoryBatch batch = inventoryBatchRepository.findById(batchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lô hàng", "id", batchId));
+
+        if (request.getSupplierName() != null) {
+            String trimmedSupplier = request.getSupplierName().trim();
+            if (trimmedSupplier.isEmpty()) {
+                throw new BadRequestException("Tên nhà cung cấp không được để trống.");
+            }
+            batch.setSupplierName(trimmedSupplier);
+        }
+        if (request.getPoNumber() != null) {
+            String trimmedPo = request.getPoNumber().trim();
+            batch.setPoNumber(trimmedPo.isEmpty() ? null : trimmedPo);
+        }
+        if (request.getInvoiceNumber() != null) {
+            String trimmedInvoice = request.getInvoiceNumber().trim();
+            batch.setInvoiceNumber(trimmedInvoice.isEmpty() ? null : trimmedInvoice);
+        }
+        if (request.getPaymentStatus() != null && !request.getPaymentStatus().isBlank()) {
+            batch.setPaymentStatus(normalizePaymentStatus(request.getPaymentStatus()));
+        }
+
+        // SD-15.16. save(batch) / SD-15.17. savedBatch
+        InventoryBatch saved = inventoryBatchRepository.save(batch);
+        // SD-15.18. BatchResponse
+        return BatchResponse.fromEntity(saved);
     }
 
     @Override
@@ -471,6 +587,7 @@ public class InventoryServiceImpl implements InventoryService {
         return PaginatedResponse.from(batchPage.map(BatchResponse::fromEntity));
     }
 
+    // SD-15.33. toggleQuarantine(id, request)
     @Override
     @Transactional
     public BatchResponse toggleQuarantine(Long batchId, boolean isQuarantined, String reason, String actor) {
@@ -480,6 +597,7 @@ public class InventoryServiceImpl implements InventoryService {
         boolean currentlyQuarantined = Boolean.TRUE.equals(batch.getIsQuarantined());
         batch.setIsQuarantined(isQuarantined);
         batch.setQuarantineReason(isQuarantined ? reason : null);
+        // SD-15.34. save(batch) / SD-15.35. savedBatch
         InventoryBatch saved = inventoryBatchRepository.save(batch);
 
         ProductVariant variant = productVariantRepository.findByIdWithLock(batch.getVariant().getId())
@@ -497,6 +615,7 @@ public class InventoryServiceImpl implements InventoryService {
                 variant.setStockQuantity(currentStock + batchRemaining);
                 quantityChanged = batchRemaining;
             }
+            // SD-15.36. save(variant) / SD-15.37. savedVariant
             productVariantRepository.save(variant);
         }
 
@@ -514,39 +633,51 @@ public class InventoryServiceImpl implements InventoryService {
                 .build();
         inventoryAuditLogRepository.save(auditLog);
 
+        // SD-15.38. BatchResponse
         return BatchResponse.fromEntity(saved);
     }
 
+    // SD-15.23. traceBatch(query)
     @Override
     public BatchTraceabilityResponse traceBatch(String query) {
         if (query == null || query.trim().isBlank()) {
-            throw new BadRequestException("Vui lòng cung cấp mã lô, mã đơn hàng hoặc mã RMA để truy xuất.");
+            throw new BadRequestException("Vui lòng cung cấp mã lô, mã đơn hàng hoặc mã phiếu đổi trả để truy xuất.");
         }
         String cleanQuery = query.trim();
 
         InventoryBatch batch = null;
 
-        // 1. Thử tìm theo batch_code chính xác
-        batch = inventoryBatchRepository.findByBatchCode(cleanQuery).orElse(null);
-
-        // 2. Thử tìm theo ID nếu là số
-        if (batch == null) {
-            try {
-                Long id = Long.parseLong(cleanQuery);
-                batch = inventoryBatchRepository.findById(id).orElse(null);
-            } catch (NumberFormatException ignored) {}
+        // 0. Hỗ trợ tiền tố phiếu đổi trả rõ ràng (VD: #12, DT-12, RMA-12)
+        String upperQuery = cleanQuery.toUpperCase(Locale.ROOT);
+        if (upperQuery.startsWith("#") || upperQuery.startsWith("DT-") || upperQuery.startsWith("RMA-")) {
+            String digits = cleanQuery.replaceAll("[^0-9]", "");
+            if (!digits.isEmpty()) {
+                try {
+                    Long returnId = Long.parseLong(digits);
+                    OrderReturn rma = orderReturnRepository.findById(returnId).orElse(null);
+                    if (rma != null && rma.getItems() != null && !rma.getItems().isEmpty()) {
+                        OrderItem orderItem = rma.getItems().get(0).getOrderItem();
+                        if (orderItem != null && orderItem.getProductVariant() != null) {
+                            List<InventoryBatch> batches = inventoryBatchRepository
+                                    .findByVariantIdOrderByReceivedDateDescIdDesc(orderItem.getProductVariant().getId());
+                            if (!batches.isEmpty()) {
+                                batch = batches.get(0);
+                            }
+                        }
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
         }
 
-        // 3. Thử tìm qua Order Code hoặc Order ID
+        // 1. Thử tìm theo batch_code chính xác
+        // SD-15.24. findByBatchCode(query) / SD-15.25. Optional
         if (batch == null) {
-            Order order = null;
-            try {
-                Long orderId = Long.parseLong(cleanQuery);
-                order = orderRepository.findById(orderId).orElse(null);
-            } catch (NumberFormatException ignored) {}
-            if (order == null) {
-                order = orderRepository.findByOrderCode(cleanQuery).orElse(null);
-            }
+            batch = inventoryBatchRepository.findByBatchCode(cleanQuery).orElse(null);
+        }
+
+        // 2. Thử tìm theo Order Code chính xác (VD: PS-...)
+        if (batch == null) {
+            Order order = orderRepository.findByOrderCode(cleanQuery).orElse(null);
             if (order != null && order.getItems() != null && !order.getItems().isEmpty()) {
                 OrderItem firstItem = order.getItems().get(0);
                 if (firstItem.getProductVariant() != null) {
@@ -559,11 +690,11 @@ public class InventoryServiceImpl implements InventoryService {
             }
         }
 
-        // 4. Thử tìm qua RMA ID
+        // 3. Nếu là số thuần: thử tìm theo Phiếu đổi trả -> Đơn hàng -> ID lô hàng
         if (batch == null) {
             try {
-                Long rmaId = Long.parseLong(cleanQuery);
-                OrderReturn rma = orderReturnRepository.findById(rmaId).orElse(null);
+                Long numericId = Long.parseLong(cleanQuery);
+                OrderReturn rma = orderReturnRepository.findById(numericId).orElse(null);
                 if (rma != null && rma.getItems() != null && !rma.getItems().isEmpty()) {
                     OrderItem orderItem = rma.getItems().get(0).getOrderItem();
                     if (orderItem != null && orderItem.getProductVariant() != null) {
@@ -574,6 +705,22 @@ public class InventoryServiceImpl implements InventoryService {
                         }
                     }
                 }
+                if (batch == null) {
+                    Order order = orderRepository.findById(numericId).orElse(null);
+                    if (order != null && order.getItems() != null && !order.getItems().isEmpty()) {
+                        OrderItem firstItem = order.getItems().get(0);
+                        if (firstItem.getProductVariant() != null) {
+                            List<InventoryBatch> batches = inventoryBatchRepository
+                                    .findByVariantIdOrderByReceivedDateDescIdDesc(firstItem.getProductVariant().getId());
+                            if (!batches.isEmpty()) {
+                                batch = batches.get(0);
+                            }
+                        }
+                    }
+                }
+                if (batch == null) {
+                    batch = inventoryBatchRepository.findById(numericId).orElse(null);
+                }
             } catch (NumberFormatException ignored) {}
         }
 
@@ -583,8 +730,16 @@ public class InventoryServiceImpl implements InventoryService {
 
         ProductVariant variant = batch.getVariant();
         Long variantId = variant.getId();
+        List<BatchResponse> allVariantBatches = inventoryBatchRepository
+                .findByVariantIdOrderByReceivedDateDescIdDesc(variantId)
+                .stream()
+                .sorted(Comparator.comparing(InventoryBatch::getReceivedDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(InventoryBatch::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(BatchResponse::fromEntity)
+                .toList();
 
         // Lấy danh sách RMA liên quan đến biến thể này
+        // SD-15.46. findByProductVariantId(variantId) / SD-15.47. List
         List<OrderReturn> rmaList = orderReturnRepository.findByProductVariantId(variantId);
         List<BatchTraceabilityResponse.TraceabilityRmaItem> rmaItems = new ArrayList<>();
         int totalRmaDefects = 0;
@@ -652,6 +807,7 @@ public class InventoryServiceImpl implements InventoryService {
         }
 
         // Lấy danh sách đơn hàng đã xuất biến thể này
+        // SD-15.26. findByProductVariantIdWithOrder(variantId) / SD-15.27. List
         List<OrderItem> orderItems = orderItemRepository.findByProductVariantIdWithOrder(variantId, PageRequest.of(0, 20));
         List<BatchTraceabilityResponse.TraceabilityOrderItem> orderResponses = new ArrayList<>();
         int totalShipped = 0;
@@ -672,8 +828,10 @@ public class InventoryServiceImpl implements InventoryService {
                     .build());
         }
 
+        // SD-15.28. BatchTraceabilityResponse
         return BatchTraceabilityResponse.builder()
                 .batch(BatchResponse.fromEntity(batch))
+                .batches(allVariantBatches)
                 .totalShipped(totalShipped)
                 .totalRemaining(batch.getQuantityRemaining())
                 .totalRmaDefects(totalRmaDefects)
@@ -684,14 +842,17 @@ public class InventoryServiceImpl implements InventoryService {
                 .build();
     }
 
+    // SD-15.43. generateSupplierClaim(id)
     @Override
     public SupplierClaimResponse generateSupplierClaim(Long batchId, String actor) {
+        // SD-15.44. findById(id) / SD-15.45. Optional
         InventoryBatch batch = inventoryBatchRepository.findById(batchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lô hàng", "id", batchId));
 
         ProductVariant variant = batch.getVariant();
         Product product = variant != null ? variant.getProduct() : null;
 
+        // SD-15.46. findByProductVariantId(variantId) / SD-15.47. List
         BatchTraceabilityResponse trace = traceBatch(batch.getBatchCode());
         int defectCustomerCount = trace.getTotalRmaDefects();
         int quarantinedCount = Boolean.TRUE.equals(batch.getIsQuarantined()) && batch.getQuantityRemaining() != null
@@ -705,10 +866,11 @@ public class InventoryServiceImpl implements InventoryService {
         String settlementMethod = isPaid ? "CASH_REFUND_OR_REPLACEMENT" : "DEBIT_NOTE_OFFSET";
         String legalNotice = isPaid
                 ? "Lô hàng đã thanh toán 100%. Căn cứ biên bản kiểm định chất lượng, PeakSneaker yêu cầu Nhà cung cấp giao bù lô hàng mới trong vòng 7 ngày làm việc hoặc hoàn trả trực tiếp số tiền bồi hoàn vào tài khoản ngân hàng."
-                : "Lô hàng hiện đang trong thời gian giữ công nợ. Căn cứ biên bản kiểm định, PeakSneaker thông báo xuất Biên bản giảm trừ công nợ (Debit Note), khấu trừ trực tiếp số tiền bồi hoàn vào đợt thanh toán công nợ tiếp theo.";
+                : "Lô hàng hiện đang trong thời gian công nợ chưa thanh toán. Căn cứ biên bản kiểm định, PeakSneaker thông báo lập biên bản giảm trừ công nợ, khấu trừ trực tiếp số tiền bồi hoàn vào đợt thanh toán công nợ tiếp theo.";
 
         String claimNumber = "CLAIM-" + batch.getBatchCode() + "-" + (System.currentTimeMillis() % 10000);
 
+        // SD-15.48. SupplierClaimResponse
         return SupplierClaimResponse.builder()
                 .claimNumber(claimNumber)
                 .generatedAt(Instant.now())
@@ -846,6 +1008,7 @@ public class InventoryServiceImpl implements InventoryService {
         return getInventoryForecast(days, null, null, search, brandId, categoryId, forecastStatus, sortBy, page, size);
     }
 
+    // SD-16.3. getInventoryForecast(days, filter)
     @Override
     public PaginatedResponse<InventoryForecastItemResponse> getInventoryForecast(
             int days,
@@ -860,6 +1023,7 @@ public class InventoryServiceImpl implements InventoryService {
             int size
     ) {
         int safeDays = days <= 0 ? 30 : Math.min(days, 366);
+        // SD-16.6. calculateSalesVelocityAndRiskTier()
         List<InventoryForecastItemResponse> allItems = computeAllForecastItems(safeDays, startDate, endDate);
 
         String normalizedSearch = search != null && !search.isBlank()
@@ -890,6 +1054,7 @@ public class InventoryServiceImpl implements InventoryService {
                 pageContent,
                 PageRequest.of(safePage, safeSize),
                 filtered.size());
+        // SD-16.7. PaginatedResponse
         return PaginatedResponse.from(resultPage);
     }
 
@@ -981,6 +1146,7 @@ public class InventoryServiceImpl implements InventoryService {
         return toSave.size();
     }
 
+    // SD-16.6. calculateSalesVelocityAndRiskTier()
     private List<InventoryForecastItemResponse> computeAllForecastItems(int days, LocalDate startDate, LocalDate endDate) {
         int effectiveDays = days <= 0 ? 30 : Math.min(days, 366);
         List<Object[]> rawSales;
@@ -1007,13 +1173,14 @@ public class InventoryServiceImpl implements InventoryService {
             }
         }
 
-        Map<Long, InventoryBatch> latestBatchByVariantId = new HashMap<>();
-        for (InventoryBatch batch : inventoryBatchRepository.findAll(Sort.by(Sort.Direction.DESC, "receivedDate"))) {
-            if (batch.getVariant() != null && batch.getVariant().getId() != null) {
-                latestBatchByVariantId.putIfAbsent(batch.getVariant().getId(), batch);
+        Map<Long, Object[]> latestBatchMetaByVariantId = new HashMap<>();
+        for (Object[] row : inventoryBatchRepository.findLatestBatchCostAndSupplier()) {
+            if (row[0] instanceof Number variantIdNum) {
+                latestBatchMetaByVariantId.putIfAbsent(variantIdNum.longValue(), row);
             }
         }
 
+        // SD-16.4. findAll(pageable) / SD-16.5. List
         List<ProductVariant> variants = productVariantRepository.findAllActiveWithProductAndImages();
 
         List<InventoryForecastItemResponse> items = new ArrayList<>();
@@ -1058,13 +1225,15 @@ public class InventoryServiceImpl implements InventoryService {
                 forecastStatus = "HEALTHY";
             }
 
-            InventoryBatch latestBatch = latestBatchByVariantId.get(variant.getId());
+            Object[] latestBatchMeta = latestBatchMetaByVariantId.get(variant.getId());
             BigDecimal retailPrice = variant.getFinalPrice() != null ? variant.getFinalPrice() : BigDecimal.ZERO;
-            BigDecimal latestUnitCost = latestBatch != null && latestBatch.getUnitCost() != null
-                    ? latestBatch.getUnitCost()
+            BigDecimal batchUnitCost = latestBatchMeta != null && latestBatchMeta[1] instanceof BigDecimal cost ? cost : null;
+            String batchSupplierName = latestBatchMeta != null && latestBatchMeta[2] instanceof String name ? name : null;
+            BigDecimal latestUnitCost = batchUnitCost != null
+                    ? batchUnitCost
                     : retailPrice.multiply(BigDecimal.valueOf(0.65)).setScale(0, RoundingMode.HALF_UP);
-            String latestSupplier = latestBatch != null && latestBatch.getSupplierName() != null
-                    ? latestBatch.getSupplierName()
+            String latestSupplier = batchSupplierName != null
+                    ? batchSupplierName
                     : (product.getBrand() != null ? product.getBrand().getName() + " Official Distribution" : "Nhà phân phối chính hãng");
 
             BigDecimal estimatedRestockCost = latestUnitCost.multiply(BigDecimal.valueOf(suggestedReorderQty));
@@ -1127,7 +1296,9 @@ public class InventoryServiceImpl implements InventoryService {
                     case "SLOW_MOVING" -> 3;
                     default -> 4;
                 })
+                .thenComparingInt(item -> item.getSoldInPeriod() > 0 ? 0 : 1)
                 .thenComparingInt(item -> item.getDaysUntilStockout() != null ? item.getDaysUntilStockout() : Integer.MAX_VALUE)
+                .thenComparing(Comparator.comparingInt(InventoryForecastItemResponse::getSoldInPeriod).reversed())
                 .thenComparingInt(InventoryForecastItemResponse::getStock);
     }
 

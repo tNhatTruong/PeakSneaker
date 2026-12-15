@@ -3,6 +3,7 @@ package com.peaksneaker.service;
 import com.peaksneaker.dto.request.CreateBatchRequest;
 import com.peaksneaker.dto.request.CreateTransactionRequest;
 import com.peaksneaker.dto.request.CreateVariantRequest;
+import com.peaksneaker.dto.request.UpdateBatchDocumentRequest;
 import com.peaksneaker.dto.response.*;
 import com.peaksneaker.enums.InventoryTransactionType;
 import com.peaksneaker.enums.InventoryStockStatus;
@@ -39,6 +40,7 @@ public interface InventoryService {
             int size
     );
     BatchResponse createBatch(CreateBatchRequest request);
+    BatchResponse updateBatchDocument(Long batchId, UpdateBatchDocumentRequest request);
     PaginatedResponse<BatchResponse> getBatches(Pageable pageable);
     PaginatedResponse<BatchResponse> getBatches(Long variantId, Pageable pageable);
     PaginatedResponse<BatchResponse> getBatchesWithFilter(String search, Long variantId, Boolean isQuarantined, Pageable pageable);
@@ -82,6 +84,6 @@ public interface InventoryService {
     InventoryForecastSummaryResponse getInventoryForecastSummary(int days, LocalDate startDate, LocalDate endDate);
     int syncInventoryForecastSnapshots(int days);
     List<ProductVariantResponse> getLowStockVariants(Integer threshold);
-    void deductBatchesFifo(Long variantId, int quantityToDeduct);
-    void restoreBatchesFifo(Long variantId, int quantityToRestore);
+    void deductBatches(Long variantId, int quantityToDeduct);
+    void restoreBatches(Long variantId, int quantityToRestore);
 }

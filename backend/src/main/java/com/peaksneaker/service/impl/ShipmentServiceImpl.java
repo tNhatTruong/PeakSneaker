@@ -66,6 +66,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Value("${ghn.webhook.secret:}")
     private String webhookSecret;
 
+    // SD-11.11. dispatch(orderId)
     @Override
     @Transactional
     public ShipmentResponse dispatch(Long orderId) {
@@ -79,6 +80,7 @@ public class ShipmentServiceImpl implements ShipmentService {
             throw new BadRequestException("Chỉ tạo vận đơn khi đơn hàng đã đóng gói và đang xử lý.");
         }
 
+        // SD-11.12. createOrder(payload) / SD-11.13. GhnOrderResponse
         GhnCreateOrderResult result = ghnService.createOrder(order,
                 resolveDistrictId(order), resolveWardCode(order));
         BigDecimal cod = order.getPaymentMethod() == PaymentMethod.COD
@@ -97,7 +99,9 @@ public class ShipmentServiceImpl implements ShipmentService {
         shipmentRepository.save(shipment);
         order.setGhnOrderCode(result.getProviderOrderCode());
         order.setGhnTrackingStatus(result.getProviderStatus());
+        // SD-11.14. save(order) / SD-11.15. savedOrder
         orderRepository.save(order);
+        // SD-11.16. ShipmentResponse
         return toResponse(shipment);
     }
 
@@ -117,9 +121,11 @@ public class ShipmentServiceImpl implements ShipmentService {
         return toResponse(findLatestShipment(order));
     }
 
+    // SD-11.20. processGhnWebhook(payload, secret)
     @Override
     @Transactional
     public WebhookReceiptResponse processGhnWebhook(GhnWebhookRequest request, String token) {
+        // SD-11.21. verifySecret() & checkForwardOnly()
         verifyWebhookToken(token);
         if (request.getOrderCode() == null || request.getOrderCode().isBlank()
                 || request.getStatus() == null || request.getStatus().isBlank()) {
@@ -141,6 +147,7 @@ public class ShipmentServiceImpl implements ShipmentService {
             return receipt(shipment, true, false);
         }
 
+        // SD-11.21. verifySecret() & checkForwardOnly()
         boolean applied = shipment.getLastEventAt() == null || !occurredAt.isBefore(shipment.getLastEventAt());
         ShipmentEvent event = ShipmentEvent.builder()
                 .shipment(shipment)
@@ -161,8 +168,10 @@ public class ShipmentServiceImpl implements ShipmentService {
             shipment.setLastEventAt(occurredAt);
             shipment.getOrder().setGhnTrackingStatus(normalizedStatus);
             shipmentRepository.save(shipment);
+            // SD-11.22. save(order) / SD-11.23. savedOrder
             orderRepository.save(shipment.getOrder());
         }
+        // SD-11.25. WebhookReceiptResponse
         return receipt(shipment, false, applied);
     }
 
@@ -240,7 +249,7 @@ public class ShipmentServiceImpl implements ShipmentService {
             variant.setStockQuantity(variant.getStockQuantity() + item.getQuantity());
             productVariantRepository.save(variant);
             if (inventoryService != null) {
-                inventoryService.restoreBatchesFifo(variant.getId(), item.getQuantity());
+                inventoryService.restoreBatches(variant.getId(), item.getQuantity());
             }
             inventoryAuditLogRepository.save(InventoryAuditLog.builder()
                     .variant(variant)

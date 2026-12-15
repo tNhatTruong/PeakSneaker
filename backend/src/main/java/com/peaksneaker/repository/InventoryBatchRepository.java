@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -31,4 +32,7 @@ public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, 
     Optional<InventoryBatch> findByBatchCode(String batchCode);
     boolean existsByBatchCode(String batchCode);
     long countByQuantityRemainingGreaterThanAndReceivedDateBefore(Integer quantityRemaining, Instant receivedBefore);
+
+    @Query("SELECT b.variant.id, b.unitCost, b.supplierName FROM InventoryBatch b ORDER BY b.receivedDate DESC, b.id DESC")
+    List<Object[]> findLatestBatchCostAndSupplier();
 }

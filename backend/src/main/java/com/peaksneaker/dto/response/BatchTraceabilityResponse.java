@@ -12,6 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 public class BatchTraceabilityResponse {
     private BatchResponse batch;
+    private List<BatchResponse> batches;
     private Integer totalShipped;
     private Integer totalRemaining;
     private Integer totalRmaDefects;
@@ -29,6 +30,9 @@ public class BatchTraceabilityResponse {
     }
 
     public List<BatchResponse> getBatches() {
+        if (batches != null && !batches.isEmpty()) {
+            return batches;
+        }
         return batch != null ? List.of(batch) : List.of();
     }
 
