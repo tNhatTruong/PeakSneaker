@@ -14,8 +14,10 @@ public interface OrderService {
     PaginatedResponse<OrderResponse> getOrders(Long userId, int page, int size);
     OrderResponse getOrderById(Long userId, Long orderId);
     OrderResponse cancelOrder(Long userId, Long orderId);
+    OrderResponse confirmOrderReceived(Long userId, Long orderId);
     PaginatedResponse<OrderResponse> getAllOrdersAdmin(OrderFilterDto filter, int page, int size);
     OrderResponse updateOrderStatusAdmin(Long id, OrderStatus nextStatus);
     OrderResponse getOrderByIdAdmin(Long id);
     int cancelExpiredPendingOrders();
+    int autoCompleteDeliveredOrders();
 }

@@ -51,6 +51,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final UserRepository userRepository;
     private final CloudinaryService cloudinaryService;
 
+    // SD-10.22. addOrUpdateReview(userId, request)
     @Override
     @Transactional
     public ReviewResponse addOrUpdateReview(Long userId, ReviewRequest request) {
@@ -61,7 +62,7 @@ public class ReviewServiceImpl implements ReviewService {
                 userId, request.getProductId());
         if (!hasPurchased) {
             throw new BadRequestException(
-                    "Bạn chỉ có thể đánh giá sản phẩm sau khi đã mua và nhận hàng thành công.");
+                    "Bạn chỉ có thể đánh giá sản phẩm sau khi đơn hàng đã hoàn thành.");
         }
 
         User user = userRepository.findById(userId)
@@ -100,9 +101,11 @@ public class ReviewServiceImpl implements ReviewService {
             }
         }
 
+        // SD-10.23. save(productReview) / SD-10.24. savedReview / SD-10.25. ReviewResponse
         return mapToResponse(reviewRepository.save(review));
     }
 
+    // SD-10.14. uploadReviewImages(files)
     @Override
     public List<String> uploadReviewImages(List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
@@ -117,12 +120,15 @@ public class ReviewServiceImpl implements ReviewService {
                 continue;
             }
             try {
+                // SD-10.15. upload(file)
                 String uploaded = cloudinaryService.upload(file);
+                // SD-10.16. imageUrl
                 urls.add(cloudinaryService.creteImageUrl(uploaded));
             } catch (Exception e) {
                 throw new BadRequestException("Lỗi tải ảnh đánh giá: " + e.getMessage());
             }
         }
+        // SD-10.17. List
         return urls;
     }
 
@@ -146,9 +152,11 @@ public class ReviewServiceImpl implements ReviewService {
                 .build();
     }
 
+    // SD-10.3. checkCanReview(userId, productId)
     @Override
     @Transactional(readOnly = true)
     public boolean checkCanReview(Long userId, Long productId) {
+        // SD-10.4. existsByUserIdAndProductIdAndStatusCompleted() / SD-10.5. boolean / SD-10.6. false / SD-10.9. true
         return userId != null
                 && orderRepository.existsByUserIdAndProductIdAndStatusCompleted(userId, productId);
     }
@@ -164,17 +172,21 @@ public class ReviewServiceImpl implements ReviewService {
                 .orElse(null);
     }
 
+    // SD-18.3. getAdminReviews(filters, pageable)
     @Override
     @Transactional(readOnly = true)
     public Page<ReviewResponse> getAdminReviews(String status, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(size, 1), 50), Sort.by(Sort.Direction.DESC, "createdAt"));
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status.trim())) {
+            // SD-18.4. findAll(spec, pageable) / SD-18.5. Page / SD-18.6. Page
             return reviewRepository.findByStatusOrderByCreatedAtDesc(status.trim().toUpperCase(Locale.ROOT), pageable)
                     .map(this::mapToResponse);
         }
+        // SD-18.4. findAll(spec, pageable) / SD-18.5. Page / SD-18.6. Page
         return reviewRepository.findAll(pageable).map(this::mapToResponse);
     }
 
+    // SD-18.11. replyToReview(id, reply)
     @Override
     @Transactional
     public ReviewResponse replyToReview(Long reviewId, String replyContent, Long staffUserId) {
@@ -195,9 +207,11 @@ public class ReviewServiceImpl implements ReviewService {
         review.setAdminReply(replyContent.trim());
         review.setRepliedBy(responderLabel);
         review.setRepliedAt(Instant.now());
+        // SD-18.12. save(review) / SD-18.13. savedReview / SD-18.14. ReviewResponse
         return mapToResponse(reviewRepository.save(review));
     }
 
+    // SD-18.19. updateReviewStatusAdmin(id, visible)
     @Override
     @Transactional
     public ReviewResponse updateReviewStatusAdmin(Long reviewId, String status) {
@@ -213,6 +227,7 @@ public class ReviewServiceImpl implements ReviewService {
         ProductReview review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đánh giá", "id", reviewId));
         review.setStatus(normalized);
+        // SD-18.20. save(review) / SD-18.21. savedReview / SD-18.22. ReviewResponse
         return mapToResponse(reviewRepository.save(review));
     }
 

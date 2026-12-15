@@ -49,7 +49,7 @@ public interface OrderRepository extends JpaRepository<Order, Long>, org.springf
     @Query("SELECT SUM(o.finalAmount) FROM Order o WHERE o.status = com.peaksneaker.enums.OrderStatus.COMPLETED AND o.createdAt BETWEEN :start AND :end")
     BigDecimal calculateRevenueBetween(@Param("start") Instant start, @Param("end") Instant end);
 
-    @Query("SELECT CASE WHEN COUNT(o) > 0 THEN true ELSE false END FROM Order o JOIN o.items i WHERE o.user.id = :userId AND i.productVariant.product.id = :productId AND o.status IN (com.peaksneaker.enums.OrderStatus.DELIVERED, com.peaksneaker.enums.OrderStatus.COMPLETED)")
+    @Query("SELECT CASE WHEN COUNT(o) > 0 THEN true ELSE false END FROM Order o JOIN o.items i WHERE o.user.id = :userId AND i.productVariant.product.id = :productId AND o.status = com.peaksneaker.enums.OrderStatus.COMPLETED")
     boolean existsByUserIdAndProductIdAndStatusCompleted(@Param("userId") Long userId, @Param("productId") Long productId);
 
     @Query("""
@@ -72,6 +72,23 @@ public interface OrderRepository extends JpaRepository<Order, Long>, org.springf
               )
             """)
     java.util.List<Order> findExpiredPendingOrders(@Param("cutoff") Instant cutoff);
+
+    @Query("""
+            SELECT o FROM Order o
+            WHERE o.status = com.peaksneaker.enums.OrderStatus.DELIVERED
+              AND o.deliveredAt IS NOT NULL
+              AND o.deliveredAt < :cutoff
+              AND NOT EXISTS (
+                  SELECT r FROM OrderReturn r
+                  WHERE r.order = o
+                    AND r.status IN (
+                        com.peaksneaker.enums.ReturnStatus.REQUESTED,
+                        com.peaksneaker.enums.ReturnStatus.APPROVED,
+                        com.peaksneaker.enums.ReturnStatus.GOODS_RECEIVED
+                    )
+              )
+            """)
+    java.util.List<Order> findDeliveredOrdersEligibleForAutoComplete(@Param("cutoff") Instant cutoff);
 
     @Query("""
             SELECT COALESCE(SUM(o.finalAmount), 0)

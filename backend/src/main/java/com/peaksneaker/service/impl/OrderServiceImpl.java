@@ -11,6 +11,7 @@ import com.peaksneaker.enums.InventoryChangeType;
 import com.peaksneaker.enums.OrderStatus;
 import com.peaksneaker.enums.PaymentMethod;
 import com.peaksneaker.enums.PaymentStatus;
+import com.peaksneaker.enums.ReturnStatus;
 import com.peaksneaker.enums.ShipmentStatus;
 import com.peaksneaker.exception.BadRequestException;
 import com.peaksneaker.exception.ResourceNotFoundException;
@@ -66,6 +67,7 @@ public class OrderServiceImpl implements OrderService {
     private final InventoryService inventoryService;
     private final VoucherUsageRepository voucherUsageRepository;
 
+    // SD-06.3. checkout(userId, request)
     @Override
     @Transactional
     public Order checkout(Long userId, CheckoutRequest request) {
@@ -73,6 +75,7 @@ public class OrderServiceImpl implements OrderService {
         if (checkoutKey.length() > 64) {
             throw new BadRequestException("Mã chống tạo trùng đơn hàng không được vượt quá 64 ký tự.");
         }
+        // SD-06.4. findByUserIdAndCheckoutKey(userId, key) / SD-06.5. Optional
         Order existingOrder = orderRepository.findByUserIdAndCheckoutKey(userId, checkoutKey).orElse(null);
         if (existingOrder != null) {
             return existingOrder;
@@ -90,12 +93,14 @@ public class OrderServiceImpl implements OrderService {
         }
         BigDecimal shippingFee;
         try {
+            // SD-06.6. calculateFeeAmount(districtId, wardCode) / SD-06.7. BigDecimal shippingFee
             shippingFee = ghnService.calculateFeeAmount(address.getDistrictId(), address.getWardCode());
         } catch (Exception ex) {
             log.warn("Không thể lấy phí GHN tự động khi checkout, áp dụng phí mặc định 30.000đ: {}", ex.getMessage());
             shippingFee = BigDecimal.valueOf(30_000);
         }
 
+        // SD-06.8. validateAndLockVoucher(code, subtotal)
         Voucher voucher = null;
         if (request.getVoucherCode() != null && !request.getVoucherCode().trim().isEmpty()) {
             voucher = voucherRepository.findByCodeWithLock(request.getVoucherCode().trim().toUpperCase(Locale.ROOT))
@@ -132,6 +137,7 @@ public class OrderServiceImpl implements OrderService {
 
         if (request.getBuyNowVariantId() != null && request.getBuyNowQuantity() != null) {
             // Mua ngay với Pessimistic Write Lock
+            // SD-06.9. findByIdWithLock(variantId) / SD-06.10. ProductVariant
             ProductVariant variant = productVariantRepository.findByIdWithLock(request.getBuyNowVariantId())
                     .orElseThrow(() -> new ResourceNotFoundException("Phân loại sản phẩm", "id", request.getBuyNowVariantId()));
 
@@ -140,13 +146,16 @@ public class OrderServiceImpl implements OrderService {
                 throw new BadRequestException("Số lượng đặt mua phải từ 1 đến 99 sản phẩm.");
             }
             if (variant.getStockQuantity() < qty) {
+                // SD-06.11. throw BadRequestException
                 throw new BadRequestException("Sản phẩm " + (variant.getProduct() != null ? variant.getProduct().getName() : "") 
                         + " (" + variant.getSku() + ") chỉ còn " + variant.getStockQuantity() + " sản phẩm, không đủ số lượng đặt.");
             }
 
             variant.setStockQuantity(variant.getStockQuantity() - qty);
+            // SD-06.14. save(variant) / SD-06.15. savedVariant
             productVariantRepository.save(variant);
-            inventoryService.deductBatchesFifo(variant.getId(), qty);
+            // SD-06.16. deductBatches(variantId, qty) / SD-06.17. void
+            inventoryService.deductBatches(variant.getId(), qty);
 
             Product product = variant.getProduct();
             String imageUrl = resolveProductImageUrl(product);
@@ -173,6 +182,7 @@ public class OrderServiceImpl implements OrderService {
             }
 
             for (CartItem cartItem : cart.getItems()) {
+                // SD-06.9. findByIdWithLock(variantId) / SD-06.10. ProductVariant
                 ProductVariant variant = productVariantRepository.findByIdWithLock(cartItem.getProductVariant().getId())
                         .orElseThrow(() -> new ResourceNotFoundException("Biến thể", "id", cartItem.getProductVariant().getId()));
 
@@ -181,13 +191,16 @@ public class OrderServiceImpl implements OrderService {
                     throw new BadRequestException("Số lượng sản phẩm trong giỏ hàng không hợp lệ (phải từ 1 đến 99).");
                 }
                 if (variant.getStockQuantity() < qty) {
+                    // SD-06.11. throw BadRequestException
                     throw new BadRequestException("Sản phẩm " + (variant.getProduct() != null ? variant.getProduct().getName() : "") 
                             + " (" + variant.getSku() + ") chỉ còn " + variant.getStockQuantity() + " sản phẩm, không đủ số lượng đặt.");
                 }
 
                 variant.setStockQuantity(variant.getStockQuantity() - qty);
+                // SD-06.14. save(variant) / SD-06.15. savedVariant
                 productVariantRepository.save(variant);
-                inventoryService.deductBatchesFifo(variant.getId(), qty);
+                // SD-06.16. deductBatches(variantId, qty) / SD-06.17. void
+                inventoryService.deductBatches(variant.getId(), qty);
 
                 Product product = variant.getProduct();
                 String imageUrl = resolveProductImageUrl(product);
@@ -223,6 +236,7 @@ public class OrderServiceImpl implements OrderService {
             voucherRepository.save(voucher);
         }
 
+        // SD-06.18. save(order) / SD-06.19. savedOrder
         Order savedOrder = orderRepository.save(order);
 
         Payment payment = Payment.builder()
@@ -262,6 +276,7 @@ public class OrderServiceImpl implements OrderService {
 
         // Gửi email hóa đơn xác nhận đơn hàng bất đồng bộ
         try {
+            // SD-06.20. sendOrderConfirmationEmail(savedOrder)
             emailService.sendOrderConfirmationEmail(user.getEmail(), savedOrder);
         } catch (Exception e) {
             log.warn("Không thể gửi email xác nhận đơn hàng: {}", e.getMessage());
@@ -270,6 +285,7 @@ public class OrderServiceImpl implements OrderService {
         return savedOrder;
     }
 
+    // SD-11.3. createOrderAdmin(request)
     @Override
     @Transactional
     public OrderResponse createOrderAdmin(AdminCreateOrderRequest request) {
@@ -356,7 +372,7 @@ public class OrderServiceImpl implements OrderService {
 
             variant.setStockQuantity(variant.getStockQuantity() - qty);
             productVariantRepository.save(variant);
-            inventoryService.deductBatchesFifo(variant.getId(), qty);
+            inventoryService.deductBatches(variant.getId(), qty);
 
             Product product = variant.getProduct();
             String imageUrl = resolveProductImageUrl(product);
@@ -389,6 +405,7 @@ public class OrderServiceImpl implements OrderService {
             voucherRepository.save(voucher);
         }
 
+        // SD-11.4. save(order) / SD-11.5. savedOrder
         Order savedOrder = orderRepository.save(order);
 
         Payment payment = Payment.builder()
@@ -427,6 +444,7 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
+        // SD-11.6. OrderResponse
         return convertToOrderResponse(savedOrder);
     }
 
@@ -467,17 +485,21 @@ public class OrderServiceImpl implements OrderService {
         return PaginatedResponse.from(responsePage);
     }
 
+    // SD-08.3. getOrderById(userId, id)
     @Override
     @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long userId, Long orderId) {
+        // SD-08.4. findById(id) / SD-08.5. Optional
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng", "id", orderId));
         if (!order.getUser().getId().equals(userId)) {
             throw new BadRequestException("Bạn không có quyền xem đơn hàng này.");
         }
+        // SD-08.6. OrderResponse
         return convertToOrderResponse(order);
     }
 
+    // SD-08.11. cancelOrder(userId, id, reason)
     @Override
     @Transactional
     public OrderResponse cancelOrder(Long userId, Long orderId) {
@@ -493,6 +515,7 @@ public class OrderServiceImpl implements OrderService {
         order.cancel();
 
         // Hoàn lại tồn kho
+        // SD-08.14. restoreBatches(variantId, qty) / SD-08.15. void
         restockOrderItems(order, "Khách hàng hủy đơn #" + order.getId(), order.getUser().getEmail());
 
         if (order.getVoucher() != null) {
@@ -504,7 +527,39 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
+        // SD-08.12. save(order) / SD-08.13. savedOrder
         Order saved = orderRepository.save(order);
+        // SD-08.16. OrderResponse
+        return convertToOrderResponse(saved);
+    }
+
+    private static final List<ReturnStatus> OPEN_RETURN_STATUSES = List.of(
+            ReturnStatus.REQUESTED,
+            ReturnStatus.APPROVED,
+            ReturnStatus.GOODS_RECEIVED
+    );
+
+    // SD-08.21. confirmOrderReceived(userId, id)
+    @Override
+    @Transactional
+    public OrderResponse confirmOrderReceived(Long userId, Long orderId) {
+        // SD-08.22. findById(id) / SD-08.23. Optional
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng", "id", orderId));
+        if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            throw new BadRequestException("Bạn không có quyền xác nhận đơn hàng này.");
+        }
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw new BadRequestException("Chỉ có thể xác nhận đã nhận hàng khi đơn hàng đang ở trạng thái Đã giao hàng.");
+        }
+        if (orderReturnRepository.existsByOrderIdAndStatusIn(orderId, OPEN_RETURN_STATUSES)) {
+            throw new BadRequestException("Không thể xác nhận hoàn thành khi đơn hàng đang có yêu cầu đổi trả chưa xử lý xong.");
+        }
+
+        order.advanceStatus(OrderStatus.COMPLETED);
+        // SD-08.24. save(order) / SD-08.25. savedOrder
+        Order saved = orderRepository.save(order);
+        // SD-08.26. OrderResponse
         return convertToOrderResponse(saved);
     }
 
@@ -605,6 +660,7 @@ public class OrderServiceImpl implements OrderService {
         return PaginatedResponse.from(responsePage);
     }
 
+    // SD-11.29. updateOrderStatusAdmin(id, request)
     @Override
     @Transactional
     public OrderResponse updateOrderStatusAdmin(Long id, OrderStatus nextStatus) {
@@ -613,6 +669,11 @@ public class OrderServiceImpl implements OrderService {
 
         if (nextStatus == null) {
             throw new BadRequestException("Trạng thái đơn hàng không hợp lệ.");
+        }
+
+        if (nextStatus == OrderStatus.COMPLETED) {
+            throw new BadRequestException(
+                    "Quản trị viên không thể tự hoàn thành đơn đã giao. Đơn hàng sẽ chuyển sang Hoàn thành khi khách hàng xác nhận đã nhận hàng hoặc tự động sau 7 ngày.");
         }
 
         if ((nextStatus == OrderStatus.SHIPPING || nextStatus == OrderStatus.DELIVERED)
@@ -638,7 +699,9 @@ public class OrderServiceImpl implements OrderService {
             order.advanceStatus(nextStatus);
         }
 
+        // SD-11.30. save(order) / SD-11.31. savedOrder
         Order saved = orderRepository.save(order);
+        // SD-11.33. OrderResponse
         return convertToOrderResponse(saved);
     }
 
@@ -659,8 +722,9 @@ public class OrderServiceImpl implements OrderService {
                     variant.setStockQuantity(variant.getStockQuantity() + item.getQuantity());
                     productVariantRepository.save(variant);
 
-                    // Hoàn lại lô hàng nhập theo FIFO
-                    inventoryService.restoreBatchesFifo(variant.getId(), item.getQuantity());
+                    // Hoàn lại số lượng vào các lô hàng nhập
+                    // SD-08.14. restoreBatches(variantId, qty) / SD-08.15. void
+                    inventoryService.restoreBatches(variant.getId(), item.getQuantity());
 
                     InventoryAuditLog auditLog = InventoryAuditLog.builder()
                             .variant(variant)
@@ -788,6 +852,34 @@ public class OrderServiceImpl implements OrderService {
                 log.error("Lỗi khi tự động hủy đơn quá hạn #{}: {}", order.getId(), ex.getMessage());
             }
         }
+        return count;
+    }
+
+    // SD-08.29. autoCompleteDeliveredOrders()
+    @Override
+    @Transactional
+    public int autoCompleteDeliveredOrders() {
+        Instant cutoff = Instant.now().minus(7, ChronoUnit.DAYS);
+        // SD-08.30. findDeliveredOrdersEligibleForAutoComplete(cutoff) / SD-08.31. List
+        List<Order> eligibleOrders = orderRepository.findDeliveredOrdersEligibleForAutoComplete(cutoff);
+        if (eligibleOrders.isEmpty()) {
+            return 0;
+        }
+
+        int count = 0;
+        for (Order order : eligibleOrders) {
+            try {
+                order.advanceStatus(OrderStatus.COMPLETED);
+                // SD-08.32. saveAll(orders) / SD-08.33. List
+                orderRepository.save(order);
+                count++;
+                log.info("Đã tự động hoàn thành đơn hàng #{} (Mã: {}) sau 7 ngày kể từ khi giao.",
+                        order.getId(), order.getOrderCode());
+            } catch (Exception ex) {
+                log.error("Lỗi khi tự động hoàn thành đơn hàng #{}: {}", order.getId(), ex.getMessage());
+            }
+        }
+        // SD-08.34. int updatedCount
         return count;
     }
 }
