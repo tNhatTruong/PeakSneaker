@@ -1,12 +1,24 @@
 import { ShoppingBag, Search, Menu, User, X, Heart, ShieldAlert } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import CartDrawer from "../customer/CartDrawer";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { isStaffOrAdminRole } from "../../services/authService";
 import logoImg from "../../assets/logo.png";
 import GlobalProductSearch from "./GlobalProductSearch";
+
+const DRAWER_BLOCKED_PATHS = new Set([
+  "/cart",
+  "/checkout",
+  "/vnpay-return",
+  "/order-success",
+  "/login",
+  "/register",
+  "/verify-otp",
+  "/forgot-password",
+]);
 
 export default function Header() {
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -18,6 +30,33 @@ export default function Header() {
 
   const isAdmin = isStaffOrAdminRole(user?.role);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (DRAWER_BLOCKED_PATHS.has(location.pathname)) {
+      setIsCartOpen(false);
+    }
+  }, [location.pathname]);
+
+  const handleCartIconClick = () => {
+    if (!isAuthenticated) {
+      toast.error("Vui lòng đăng nhập để xem giỏ hàng");
+      navigate("/login");
+      return;
+    }
+    if (location.pathname === "/cart") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (location.pathname === "/checkout" || location.pathname === "/order-success") {
+      navigate("/cart");
+      return;
+    }
+    if (DRAWER_BLOCKED_PATHS.has(location.pathname)) {
+      return;
+    }
+    setIsCartOpen(true);
+  };
 
   useEffect(() => {
     const desktopMedia = window.matchMedia("(min-width: 1280px)");
@@ -157,8 +196,6 @@ export default function Header() {
                       )}
                       <Link to="/profile" className="block px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100">Hồ sơ của tôi</Link>
                       <Link to="/orders" className="block px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100">Đơn mua</Link>
-                      <Link to="/wishlist" className="block px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100">Sản phẩm yêu thích</Link>
-                      <Link to="/cart" className="block px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100">Giỏ hàng</Link>
                       <button
                         onClick={handleLogout}
                         className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 border-t border-zinc-100"
@@ -180,13 +217,18 @@ export default function Header() {
 
               <Link
                 to="/wishlist"
-                className="hidden p-2 text-zinc-900 transition-colors hover:text-zinc-600 sm:inline-flex"
+                className="inline-flex p-2 text-zinc-900 transition-colors hover:text-zinc-600"
                 title="Sản phẩm yêu thích"
               >
                 <Heart className="h-5 w-5" />
               </Link>
 
-              <button onClick={() => setIsCartOpen(true)} className="relative p-2 text-zinc-900 hover:text-zinc-600 transition-colors" title="Giỏ hàng">
+              <button
+                type="button"
+                onClick={handleCartIconClick}
+                className="relative p-2 text-zinc-900 hover:text-zinc-600 transition-colors"
+                title={location.pathname === "/checkout" ? "Quay lại trang giỏ hàng" : "Giỏ hàng"}
+              >
                 <ShoppingBag className="h-5 w-5" />
                 {itemCount > 0 && (
                   <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-zinc-900 text-[10px] font-bold text-white">

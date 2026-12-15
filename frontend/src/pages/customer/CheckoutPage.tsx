@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { CreditCard, Banknote, MapPin, Package, ShieldCheck, X, Loader2 } from "lucide-react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { CreditCard, Banknote, MapPin, Package, ShieldCheck, X, Loader2, Ticket, Check, AlertCircle } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -9,7 +9,7 @@ import type { Province, District, Ward } from "../../services/shippingService";
 import { createAddress, getAddresses } from "../../services/addressService";
 import type { AddressResponse } from "../../services/addressService";
 import { checkout, type CheckoutRequest } from "../../services/orderService";
-import { VoucherService } from "../../services/voucherService";
+import { VoucherService, type VoucherResponse } from "../../services/voucherService";
 import PageBackButton from "../../components/common/PageBackButton";
 import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 
@@ -69,6 +69,9 @@ export default function CheckoutPage() {
   const [appliedVoucher, setAppliedVoucher] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [isCheckingVoucher, setIsCheckingVoucher] = useState(false);
+  const [availableVouchers, setAvailableVouchers] = useState<VoucherResponse[]>([]);
+  const [loadingVouchers, setLoadingVouchers] = useState(false);
+  const [showVoucherModal, setShowVoucherModal] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -120,6 +123,22 @@ export default function CheckoutPage() {
         setProvinces(res.data);
       }
     }).catch(err => console.error(err));
+
+    // Load available active vouchers so customer can pick directly on Checkout
+    setLoadingVouchers(true);
+    VoucherService.getVouchers(0, 100)
+      .then((res) => {
+        const now = Date.now();
+        const activeList = (res?.items || []).filter((voucher) => {
+          const started = !voucher.startAt || new Date(voucher.startAt).getTime() <= now;
+          const unexpired = !voucher.expireAt || new Date(voucher.expireAt).getTime() >= now;
+          const hasQuota = !voucher.usageLimit || voucher.usedCount < voucher.usageLimit;
+          return voucher.isActive && started && unexpired && hasQuota;
+        });
+        setAvailableVouchers(activeList);
+      })
+      .catch((err) => console.error("Failed to load vouchers", err))
+      .finally(() => setLoadingVouchers(false));
 
     // Load user addresses only if authenticated
     if (isAuthenticated) {
@@ -187,32 +206,90 @@ export default function CheckoutPage() {
   const cartItems = isBuyNow && buyNowItem ? [buyNowItem] : (cart?.items || []);
   const subtotal = isBuyNow && buyNowItem ? buyNowItem.price * (buyNowItem.quantity || 1) : (cart?.totalPrice || 0);
   
-  const handleApplyVoucher = async () => {
-    if (!voucherCode.trim()) {
+  const estimateVoucherDiscount = (voucher: VoucherResponse, orderSubtotal: number) => {
+    const minOrder = voucher.minOrderAmount || 0;
+    if (orderSubtotal < minOrder) return 0;
+    let discount: number;
+    if (voucher.discountType === "PERCENTAGE") {
+      discount = Math.round((orderSubtotal * voucher.discountValue) / 100);
+      if (voucher.maxDiscountAmount && discount > voucher.maxDiscountAmount) {
+        discount = voucher.maxDiscountAmount;
+      }
+    } else {
+      discount = voucher.discountValue;
+    }
+    return Math.min(discount, orderSubtotal);
+  };
+
+  const { eligibleVouchers, ineligibleVouchers } = useMemo(() => {
+    const eligible: Array<{ voucher: VoucherResponse; estimatedDiscount: number }> = [];
+    const ineligible: Array<{ voucher: VoucherResponse; missingAmount: number }> = [];
+
+    for (const voucher of availableVouchers) {
+      const minOrder = voucher.minOrderAmount || 0;
+      if (subtotal >= minOrder) {
+        eligible.push({
+          voucher,
+          estimatedDiscount: estimateVoucherDiscount(voucher, subtotal),
+        });
+      } else {
+        ineligible.push({
+          voucher,
+          missingAmount: Math.max(0, minOrder - subtotal),
+        });
+      }
+    }
+
+    eligible.sort((a, b) => {
+      if (b.estimatedDiscount !== a.estimatedDiscount) {
+        return b.estimatedDiscount - a.estimatedDiscount;
+      }
+      const expA = a.voucher.expireAt ? new Date(a.voucher.expireAt).getTime() : Number.MAX_SAFE_INTEGER;
+      const expB = b.voucher.expireAt ? new Date(b.voucher.expireAt).getTime() : Number.MAX_SAFE_INTEGER;
+      return expA - expB;
+    });
+
+    ineligible.sort((a, b) => a.missingAmount - b.missingAmount);
+    return { eligibleVouchers: eligible, ineligibleVouchers: ineligible };
+  }, [availableVouchers, subtotal]);
+
+  const applyVoucherCode = async (rawCode: string, closeModalOnSuccess = false) => {
+    const normalized = rawCode.trim().toUpperCase();
+    if (!normalized) {
       toast.error("Vui lòng nhập mã giảm giá");
       return;
     }
-    
+
     setIsCheckingVoucher(true);
     try {
-      const res = await VoucherService.checkVoucher({ code: voucherCode, subtotal });
+      const res = await VoucherService.checkVoucher({ code: normalized, subtotal });
       if (res.isValid ?? res.valid) {
-        setAppliedVoucher(voucherCode);
+        setVoucherCode(normalized);
+        setAppliedVoucher(normalized);
         setDiscountAmount(res.discountAmount);
         toast.success(res.message);
+        if (closeModalOnSuccess) {
+          setShowVoucherModal(false);
+        }
       } else {
-        setAppliedVoucher(null);
-        setDiscountAmount(0);
         toast.error(res.message);
       }
     } catch (err: unknown) {
-      setAppliedVoucher(null);
-      setDiscountAmount(0);
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       toast.error(msg || "Lỗi khi kiểm tra mã giảm giá");
     } finally {
       setIsCheckingVoucher(false);
     }
+  };
+
+  const handleApplyVoucher = async () => {
+    await applyVoucherCode(voucherCode, false);
+  };
+
+  const formatExpiryDate = (dateStr?: string) => {
+    if (!dateStr) return "Không giới hạn";
+    const date = new Date(dateStr);
+    return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
   };
 
   const removeVoucher = () => {
@@ -227,6 +304,7 @@ export default function CheckoutPage() {
 
   const formatPrice = (price: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
+  // SD-06.1. Chọn địa chỉ, mã giảm giá, COD/VNPay & Đặt hàng
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recipientName || !phone || !selectedProvince || !selectedDistrict || !selectedWard || !streetDetail) {
@@ -261,6 +339,8 @@ export default function CheckoutPage() {
 
         const addressRes = await createAddress(addressData);
         addressId = addressRes.data.id;
+        setSelectedAddressId(addressId);
+        setAddressBook((prev) => [...prev, addressRes.data]);
       }
 
       // 2. Checkout
@@ -277,22 +357,27 @@ export default function CheckoutPage() {
         checkoutReq.buyNowQuantity = buyNowState.buyNowQuantity;
       }
 
+      // SD-06.2. POST /api/v1/orders/checkout
       const checkoutRes = await checkout(checkoutReq);
       
       if (checkoutRes.data.paymentUrl) {
         setIsOrderSuccessful(true);
         toast.success("Chuyển hướng đến trang thanh toán...", { id: toastId });
+        // SD-06.26. redirect(paymentUrl)
         window.location.href = checkoutRes.data.paymentUrl;
       } else {
         setIsOrderSuccessful(true);
         toast.success("Đặt hàng thành công!", { id: toastId });
         await fetchCart(); // Cập nhật lại giỏ hàng
+        // SD-06.23. Chuyển trang Đặt hàng thành công
         navigate("/order-success", { state: { orderId: checkoutRes.data.orderId, paymentMethod } });
       }
 
-    } catch (error) {
+    } catch (error: unknown) {
       console.error(error);
-      toast.error("Đã xảy ra lỗi khi đặt hàng.", { id: toastId });
+      const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      // SD-06.12. 400 Bad Request / SD-06.13. Thông báo lỗi tại trang Thanh toán
+      toast.error(msg || "Đã xảy ra lỗi khi đặt hàng.", { id: toastId });
     } finally {
       setIsSubmitting(false);
     }
@@ -473,7 +558,21 @@ export default function CheckoutPage() {
 
               {/* Voucher Section */}
               <div className="mb-6">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900 mb-3">Mã giảm giá</h3>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900">Mã giảm giá</h3>
+                  {availableVouchers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowVoucherModal(true)}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold border border-zinc-300 px-2.5 py-1 text-zinc-800 hover:border-zinc-900 hover:bg-zinc-50 transition-colors"
+                    >
+                      <Ticket className="w-3.5 h-3.5" />
+                      {eligibleVouchers.length > 0
+                        ? `Chọn mã (${eligibleVouchers.length})`
+                        : `Xem mã (${availableVouchers.length})`}
+                    </button>
+                  )}
+                </div>
                 {!appliedVoucher ? (
                   <div className="flex gap-2">
                     <input 
@@ -481,30 +580,43 @@ export default function CheckoutPage() {
                       placeholder="Nhập mã giảm giá..." 
                       value={voucherCode}
                       onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                      className="flex-1 border border-zinc-300 px-3 py-2 text-sm uppercase focus:ring-black focus:border-black transition-colors"
+                      className="flex-1 min-w-0 border border-zinc-300 px-3 py-2 text-sm uppercase focus:ring-black focus:border-black transition-colors"
                     />
                     <button 
                       type="button"
                       onClick={handleApplyVoucher}
                       disabled={isCheckingVoucher || !voucherCode.trim()}
-                      className="bg-black text-white px-4 py-2 text-sm font-bold uppercase tracking-widest hover:bg-zinc-800 disabled:bg-zinc-400 transition-colors"
+                      className="bg-black text-white px-4 py-2 text-sm font-bold uppercase tracking-widest hover:bg-zinc-800 disabled:bg-zinc-400 transition-colors shrink-0"
                     >
                       {isCheckingVoucher ? '...' : 'Áp dụng'}
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded">
-                    <div>
-                      <span className="font-mono font-bold text-green-700">{appliedVoucher}</span>
-                      <p className="text-xs text-green-600 mt-1">Đã áp dụng thành công</p>
+                  <div className="flex items-center justify-between gap-2 p-3 bg-emerald-50 border border-emerald-200">
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold text-emerald-800">{appliedVoucher}</span>
+                      <p className="text-xs text-emerald-700 mt-0.5">
+                        Đã giảm {formatPrice(discountAmount)}
+                      </p>
                     </div>
-                    <button 
-                      type="button" 
-                      onClick={removeVoucher}
-                      className="text-red-500 hover:text-red-700 text-sm font-semibold flex items-center"
-                    >
-                      Xóa <X className="w-4 h-4 ml-1" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {eligibleVouchers.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowVoucherModal(true)}
+                          className="text-xs font-bold text-zinc-700 hover:text-black underline underline-offset-2"
+                        >
+                          Đổi mã
+                        </button>
+                      )}
+                      <button 
+                        type="button" 
+                        onClick={removeVoucher}
+                        className="text-red-600 hover:text-red-700 text-xs font-bold flex items-center"
+                      >
+                        Xóa <X className="w-3.5 h-3.5 ml-0.5" />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -519,7 +631,24 @@ export default function CheckoutPage() {
                   <span>Phí vận chuyển</span>
                   <span className="font-medium text-zinc-900">
                     {isFreeShipping ? (
-                      <span className="text-emerald-600 font-bold">Miễn phí (Đơn ≥ 2.000.000 ₫)</span>
+                      <span className="inline-flex items-center gap-1.5 text-emerald-600 font-bold">
+                        <span>Miễn phí</span>
+                        <span className="relative group inline-flex items-center">
+                          <button
+                            type="button"
+                            aria-label="Miễn phí vận chuyển cho đơn hàng từ 2.000.000 ₫"
+                            className="text-emerald-600 hover:text-emerald-800 focus:outline-none inline-flex items-center"
+                          >
+                            <AlertCircle className="w-3.5 h-3.5" />
+                          </button>
+                          <span
+                            role="tooltip"
+                            className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity absolute right-0 bottom-full mb-2 w-56 bg-zinc-900 text-white text-[11px] font-medium leading-snug px-2.5 py-1.5 shadow-lg z-20 text-left"
+                          >
+                            Miễn phí vận chuyển cho đơn hàng từ 2.000.000 ₫
+                          </span>
+                        </span>
+                      </span>
                     ) : effectiveShippingFee > 0 ? (
                       formatPrice(effectiveShippingFee)
                     ) : (
@@ -559,6 +688,149 @@ export default function CheckoutPage() {
         </div>
 
       </div>
+
+      {/* Voucher Picker Modal */}
+      {showVoucherModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => setShowVoucherModal(false)}
+        >
+          <div
+            className="bg-white max-w-xl w-full shadow-xl border border-zinc-200 overflow-hidden flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-zinc-200 flex justify-between items-center bg-zinc-50">
+              <div>
+                <h3 className="text-lg font-bold uppercase tracking-wider text-zinc-900">Chọn mã giảm giá</h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Tạm tính đơn hàng hiện tại: <span className="font-bold text-zinc-900">{formatPrice(subtotal)}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowVoucherModal(false)}
+                className="text-zinc-500 hover:text-zinc-900 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-5">
+              {loadingVouchers ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-zinc-400" />
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <h4 className="text-xs font-black uppercase tracking-wider text-zinc-900 mb-3">
+                      Đủ điều kiện áp dụng ({eligibleVouchers.length})
+                    </h4>
+                    {eligibleVouchers.length === 0 ? (
+                      <p className="text-sm text-zinc-500 border border-dashed border-zinc-200 p-4 text-center">
+                        Chưa có mã giảm giá nào đủ điều kiện cho giá trị đơn hàng hiện tại.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {eligibleVouchers.map(({ voucher, estimatedDiscount }) => {
+                          const isSelected = appliedVoucher === voucher.code;
+                          const remaining = voucher.usageLimit
+                            ? Math.max(0, voucher.usageLimit - voucher.usedCount)
+                            : null;
+                          return (
+                            <div
+                              key={voucher.id}
+                              className={`p-4 border transition-colors flex items-start justify-between gap-4 ${
+                                isSelected ? "border-zinc-900 bg-zinc-50" : "border-zinc-200 hover:border-zinc-900"
+                              }`}
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono text-sm font-black text-zinc-900">{voucher.code}</span>
+                                  <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5">
+                                    Giảm {formatPrice(estimatedDiscount)}
+                                  </span>
+                                </div>
+                                {voucher.name && (
+                                  <p className="text-sm font-semibold text-zinc-800">{voucher.name}</p>
+                                )}
+                                <p className="text-xs text-zinc-500">
+                                  {voucher.discountType === "PERCENTAGE"
+                                    ? `Giảm ${Math.round(voucher.discountValue)}%${voucher.maxDiscountAmount ? ` · Tối đa ${formatPrice(voucher.maxDiscountAmount)}` : ""}`
+                                    : `Giảm trực tiếp ${formatPrice(voucher.discountValue)}`}
+                                  {voucher.minOrderAmount > 0 ? ` · Đơn tối thiểu ${formatPrice(voucher.minOrderAmount)}` : " · Không yêu cầu đơn tối thiểu"}
+                                </p>
+                                <p className="text-[11px] text-zinc-400">
+                                  HSD: {formatExpiryDate(voucher.expireAt)}
+                                  {remaining !== null ? ` · Còn ${remaining} lượt` : ""}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={isCheckingVoucher || isSelected}
+                                onClick={() => void applyVoucherCode(voucher.code, true)}
+                                className={`px-3.5 py-2 text-xs font-bold uppercase tracking-wider shrink-0 transition-colors inline-flex items-center gap-1 ${
+                                  isSelected
+                                    ? "bg-zinc-900 text-white cursor-default"
+                                    : "border border-zinc-900 text-zinc-900 hover:bg-zinc-900 hover:text-white disabled:opacity-50"
+                                }`}
+                              >
+                                {isSelected ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5" /> Đang dùng
+                                  </>
+                                ) : (
+                                  "Áp dụng"
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {ineligibleVouchers.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-black uppercase tracking-wider text-zinc-400 mb-3">
+                        Chưa đạt đơn tối thiểu ({ineligibleVouchers.length})
+                      </h4>
+                      <div className="space-y-2.5">
+                        {ineligibleVouchers.map(({ voucher, missingAmount }) => (
+                          <div
+                            key={voucher.id}
+                            className="p-3.5 border border-zinc-200 bg-zinc-50/70 opacity-70 flex items-start justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-xs font-black text-zinc-700">{voucher.code}</span>
+                                <span className="text-[11px] font-semibold text-zinc-500">
+                                  {voucher.discountType === "PERCENTAGE"
+                                    ? `Giảm ${Math.round(voucher.discountValue)}%`
+                                    : `Giảm ${formatPrice(voucher.discountValue)}`}
+                                </span>
+                              </div>
+                              <p className="text-xs text-zinc-500">
+                                Đơn tối thiểu {formatPrice(voucher.minOrderAmount)} · HSD: {formatExpiryDate(voucher.expireAt)}
+                              </p>
+                              <p className="text-xs font-semibold text-amber-700">
+                                Mua thêm {formatPrice(missingAmount)} để áp dụng mã này
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 shrink-0 pt-1">
+                              Chưa đủ
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Address Book Modal */}
       {showAddressModal && (

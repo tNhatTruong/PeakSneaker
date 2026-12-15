@@ -38,11 +38,12 @@ export const CartService = {
     return response.data as CartItemResponse;
   },
 
-  updateCartItem: async (itemId: number, quantity: number) => {
-    const response = await apiClient.put<ApiResponse<CartItemResponse>>(`/cart/items/${itemId}`, {
-      quantity
+  updateCartItem: async (itemId: number, quantity: number, variantId?: number) => {
+    const response = await apiClient.put<ApiResponse<CartResponse>>(`/cart/items/${itemId}`, {
+      quantity,
+      ...(variantId != null ? { variantId } : {}),
     });
-    return response.data as CartItemResponse;
+    return response.data as CartResponse;
   },
 
   removeCartItem: async (itemId: number) => {
