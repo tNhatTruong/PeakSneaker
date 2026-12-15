@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Boxes,
   CalendarDays,
-  ChevronDown,
   CircleX,
   CircleDollarSign,
   Download,
@@ -36,6 +35,7 @@ import AdminDateRangeFilter from "../../components/admin/AdminDateRangeFilter";
 import AdminMetricCard, { type AdminMetricTone } from "../../components/admin/AdminMetricCard";
 import AdminPanel from "../../components/admin/AdminPanel";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
+import AdminStickyFilter from "../../components/admin/AdminStickyFilter";
 import { useDelayedLoading } from "../../hooks/useDelayedLoading";
 import {
   createAdminDateRange,
@@ -134,7 +134,6 @@ function EmptyChart({ message }: { message: string }) {
 
 export default function AdminDashboardPage() {
   const [range, setRange] = useState<AdminDateRangeValue>(() => createAdminDateRange("thirtyDays"));
-  const [isDateFilterOpen, setDateFilterOpen] = useState(true);
   const rangeError = getAdminDateRangeError(range, 366);
   const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueChartResponse[]>([]);
@@ -149,6 +148,7 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
 
+  // SD-21.1. Mở Tổng quan & chọn khoảng ngày lọc
   const fetchData = useCallback(async () => {
     const requestId = ++requestIdRef.current;
 
@@ -164,7 +164,9 @@ export default function AdminDashboardPage() {
       setError(null);
       const periodParams = { from: range.from, to: range.to };
       const [summaryResponse, chartResponse] = await Promise.all([
+        // SD-21.2. GET /api/v1/admin/dashboard/summary
         AdminDashboardService.getSummary(periodParams),
+        // SD-21.12. GET /api/v1/admin/dashboard/revenue-chart
         AdminDashboardService.getRevenueChart(periodParams),
       ]);
 
@@ -172,11 +174,13 @@ export default function AdminDashboardPage() {
         AdminOrderService.getOrders({ page: 0, size: 5 }),
         AdminOrderService.getOrders({ status: "PENDING", page: 0, size: 1 }),
         AdminReturnsService.getReturns({ status: "REQUESTED", page: 0, size: 1 }),
+        // SD-21.8. findAll(pageable) / SD-21.9. Page
         AdminBatchesService.getAuditLogs({ page: 0, size: 8 }),
       ]);
 
       if (requestId !== requestIdRef.current) return;
 
+      // SD-21.18. Hiển thị 6 KPI, biểu đồ & cảnh báo
       setSummary(summaryResponse);
       setRevenueData(chartResponse);
       setHasPartialData(
@@ -213,6 +217,7 @@ export default function AdminDashboardPage() {
     void fetchData();
   }, [fetchData]);
 
+  // SD-21.19. Nhấn Xuất báo cáo CSV
   const exportDashboardCsv = useCallback(() => {
     if (!summary) return;
     const rows = [
@@ -229,6 +234,7 @@ export default function AdminDashboardPage() {
       ["Ngày", "Doanh thu"],
       ...revenueData.map((item) => [item.date, item.revenue]),
     ];
+    // SD-21.20. Tải tệp CSV UTF-8 BOM theo kỳ lọc
     const csv = `\uFEFF${rows.map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
@@ -401,23 +407,13 @@ export default function AdminDashboardPage() {
         }
       />
 
-      <div className="sticky -top-3 z-30 -mx-1 bg-slate-50/95 px-1 pb-2 backdrop-blur-sm sm:-top-4 lg:-top-5 print:static print:mx-0 print:bg-transparent print:p-0 print:backdrop-blur-none">
-        <AdminPanel
-          title={(
-            <button type="button" onClick={() => setDateFilterOpen((current) => !current)} className="flex min-w-0 items-center gap-2 py-3 text-left" aria-expanded={isDateFilterOpen}>
-              <CalendarDays className="h-4 w-4 shrink-0 text-blue-600" />
-              <span>Kỳ báo cáo</span>
-              <span className="hidden truncate text-xs font-semibold text-slate-400 sm:inline">{getAdminDateRangeLabel(range)}</span>
-            </button>
-          )}
-          action={(
-            <button type="button" onClick={() => setDateFilterOpen((current) => !current)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-700" aria-label={isDateFilterOpen ? "Thu gọn bộ lọc thời gian" : "Mở bộ lọc thời gian"}>
-              <ChevronDown className={`h-4 w-4 transition-transform ${isDateFilterOpen ? "rotate-180" : ""}`} />
-            </button>
-          )}
-          headerClassName="min-h-12 py-0 print:hidden"
-          contentClassName={isDateFilterOpen ? "p-3" : "hidden"}
-        >
+      <AdminStickyFilter
+        title="Kỳ báo cáo"
+        subtitle={getAdminDateRangeLabel(range)}
+        icon={<CalendarDays className="h-4 w-4 shrink-0 text-blue-600" />}
+        className="print:hidden"
+      >
+        <div className="p-3">
           <AdminDateRangeFilter
             value={range}
             onChange={setRange}
@@ -427,8 +423,8 @@ export default function AdminDashboardPage() {
             variant="toolbar"
             className="print:hidden"
           />
-        </AdminPanel>
-      </div>
+        </div>
+      </AdminStickyFilter>
 
       <AdminPanel
         title="Ưu tiên hôm nay"

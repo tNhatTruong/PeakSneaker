@@ -19,7 +19,7 @@ import { type CategoryResponse } from '../../services/categoryService';
 import { ProductService, type ProductResponse, type ProductDetailResponse } from '../../services/productService';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
-import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
+import AdminStickyFilter from '../../components/admin/AdminStickyFilter';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 
@@ -357,6 +357,7 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
     setPreviews((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  // SD-13.1. Điền form sản phẩm, biến thể & chọn ảnh / SD-13.13. Chỉnh sửa form sản phẩm & nhấn Lưu
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -394,11 +395,14 @@ function ProductModal({ mode, initial, silhouettes, categories, onSuccess, onClo
       };
 
       if (mode === 'create') {
+        // SD-13.2. POST /api/v1/products/admin
         await AdminProductService.createProduct(payload, images);
       } else {
+        // SD-13.14. PUT /api/v1/products/admin/{id}
         await AdminProductService.updateProduct(initial!.id, payload, images);
       }
       previews.forEach(URL.revokeObjectURL);
+      // SD-13.12. Hiển thị sản phẩm mới / SD-13.24. Làm mới bảng sản phẩm
       onSuccess();
     } catch (err: unknown) {
       setError(getErrorMessage(err));
@@ -886,7 +890,6 @@ export default function AdminProductsPage() {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [draftFilters, setDraftFilters] = useState<ProductFilters>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<ProductFilters>(EMPTY_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [filterError, setFilterError] = useState('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
@@ -1087,15 +1090,19 @@ export default function AdminProductsPage() {
   const handleModalSuccess = () => {
     setShowModal(false);
     setEditDetail(null);
+    // SD-13.12. Hiển thị sản phẩm mới / SD-13.24. Làm mới bảng sản phẩm
     fetchProducts(appliedSearch, page, pageSize, sort, appliedFilters);
   };
 
   // Soft delete
+  // SD-13.25. Bật/tắt hiển thị sản phẩm
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
+      // SD-13.26. PATCH /api/v1/products/admin/{id}/visibility
       await AdminProductService.updateVisibility(deleteTarget.id, false);
+      // SD-13.32. Cập nhật nhãn Đang bán / Đang ẩn
       setViewDetail((current) => current?.id === deleteTarget.id ? { ...current, isDeleted: true } : current);
       setDeleteTarget(null);
       toast.success('Đã ẩn sản phẩm khỏi cửa hàng.');
@@ -1107,9 +1114,12 @@ export default function AdminProductsPage() {
     }
   };
 
+  // SD-13.25. Bật/tắt hiển thị sản phẩm
   const restoreProduct = async (product: ProductResponse) => {
     try {
+      // SD-13.26. PATCH /api/v1/products/admin/{id}/visibility
       await AdminProductService.updateVisibility(product.id, true);
+      // SD-13.32. Cập nhật nhãn Đang bán / Đang ẩn
       setViewDetail((current) => current?.id === product.id ? { ...current, isDeleted: false } : current);
       toast.success('Đã hiển thị lại sản phẩm.');
       fetchProducts(appliedSearch, page, pageSize, sort, appliedFilters);
@@ -1196,16 +1206,10 @@ export default function AdminProductsPage() {
 
       <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:items-start">
       <div className="min-w-0 space-y-3">
-      <div className="z-30 -mx-1 bg-slate-50 px-1 pb-2 2xl:sticky 2xl:-top-5">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <AdminFilterHeader
-            isOpen={filtersOpen}
-            onToggle={() => setFiltersOpen((open) => !open)}
-            activeCount={activeFilterCount}
-            onReset={clearFilters}
-          />
-
-          {filtersOpen && (
+      <AdminStickyFilter
+        activeCount={activeFilterCount}
+        onReset={clearFilters}
+      >
             <form onSubmit={handleSearch} className="space-y-4 p-4">
             <div className="flex flex-col gap-3 lg:flex-row">
               <div className="relative min-w-0 flex-1">
@@ -1284,9 +1288,7 @@ export default function AdminProductsPage() {
 
             {filterError && <p className="text-sm font-semibold text-red-600">{filterError}</p>}
             </form>
-          )}
-        </section>
-      </div>
+      </AdminStickyFilter>
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">

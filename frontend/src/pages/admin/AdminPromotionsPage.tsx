@@ -20,7 +20,8 @@ import {
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
-import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
+import AdminStickyFilter from '../../components/admin/AdminStickyFilter';
+import { AdminDatePresetBar } from '../../components/admin/AdminDateRangeFilter';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
@@ -137,7 +138,12 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 }
 
 function DetailRow({ label, value, emphasize = false }: { label: string; value: React.ReactNode; emphasize?: boolean }) {
-  return <div className="grid grid-cols-[minmax(120px,0.8fr)_minmax(0,1.2fr)] gap-4 border-b border-slate-100 py-2.5 last:border-0"><dt className="text-xs font-semibold text-slate-500">{label}</dt><dd className={`text-right text-sm ${emphasize ? 'font-black text-slate-950' : 'font-semibold text-slate-700'}`}>{value}</dd></div>;
+  return (
+    <div className="grid grid-cols-[minmax(130px,0.92fr)_minmax(0,1.08fr)] items-baseline gap-3 border-b border-slate-100 py-2.5 last:border-0">
+      <dt className="text-xs font-semibold leading-5 text-slate-500">{label}</dt>
+      <dd className={`text-right text-[13px] leading-5 ${emphasize ? 'font-black text-slate-950' : 'font-semibold text-slate-700'}`}>{value}</dd>
+    </div>
+  );
 }
 
 export default function AdminPromotionsPage() {
@@ -145,7 +151,6 @@ export default function AdminPromotionsPage() {
   const [items, setItems] = useState<VoucherResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const showLoading = useDelayedLoading(loading);
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [draft, setDraft] = useState<FilterDraft>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<FilterDraft>(EMPTY_FILTERS);
   const [page, setPage] = useState(0);
@@ -263,11 +268,13 @@ export default function AdminPromotionsPage() {
     }
   };
 
+  // SD-17.1. Điền form mã giảm giá & nhấn Lưu / SD-17.14. Chỉnh sửa thông tin hoặc bật/tắt mã
   const submitVoucher = async (event: FormEvent) => {
     event.preventDefault();
     setEditorError('');
     if (!form.code.trim() || !form.name.trim()) {
       const msg = 'Vui lòng nhập đầy đủ mã và tên chương trình khuyến mãi.';
+      // SD-17.8. Hiển thị lỗi biểu mẫu
       setEditorError(msg);
       toast.error(msg);
       return;
@@ -313,11 +320,13 @@ export default function AdminPromotionsPage() {
         expireAt: new Date(form.expireAt).toISOString(),
         maxDiscountAmount: form.discountType === 'PERCENTAGE' ? form.maxDiscountAmount : null,
       };
+      // SD-17.2. POST /api/v1/vouchers/create / SD-17.15. PUT /api/v1/vouchers/{id}
       const saved = editingVoucher
         ? await VoucherService.updateVoucher(editingVoucher.id, payload)
         : await VoucherService.createVoucher(payload);
       toast.success(editingVoucher ? 'Đã cập nhật chương trình khuyến mãi.' : 'Đã tạo chương trình khuyến mãi.');
       setEditorOpen(false);
+      // SD-17.13. Cập nhật danh sách khuyến mãi / SD-17.23. Đồng bộ bảng & panel chi tiết
       await Promise.all([loadList(), loadCounts()]);
       if (detailId === saved.id) {
         const refreshed = await VoucherService.getVoucher(saved.id);
@@ -326,14 +335,17 @@ export default function AdminPromotionsPage() {
         setDetailId(saved.id);
       }
     } catch (error) {
+      // SD-17.7. 400 Bad Request / SD-17.8. Hiển thị lỗi biểu mẫu
       toast.error(getErrorMessage(error, 'Không thể lưu chương trình khuyến mãi.'));
     } finally {
       setSubmitting(false);
     }
   };
 
+  // SD-17.14. Chỉnh sửa thông tin hoặc bật/tắt mã
   const toggleVoucher = async (voucher: VoucherResponse) => {
     try {
+      // SD-17.15. PUT /api/v1/vouchers/{id}
       const updated = await VoucherService.updateVoucher(voucher.id, {
         ...requestFromVoucher(voucher),
         isActive: !voucher.isActive,
@@ -341,6 +353,7 @@ export default function AdminPromotionsPage() {
         expireAt: voucher.expireAt,
       });
       toast.success(voucher.isActive ? 'Đã tạm ngưng chương trình.' : 'Đã kích hoạt chương trình.');
+      // SD-17.23. Đồng bộ bảng & panel chi tiết
       setDetail((current) => (current?.voucher.id === updated.id ? { ...current, voucher: updated } : current));
       await Promise.all([loadList(), loadCounts()]);
     } catch (error) {
@@ -399,15 +412,24 @@ export default function AdminPromotionsPage() {
 
       <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:items-start">
       <div className="min-w-0 space-y-3">
-      <div className="z-30 -mx-1 bg-slate-50 px-1 pb-2 2xl:sticky 2xl:-top-5">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <AdminFilterHeader isOpen={filtersOpen} onToggle={() => setFiltersOpen((value) => !value)} activeCount={activeFilterCount} onReset={resetFilters} title="Bộ lọc & Tìm kiếm" />
-          {filtersOpen && <form onSubmit={applyFilters} className="space-y-3 p-4">
+      <AdminStickyFilter activeCount={activeFilterCount} onReset={resetFilters} title="Bộ lọc & Tìm kiếm">
+          <form onSubmit={applyFilters} className="space-y-3 p-4">
             <div className="grid gap-3 lg:grid-cols-[minmax(320px,1.6fr)_minmax(160px,0.6fr)_minmax(160px,0.6fr)]">
               <label><FieldLabel>Tìm kiếm</FieldLabel><div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={draft.query} onChange={(event) => setDraft((current) => ({ ...current, query: event.target.value }))} placeholder="Tìm mã, tên chương trình hoặc mô tả..." className="h-10 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" /></div></label>
               <label><FieldLabel>Từ ngày</FieldLabel><input type="date" value={draft.fromDate} onChange={(event) => setDraft((current) => ({ ...current, fromDate: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" /></label>
               <label><FieldLabel>Đến ngày</FieldLabel><input type="date" value={draft.toDate} onChange={(event) => setDraft((current) => ({ ...current, toDate: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" /></label>
             </div>
+            <AdminDatePresetBar
+              from={draft.fromDate}
+              to={draft.toDate}
+              allowAll
+              onSelect={(next) => {
+                const updated = { ...draft, fromDate: next.from, toDate: next.to };
+                setDraft(updated);
+                setApplied(updated);
+                setPage(0);
+              }}
+            />
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
               <label><FieldLabel>Trạng thái</FieldLabel><select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value as FilterDraft['status'] }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none"><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang hoạt động</option><option value="UPCOMING">Sắp bắt đầu</option><option value="EXPIRED">Đã hết hạn</option><option value="PAUSED">Tạm ngưng</option></select></label>
               <label><FieldLabel>Loại khuyến mãi</FieldLabel><select value={draft.discountType} onChange={(event) => setDraft((current) => ({ ...current, discountType: event.target.value as FilterDraft['discountType'] }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none"><option value="">Tất cả loại</option><option value="PERCENTAGE">Giảm theo phần trăm</option><option value="FIXED_AMOUNT">Giảm số tiền cố định</option></select></label>
@@ -415,9 +437,8 @@ export default function AdminPromotionsPage() {
               <label><FieldLabel>Kênh áp dụng</FieldLabel><select value={draft.applicationChannel} onChange={(event) => setDraft((current) => ({ ...current, applicationChannel: event.target.value as FilterDraft['applicationChannel'] }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none"><option value="">Tất cả kênh</option><option value="WEB">Website</option></select></label>
               <button type="submit" className="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-950 px-5 text-sm font-bold text-white hover:bg-slate-800"><Search className="h-4 w-4" />Áp dụng</button>
             </div>
-          </form>}
-        </section>
-      </div>
+          </form>
+      </AdminStickyFilter>
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-slate-200 p-3 xl:flex-row xl:items-center xl:justify-between">
@@ -434,8 +455,19 @@ export default function AdminPromotionsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] table-fixed text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-wide text-slate-500"><tr><th className="w-[14%] px-4 py-3">Mã khuyến mãi</th><th className="w-[20%] px-4 py-3">Tên chương trình</th><th className="w-[11%] px-4 py-3">Loại</th><th className="w-[10%] px-4 py-3">Giảm giá</th><th className="w-[17%] px-4 py-3">Điều kiện áp dụng</th><th className="w-[14%] px-4 py-3">Thời gian</th><th className="w-[8%] px-4 py-3">Lượt dùng</th><th className="w-[12%] px-4 py-3">Trạng thái</th></tr></thead>
+          <table className="w-full min-w-[1000px] table-fixed text-left text-xs">
+            <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="w-[13%] whitespace-nowrap px-3 py-3">Mã khuyến mãi</th>
+                <th className="w-[20%] whitespace-nowrap px-3 py-3">Tên chương trình</th>
+                <th className="w-[10%] whitespace-nowrap px-3 py-3">Loại</th>
+                <th className="w-[10%] whitespace-nowrap px-3 py-3">Giảm giá</th>
+                <th className="w-[15%] whitespace-nowrap px-3 py-3">Điều kiện áp dụng</th>
+                <th className="w-[11%] whitespace-nowrap px-3 py-3">Thời gian</th>
+                <th className="w-[9%] whitespace-nowrap px-3 py-3">Lượt dùng</th>
+                <th className="w-[12%] whitespace-nowrap px-3 py-3">Trạng thái</th>
+              </tr>
+            </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && (showLoading || items.length === 0) ? (showLoading ? <tr><td colSpan={8} className="h-56 text-center text-sm font-semibold text-slate-500"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Đang tải dữ liệu...</td></tr> : <tr><td colSpan={8} className="h-56" /></tr>)
                 : items.length === 0 ? <tr><td colSpan={8} className="h-56 text-center"><TicketPercent className="mx-auto h-9 w-9 text-slate-300" /><p className="mt-3 font-bold text-slate-700">Không tìm thấy chương trình phù hợp</p><p className="mt-1 text-xs text-slate-400">Thử điều chỉnh điều kiện lọc hoặc tạo chương trình mới.</p></td></tr>
@@ -443,14 +475,35 @@ export default function AdminPromotionsPage() {
                   const used = voucher.usedCount || 0;
                   const progress = voucher.usageLimit ? Math.min(100, Math.round((used / voucher.usageLimit) * 100)) : 0;
                   return <tr key={voucher.id} onClick={() => setDetailId(voucher.id)} className={`group cursor-pointer hover:bg-blue-50/40 ${detailId === voucher.id ? 'bg-blue-50/60' : ''}`}>
-                    <td className="px-4 py-3"><button type="button" onClick={() => setDetailId(voucher.id)} className="font-black text-blue-600 hover:underline">{voucher.code}</button><p className="mt-1 text-[11px] text-slate-400">Tạo {formatDate(voucher.createdAt)}</p></td>
-                    <td className="px-4 py-3"><p className="line-clamp-2 font-bold leading-5 text-slate-900">{voucher.name}</p><p className="mt-1 line-clamp-1 text-xs text-slate-500">{voucher.description || 'Chưa có mô tả'}</p></td>
-                    <td className="px-4 py-3"><span className={`rounded-md px-2 py-1 text-[11px] font-black ${voucher.discountType === 'PERCENTAGE' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-700'}`}>{voucher.discountType === 'PERCENTAGE' ? 'Phần trăm' : 'Cố định'}</span></td>
-                    <td className="px-4 py-3 font-black text-slate-900">{voucher.discountType === 'PERCENTAGE' ? `${voucher.discountValue}%` : money.format(voucher.discountValue)}</td>
-                    <td className="px-4 py-3"><p className="text-xs font-semibold text-slate-700">Đơn từ {money.format(voucher.minOrderAmount || 0)}</p><p className="mt-1 text-[11px] text-slate-500">{voucher.applicationScope === 'ALL_PRODUCTS' ? 'Toàn bộ sản phẩm' : voucher.applicationScope}</p></td>
-                    <td className="px-4 py-3 text-xs font-semibold text-slate-600"><p>{formatDate(voucher.startAt)}</p><p className="my-0.5 text-slate-300">→</p><p>{formatDate(voucher.expireAt)}</p></td>
-                    <td className="px-4 py-3"><p className="text-xs font-black text-slate-800">{number.format(used)} / {voucher.usageLimit ? number.format(voucher.usageLimit) : '∞'}</p>{voucher.usageLimit && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${progress}%` }} /></div>}</td>
-                    <td className="px-4 py-3"><StatusBadge status={voucher.status} /></td>
+                    <td className="px-3 py-3">
+                      <button type="button" onClick={() => setDetailId(voucher.id)} className="whitespace-nowrap font-black text-blue-600 hover:underline">{voucher.code}</button>
+                      <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400">Tạo {formatDate(voucher.createdAt)}</p>
+                    </td>
+                    <td className="px-3 py-3">
+                      <p className="line-clamp-1 font-bold leading-5 text-slate-900" title={voucher.name}>{voucher.name}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-slate-500" title={voucher.description || undefined}>{voucher.description || 'Chưa có mô tả'}</p>
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-black ${voucher.discountType === 'PERCENTAGE' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-700'}`}>
+                        {voucher.discountType === 'PERCENTAGE' ? 'Phần trăm' : 'Cố định'}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 font-black text-slate-900">
+                      {voucher.discountType === 'PERCENTAGE' ? `${voucher.discountValue}%` : money.format(voucher.discountValue)}
+                    </td>
+                    <td className="px-3 py-3">
+                      <p className="whitespace-nowrap text-xs font-semibold text-slate-700">Đơn từ {money.format(voucher.minOrderAmount || 0)}</p>
+                      <p className="mt-1 whitespace-nowrap text-[11px] text-slate-500">{voucher.applicationScope === 'ALL_PRODUCTS' ? 'Toàn bộ sản phẩm' : voucher.applicationScope}</p>
+                    </td>
+                    <td className="px-3 py-3 text-xs font-semibold text-slate-600">
+                      <p className="whitespace-nowrap">{formatDate(voucher.startAt)}</p>
+                      <p className="mt-1 whitespace-nowrap text-slate-500"><span className="mr-1 text-slate-300">→</span>{formatDate(voucher.expireAt)}</p>
+                    </td>
+                    <td className="px-3 py-3">
+                      <p className="whitespace-nowrap text-xs font-black text-slate-800">{number.format(used)} / {voucher.usageLimit ? number.format(voucher.usageLimit) : '∞'}</p>
+                      {voucher.usageLimit && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${progress}%` }} /></div>}
+                    </td>
+                    <td className="px-3 py-3"><StatusBadge status={voucher.status} /></td>
                   </tr>;
                 })}
             </tbody>
@@ -515,11 +568,11 @@ export default function AdminPromotionsPage() {
                 <section>
                   <h3 className="flex items-center gap-2 text-xs font-black text-slate-950"><Layers className="h-4 w-4 text-blue-600" />Phạm vi & Quy tắc áp dụng</h3>
                   <dl className="mt-2">
-                    <DetailRow label="Phạm vi sản phẩm" value="Toàn bộ sản phẩm (ALL_PRODUCTS)" />
-                    <DetailRow label="Kênh áp dụng" value="Website (WEB)" />
-                    <DetailRow label="Cộng dồn voucher" value={detail.voucher.isCombinable ? 'Cho phép' : 'Không cộng dồn (1 mã/đơn)'} />
-                    <DetailRow label="Hoàn trả RMA" value="Khấu trừ theo tỷ lệ mặt hàng hoàn" />
-                    <DetailRow label="Hoàn lượt khi hủy đơn" value="Tự động hoàn lượt khi hủy / giao thất bại" />
+                    <DetailRow label="Phạm vi sản phẩm" value="Toàn bộ sản phẩm" />
+                    <DetailRow label="Kênh áp dụng" value="Website" />
+                    <DetailRow label="Cộng dồn voucher" value={detail.voucher.isCombinable ? 'Cho phép cộng dồn' : 'Không cộng dồn, tối đa 1 mã mỗi đơn'} />
+                    <DetailRow label="Hoàn tiền khi đổi trả" value="Khấu trừ theo tỷ lệ mặt hàng hoàn" />
+                    <DetailRow label="Hoàn lượt khi hủy đơn" value="Tự động hoàn lượt khi hủy hoặc giao thất bại" />
                   </dl>
                 </section>
               )}
@@ -570,7 +623,7 @@ export default function AdminPromotionsPage() {
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><label><FieldLabel>Đơn hàng tối thiểu</FieldLabel><input type="number" min="0" value={form.minOrderAmount} onChange={(event) => setForm((current) => ({ ...current, minOrderAmount: Number(event.target.value) }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none" /></label><label><FieldLabel>Tổng lượt sử dụng</FieldLabel><input type="number" min="1" value={form.usageLimit ?? ''} onChange={(event) => setForm((current) => ({ ...current, usageLimit: event.target.value ? Number(event.target.value) : null }))} placeholder="Không giới hạn" className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none" /></label><label><FieldLabel>Lượt dùng mỗi khách *</FieldLabel><input required type="number" min="1" value={form.perUserLimit} onChange={(event) => setForm((current) => ({ ...current, perUserLimit: Number(event.target.value) }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none" /></label></div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2"><label><FieldLabel>Thời gian bắt đầu *</FieldLabel><input required type="datetime-local" value={form.startAt} onChange={(event) => setForm((current) => ({ ...current, startAt: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none" /></label><label><FieldLabel>Thời gian kết thúc *</FieldLabel><input required type="datetime-local" value={form.expireAt} onChange={(event) => setForm((current) => ({ ...current, expireAt: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none" /></label></div>
               <div className="mt-4 grid gap-4 sm:grid-cols-3"><label><FieldLabel>Phạm vi áp dụng</FieldLabel><select value={form.applicationScope} disabled className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-600"><option value="ALL_PRODUCTS">Toàn bộ sản phẩm</option></select></label><label><FieldLabel>Kênh áp dụng</FieldLabel><select value={form.applicationChannel} disabled className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-600"><option value="WEB">Website</option></select></label><label><FieldLabel>Trạng thái vận hành</FieldLabel><select value={form.isActive ? 'true' : 'false'} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.value === 'true' }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold"><option value="true">Kích hoạt</option><option value="false">Tạm ngưng</option></select></label></div>
-              <div className="mt-4 flex items-start gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-800"><Check className="mt-0.5 h-4 w-4 shrink-0" /><p>Checkout hiện hỗ trợ một mã cho mỗi đơn hàng. Chương trình áp dụng trên website cho toàn bộ sản phẩm và không cộng dồn với voucher khác.</p></div>
+              <div className="mt-4 flex items-start gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-800"><Check className="mt-0.5 h-4 w-4 shrink-0" /><p>Hệ thống thanh toán hiện chỉ hỗ trợ một mã cho mỗi đơn hàng. Chương trình áp dụng trên website cho toàn bộ sản phẩm và không cộng dồn với voucher khác.</p></div>
             </form>
             <footer className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:justify-end"><button type="button" disabled={submitting} onClick={() => setEditorOpen(false)} className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700">Hủy</button><button type="submit" form="voucher-editor-form" disabled={submitting} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-950 px-5 text-sm font-bold text-white disabled:opacity-60">{submitting && <Loader2 className="h-4 w-4 animate-spin" />}{editingVoucher ? 'Lưu thay đổi' : 'Tạo chương trình'}</button></footer>
           </section>

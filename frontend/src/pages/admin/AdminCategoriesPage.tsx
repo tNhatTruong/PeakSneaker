@@ -264,36 +264,36 @@ export default function AdminCategoriesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[940px] text-left text-sm">
+          <table className="w-full min-w-[1020px] text-left text-sm">
             <thead className="border-b border-zinc-100 bg-zinc-50/80 text-zinc-500">
               <tr>
-                <th className="w-16 px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">ID</th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">Tên Danh Mục</th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">Slug</th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">Danh Mục Cha</th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">Sản phẩm</th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">Mô tả</th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider">Hiển thị</th>
-                <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wider">Hành động</th>
+                <th className="w-16 whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">ID</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Tên Danh Mục</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Slug</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Danh Mục Cha</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Sản phẩm</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Mô tả</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Hiển thị</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider">Hành động</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {loading && (showLoading || categories.length === 0) ? (
                 showLoading ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-16 text-center">
+                    <td colSpan={8} className="px-4 py-16 text-center">
                       <Loader2 className="mx-auto h-6 w-6 animate-spin text-zinc-400" />
                       <p className="mt-2 text-sm text-zinc-400">Đang tải dữ liệu...</p>
                     </td>
                   </tr>
                 ) : (
                   <tr>
-                    <td colSpan={8} className="px-6 py-16" />
+                    <td colSpan={8} className="px-4 py-16" />
                   </tr>
                 )
               ) : filteredCategories.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-16 text-center">
+                  <td colSpan={8} className="px-4 py-16 text-center">
                     <Layers className="mx-auto mb-3 h-10 w-10 text-zinc-200" />
                     <p className="text-sm font-medium text-zinc-500">Không tìm thấy danh mục phù hợp</p>
                     <p className="mt-1 text-xs text-zinc-400">Thử thay đổi từ khóa hoặc bộ lọc trạng thái.</p>
@@ -306,40 +306,40 @@ export default function AdminCategoriesPage() {
                   const canDelete = productCount === 0 && childCount === 0;
                   return (
                     <tr key={`cat-${category.id}`} className={`group transition-colors hover:bg-zinc-50/50 ${category.isActive ? "" : "bg-zinc-50/70"}`}>
-                      <td className="px-6 py-4">
+                      <td className="whitespace-nowrap px-4 py-4">
                         <span className="font-mono text-xs text-zinc-500">#{category.id}</span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="whitespace-nowrap px-4 py-4">
                         <span className="text-sm font-semibold text-zinc-900">{category.name}</span>
                         {childCount > 0 && (
                           <p className="mt-0.5 text-[11px] text-zinc-400">{childCount} danh mục con</p>
                         )}
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="rounded-md bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-500">{category.slug}</span>
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <span className="inline-block whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-500">{category.slug}</span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="whitespace-nowrap px-4 py-4">
                         {category.parentName ? (
-                          <span className="rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600">
+                          <span className="inline-flex whitespace-nowrap rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600">
                             {category.parentName}
                           </span>
                         ) : (
-                          <span className="text-xs italic text-zinc-400">Danh mục gốc</span>
+                          <span className="whitespace-nowrap text-xs italic text-zinc-400">Danh mục gốc</span>
                         )}
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700">
-                          <Package className="h-3.5 w-3.5 text-zinc-500" />
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <span className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700">
+                          <Package className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
                           {productCount} SP
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-4">
                         <span className="line-clamp-2 max-w-xs text-xs text-zinc-500">
                           {category.description || "—"}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2.5">
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <div className="flex items-center gap-2.5 whitespace-nowrap">
                           <button
                             type="button"
                             role="switch"
@@ -355,15 +355,15 @@ export default function AdminCategoriesPage() {
                               category.isActive ? "translate-x-6" : "translate-x-1"
                             }`} />
                           </button>
-                          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                          <span className={`inline-flex whitespace-nowrap items-center gap-1 text-xs font-semibold ${
                             category.isActive ? "text-emerald-700" : "text-zinc-500"
                           }`}>
-                            {category.isActive ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                            {category.isActive ? <Eye className="h-3.5 w-3.5 shrink-0" /> : <EyeOff className="h-3.5 w-3.5 shrink-0" />}
                             {category.isActive ? "Đang hiện" : "Đang ẩn"}
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="whitespace-nowrap px-4 py-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
