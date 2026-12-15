@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import AdminPagination from '../../components/admin/AdminPagination';
-import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
+import AdminStickyFilter from '../../components/admin/AdminStickyFilter';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading';
 import { AdminBrandService, type BrandResponse as AdminBrandResponse } from '../../services/admin/adminBrandService';
@@ -63,6 +63,13 @@ const EMPTY_SUMMARY: InventoryVariantSummaryResponse = {
   outOfStock: 0,
   inactive: 0,
 };
+
+const EXPORT_REASON_OPTIONS = [
+  'Hư hỏng trong kho / Xuất hủy',
+  'Điều chỉnh thiếu sau kiểm kê',
+  'Xuất trưng bày showroom / Nội bộ',
+  'Lý do khác',
+] as const;
 
 const STANDARD_EU_SHOE_SIZES = Array.from({ length: 12 }, (_, index) => String(index + 35));
 const NON_SHOE_SIZES = ['ONE SIZE', 'S', 'M', 'L', 'XL'];
@@ -135,7 +142,6 @@ export default function AdminInventoryPage() {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [draftFilters, setDraftFilters] = useState<InventoryFilters>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<InventoryFilters>(EMPTY_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [sort, setSort] = useState('createdAt-desc');
@@ -172,9 +178,14 @@ export default function AdminInventoryPage() {
   const [txForm, setTxForm] = useState({
     quantity: 1,
     note: '',
+    exportReasonCategory: EXPORT_REASON_OPTIONS[0] as string,
+    batchId: '' as string,
     batchCode: '',
     supplierName: '',
     unitCost: 0,
+    poNumber: '',
+    invoiceNumber: '',
+    paymentStatus: 'PAID' as 'PAID' | 'PENDING',
   });
   const [txError, setTxError] = useState('');
   const [submittingTx, setSubmittingTx] = useState(false);
@@ -284,14 +295,20 @@ export default function AdminInventoryPage() {
           ? `${requested.brandName} Official Distribution`
           : 'Nhà phân phối chính hãng';
         const defaultCost = Math.max(1000, Math.round((requested.finalPrice * 0.65) / 1000) * 1000);
+        const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
         setTransactionTarget(requested);
         setTxType('IMPORT');
         setTxForm({
           quantity: Number.isInteger(suggestedQty) && suggestedQty > 0 ? suggestedQty : Math.max(5, requested.safetyStockThreshold),
           note: 'Nhập bổ sung theo cảnh báo Dự báo tồn kho',
+          exportReasonCategory: EXPORT_REASON_OPTIONS[0],
+          batchId: '',
           batchCode: '',
           supplierName: defaultSupplier,
           unitCost: defaultCost,
+          poNumber: `PO-${today}`,
+          invoiceNumber: '',
+          paymentStatus: 'PAID',
         });
         setTxError('');
         setShowTxModal(true);
@@ -303,9 +320,12 @@ export default function AdminInventoryPage() {
     }
   }, [loading, requestedVariantId, searchParams, setSearchParams, variants]);
 
+  // SD-14.30. Mở tab Lịch sử biến động
   const loadDetailTransactions = useCallback((variantId: number) => {
     setLoadingDetailTransactions(true);
+    // SD-14.31. GET /api/v1/admin/inventory/transactions
     return AdminInventoryService.getTransactions({ variantId, page: 0, size: 8 })
+      // SD-14.37. Hiển thị đối soát tồn Trước / Sau
       .then((result) => setDetailTransactions(result.items ?? []))
       .catch(() => setDetailTransactions([]))
       .finally(() => setLoadingDetailTransactions(false));
@@ -313,7 +333,7 @@ export default function AdminInventoryPage() {
 
   const loadDetailBatches = useCallback((variantId: number) => {
     setLoadingDetailBatches(true);
-    return AdminBatchesService.getBatches({ variantId, page: 0, size: 10 })
+    return AdminBatchesService.getBatches({ variantId, sortDir: 'asc', page: 0, size: 20 })
       .then((result) => setDetailBatches(result.items ?? []))
       .catch(() => setDetailBatches([]))
       .finally(() => setLoadingDetailBatches(false));
@@ -452,24 +472,31 @@ export default function AdminInventoryPage() {
   };
 
   const openTransaction = (type: TransactionType, variant: InventoryVariantResponse, suggestedQuantity?: number) => {
-    const latestBatch = detailVariant?.id === variant.id && detailBatches.length > 0 ? detailBatches[0] : null;
+    const latestBatch = detailVariant?.id === variant.id && detailBatches.length > 0 ? detailBatches[detailBatches.length - 1] : null;
     const defaultSupplier = latestBatch?.supplierName
       || (variant.brandName ? `${variant.brandName} Official Distribution` : 'Nhà phân phối chính hãng');
     const defaultCost = latestBatch?.unitCost
       || Math.max(1000, Math.round((variant.finalPrice * 0.65) / 1000) * 1000);
+    const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     setTransactionTarget(variant);
     setTxType(type);
     setTxForm({
       quantity: suggestedQuantity && suggestedQuantity > 0 ? suggestedQuantity : (type === 'IMPORT' ? Math.max(5, variant.safetyStockThreshold) : 1),
       note: '',
+      exportReasonCategory: EXPORT_REASON_OPTIONS[0],
+      batchId: '',
       batchCode: '',
       supplierName: defaultSupplier,
       unitCost: defaultCost,
+      poNumber: `PO-${today}`,
+      invoiceNumber: '',
+      paymentStatus: 'PAID',
     });
     setTxError('');
     setShowTxModal(true);
   };
 
+  // SD-14.1. Điền phiếu nhập/xuất & xác nhận
   const handleCreateTransaction = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!transactionTarget) return;
@@ -481,17 +508,31 @@ export default function AdminInventoryPage() {
       setTxError(`Không đủ tồn kho để xuất. Tồn kho hiện tại: ${transactionTarget.stock}.`);
       return;
     }
+    if (txType === 'EXPORT' && !txForm.note.trim()) {
+      setTxError('Vui lòng nhập ghi chú chi tiết lý do xuất hủy / điều chỉnh kho.');
+      return;
+    }
+    const composedNote =
+      txType === 'EXPORT'
+        ? `[${txForm.exportReasonCategory}] ${txForm.note.trim()}`
+        : txForm.note.trim() || undefined;
     setSubmittingTx(true);
     try {
+      // SD-14.2. POST /api/v1/admin/inventory/transactions
       await AdminInventoryService.createTransaction({
         variantId: transactionTarget.id,
         quantity: txForm.quantity,
         type: txType,
-        note: txForm.note.trim() || undefined,
+        note: composedNote,
         batchCode: txType === 'IMPORT' && txForm.batchCode.trim() ? txForm.batchCode.trim() : undefined,
         supplierName: txType === 'IMPORT' && txForm.supplierName.trim() ? txForm.supplierName.trim() : undefined,
         unitCost: txType === 'IMPORT' && txForm.unitCost > 0 ? txForm.unitCost : undefined,
+        poNumber: txType === 'IMPORT' && txForm.poNumber.trim() ? txForm.poNumber.trim() : undefined,
+        invoiceNumber: txType === 'IMPORT' && txForm.invoiceNumber.trim() ? txForm.invoiceNumber.trim() : undefined,
+        paymentStatus: txType === 'IMPORT' ? txForm.paymentStatus : undefined,
+        batchId: txType === 'EXPORT' && txForm.batchId ? Number(txForm.batchId) : undefined,
       });
+      // SD-14.19. Cập nhật tồn kho & danh sách lô
       const delta = txType === 'IMPORT' ? txForm.quantity : -txForm.quantity;
       setDetailVariant((current) => (
         current && current.id === transactionTarget.id
@@ -499,7 +540,7 @@ export default function AdminInventoryPage() {
           : current
       ));
       setShowTxModal(false);
-      showToast(`${txType === 'IMPORT' ? 'Nhập lô hàng vào' : 'Xuất'} kho thành công.`, 'success');
+      showToast(`${txType === 'IMPORT' ? 'Nhập lô hàng vào kho' : 'Xuất hủy / điều chỉnh kho'} thành công.`, 'success');
       await Promise.all([
         loadVariants(),
         loadSummary(),
@@ -514,6 +555,7 @@ export default function AdminInventoryPage() {
     }
   };
 
+  // SD-14.20. Nhập định mức mới (0..999) & lưu
   const handleUpdateThreshold = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!detailVariant) return;
@@ -521,7 +563,9 @@ export default function AdminInventoryPage() {
     if (normalized === detailVariant.safetyStockThreshold) return;
     setSavingThreshold(true);
     try {
+      // SD-14.21. PATCH /api/v1/admin/inventory/variants/{id}/threshold
       const updated = await AdminInventoryService.updateSafetyStockThreshold(detailVariant.id, normalized);
+      // SD-14.29. Cập nhật nhãn cảnh báo tồn
       setDetailVariant(updated);
       setVariants((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       showToast('Đã cập nhật ngưỡng tồn kho an toàn.', 'success');
@@ -576,7 +620,7 @@ export default function AdminInventoryPage() {
 
       <AdminPageHeader
         title="Tồn kho & Biến thể"
-        description="Quản lý tồn kho thực tế theo SKU, ngưỡng tồn an toàn và nhập lô FIFO."
+        description="Quản lý tồn kho thực tế theo SKU, ngưỡng tồn an toàn, lô hàng nhập và điều chỉnh kiểm kê."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -605,16 +649,10 @@ export default function AdminInventoryPage() {
 
       <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:items-start">
       <div className="min-w-0 space-y-3">
-      <div className="z-30 -mx-1 bg-slate-50 px-1 pb-2 2xl:sticky 2xl:-top-5">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <AdminFilterHeader
-            isOpen={filtersOpen}
-            onToggle={() => setFiltersOpen((open) => !open)}
-            activeCount={activeFilterCount}
-            onReset={clearFilters}
-          />
-
-          {filtersOpen && (
+      <AdminStickyFilter
+        activeCount={activeFilterCount}
+        onReset={clearFilters}
+      >
             <form onSubmit={applyFilters} className="space-y-3 p-4">
               <div className="flex flex-col gap-3 lg:flex-row">
                 <label className="relative min-w-0 flex-1">
@@ -669,9 +707,7 @@ export default function AdminInventoryPage() {
                 </label>
               </div>
             </form>
-          )}
-        </section>
-      </div>
+      </AdminStickyFilter>
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto border-b border-slate-200 px-4 pb-1 pt-3 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-slate-100">
@@ -886,21 +922,6 @@ export default function AdminInventoryPage() {
 
               {detailTab === 'batches' && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Quản lý lô FIFO</p>
-                      <p className="mt-0.5 text-xs font-bold text-slate-800">{detailBatches.length} lô nhập của SKU này</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={detailVariant.productInactive}
-                      onClick={() => openTransaction('IMPORT', detailVariant)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-slate-800 disabled:opacity-40"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Nhập lô mới
-                    </button>
-                  </div>
-
                   {loadingDetailBatches ? (
                     <div className="py-10 text-center text-sm text-slate-500">
                       <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Đang tải danh sách lô...
@@ -933,7 +954,7 @@ export default function AdminInventoryPage() {
                             </div>
                             <p className="mt-2 truncate text-xs font-bold text-slate-800">{batch.supplierName}</p>
                             <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
-                              <span>Giá vốn: <strong className="text-slate-900">{formatPrice(batch.unitCost)}</strong></span>
+                              <span>Đơn giá vốn: <strong className="text-slate-900">{formatPrice(batch.unitCost)}</strong></span>
                               <span>{new Date(batch.receivedDate).toLocaleDateString('vi-VN')}</span>
                             </div>
                             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -957,7 +978,7 @@ export default function AdminInventoryPage() {
                 </div>
               )}
             </div>
-            <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 bg-white p-3"><button type="button" disabled={detailVariant.productInactive} onClick={() => openTransaction('EXPORT', detailVariant)} className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-200 px-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-40"><ArrowDownLeft className="h-4 w-4 shrink-0" /> Xuất kho</button><button type="button" disabled={detailVariant.productInactive} onClick={() => openTransaction('IMPORT', detailVariant)} className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-950 px-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40"><ArrowUpRight className="h-4 w-4 shrink-0" /> Nhập lô / Kho</button></footer>
+            <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 bg-white p-3"><button type="button" disabled={detailVariant.productInactive || detailVariant.stock <= 0} onClick={() => openTransaction('EXPORT', detailVariant)} className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-200 px-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-40"><ArrowDownLeft className="h-4 w-4 shrink-0" /> Xuất hủy / Đ.chỉnh</button><button type="button" disabled={detailVariant.productInactive} onClick={() => openTransaction('IMPORT', detailVariant)} className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-950 px-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40"><ArrowUpRight className="h-4 w-4 shrink-0" /> Nhập lô mới</button></footer>
           </section>
         </AdminDetailPanel>
       ) : (
@@ -965,8 +986,8 @@ export default function AdminInventoryPage() {
           <AdminDetailEmptyState
             icon={<ImageIcon className="h-9 w-9" />}
             title="Chưa chọn biến thể"
-            description="Chọn một biến thể trong danh sách để xem tồn kho, lô hàng FIFO và lịch sử giao dịch."
-            items={["Thuộc tính và giá bán", "Tồn kho và ngưỡng an toàn", "Chứng từ lô nhập & giá vốn FIFO"]}
+            description="Chọn một biến thể trong danh sách để xem tồn kho, lô hàng nhập và lịch sử giao dịch."
+            items={["Thuộc tính và giá bán", "Tồn kho và ngưỡng an toàn", "Chứng từ lô nhập & đơn giá vốn"]}
           />
         </AdminDetailPanel>
       )}
@@ -983,10 +1004,10 @@ export default function AdminInventoryPage() {
             <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-                  {txType === 'IMPORT' ? 'Nhập lô hàng vào kho' : 'Xuất kho / Kiểm kê'}
+                  {txType === 'IMPORT' ? 'Nhập lô hàng vào kho' : 'Xuất hủy / Điều chỉnh kiểm kê'}
                 </p>
                 <h2 className="mt-1 text-lg font-black text-slate-950">
-                  {txType === 'IMPORT' ? 'Tạo phiếu nhập kho & Lô hàng' : 'Tạo phiếu xuất kho'}
+                  {txType === 'IMPORT' ? 'Tạo phiếu nhập lô hàng mới' : 'Tạo phiếu xuất hủy / điều chỉnh giảm'}
                 </h2>
               </div>
               <button type="button" onClick={() => setShowTxModal(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100">
@@ -1028,7 +1049,7 @@ export default function AdminInventoryPage() {
                       <input
                         value={txForm.batchCode}
                         onChange={(event) => setTxForm((current) => ({ ...current, batchCode: event.target.value }))}
-                        placeholder="VD: BATCH-NK-2026-01"
+                        placeholder="Để trống để hệ thống tự sinh"
                         className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs outline-none focus:border-slate-400"
                       />
                     </label>
@@ -1042,6 +1063,76 @@ export default function AdminInventoryPage() {
                       />
                     </label>
                   </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="space-y-1">
+                      <span className="text-xs font-bold text-slate-600">Mã đơn mua (PO)</span>
+                      <input
+                        value={txForm.poNumber}
+                        onChange={(event) => setTxForm((current) => ({ ...current, poNumber: event.target.value }))}
+                        placeholder="VD: PO-2026-..."
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs outline-none focus:border-slate-400"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-xs font-bold text-slate-600">Số hóa đơn VAT</span>
+                      <input
+                        value={txForm.invoiceNumber}
+                        onChange={(event) => setTxForm((current) => ({ ...current, invoiceNumber: event.target.value }))}
+                        placeholder="VD: HD-VAT-..."
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs outline-none focus:border-slate-400"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-xs font-bold text-slate-600">Thanh toán NCC</span>
+                      <select
+                        value={txForm.paymentStatus}
+                        onChange={(event) => setTxForm((current) => ({ ...current, paymentStatus: event.target.value === 'PENDING' ? 'PENDING' : 'PAID' }))}
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold outline-none focus:border-slate-400"
+                      >
+                        <option value="PAID">Đã trả tiền NCC</option>
+                        <option value="PENDING">Chưa thanh toán</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {txType === 'EXPORT' && (
+                <div className="space-y-3 rounded-xl border border-red-100 bg-red-50/40 p-3.5">
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    Dùng cho xuất kho phi thương mại (hàng hỏng trong kho, thiếu kiểm kê, xuất trưng bày). Đơn bán khách hàng đã tự động trừ kho khi đặt hàng.
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1">
+                      <span className="text-xs font-bold text-slate-600">Phân loại lý do *</span>
+                      <select
+                        value={txForm.exportReasonCategory}
+                        onChange={(event) => setTxForm((current) => ({ ...current, exportReasonCategory: event.target.value }))}
+                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-slate-400"
+                      >
+                        {EXPORT_REASON_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-xs font-bold text-slate-600">Lô hàng cần trừ</span>
+                      <select
+                        value={txForm.batchId}
+                        onChange={(event) => setTxForm((current) => ({ ...current, batchId: event.target.value }))}
+                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-slate-400"
+                      >
+                        <option value="">Tự động trừ lô nhập sớm nhất</option>
+                        {detailBatches
+                          .filter((b) => !b.isQuarantined && b.quantityRemaining > 0)
+                          .map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {b.batchCode} (Còn {b.quantityRemaining} · {new Date(b.receivedDate).toLocaleDateString('vi-VN')})
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  </div>
                 </div>
               )}
 
@@ -1050,6 +1141,8 @@ export default function AdminInventoryPage() {
                   <span className="text-xs font-bold text-slate-600">Số lượng {txType === 'IMPORT' ? 'nhập' : 'xuất'} *</span>
                   <input
                     type="number"
+                    min={1}
+                    max={txType === 'EXPORT' ? transactionTarget.stock : undefined}
                     value={txForm.quantity}
                     onChange={(event) => {
                       setTxError('');
@@ -1060,7 +1153,7 @@ export default function AdminInventoryPage() {
                 </label>
                 {txType === 'IMPORT' && (
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-bold text-slate-600">Giá vốn / sản phẩm *</span>
+                    <span className="text-xs font-bold text-slate-600">Đơn giá vốn / 1 SP *</span>
                     <input
                       type="number"
                       min={1000}
@@ -1073,13 +1166,27 @@ export default function AdminInventoryPage() {
                 )}
               </div>
 
+              {txType === 'IMPORT' && (
+                <div className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs">
+                  <span className="font-bold text-blue-900">Tổng giá trị lô nhập dự kiến</span>
+                  <span className="font-mono text-sm font-black text-blue-700">
+                    {formatPrice(Math.max(0, txForm.quantity) * Math.max(0, txForm.unitCost))}
+                  </span>
+                </div>
+              )}
+
               <label className="block space-y-1.5">
-                <span className="text-xs font-bold text-slate-600">Lý do / Ghi chú kiểm toán</span>
+                <span className="text-xs font-bold text-slate-600">
+                  {txType === 'IMPORT' ? 'Ghi chú nhập lô' : 'Mô tả chi tiết lý do xuất *'}
+                </span>
                 <textarea
                   rows={2}
                   value={txForm.note}
-                  onChange={(event) => setTxForm((current) => ({ ...current, note: event.target.value }))}
-                  placeholder={txType === 'IMPORT' ? 'Nhập hàng định kỳ từ nhà cung cấp...' : 'Xuất hủy hàng lỗi / điều chỉnh kiểm kê...'}
+                  onChange={(event) => {
+                    setTxError('');
+                    setTxForm((current) => ({ ...current, note: event.target.value }));
+                  }}
+                  placeholder={txType === 'IMPORT' ? 'Nhập hàng định kỳ từ nhà cung cấp...' : 'VD: Hộp bị móp/giày ẩm mốc khi kiểm kho tháng 12...'}
                   className="w-full resize-none rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-slate-400"
                 />
               </label>
@@ -1096,7 +1203,7 @@ export default function AdminInventoryPage() {
                   }`}
                 >
                   {submittingTx && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {txType === 'IMPORT' ? 'Xác nhận nhập lô' : 'Xác nhận xuất kho'}
+                  {txType === 'IMPORT' ? 'Xác nhận nhập lô' : 'Xác nhận xuất hủy / điều chỉnh'}
                 </button>
               </footer>
             </form>

@@ -250,9 +250,21 @@ export interface CreateBatchPayload {
   paymentStatus?: 'PAID' | 'PENDING' | 'PARTIAL' | 'OVERDUE';
 }
 
+export interface UpdateBatchDocumentPayload {
+  supplierName?: string;
+  poNumber?: string;
+  invoiceNumber?: string;
+  paymentStatus?: 'PAID' | 'PENDING';
+}
+
 export const AdminBatchesService = {
   createBatch: async (data: CreateBatchPayload) => {
     const response = await apiClient.post<ApiResponse<BatchItem>>('/admin/batches', data);
+    return response.data as BatchItem;
+  },
+
+  updateBatchDocument: async (id: number, data: UpdateBatchDocumentPayload) => {
+    const response = await apiClient.patch<ApiResponse<BatchItem>>(`/admin/batches/${id}`, data);
     return response.data as BatchItem;
   },
 
@@ -260,6 +272,7 @@ export const AdminBatchesService = {
     search?: string;
     variantId?: number;
     isQuarantined?: boolean;
+    sortDir?: 'asc' | 'desc';
     page?: number;
     size?: number;
   }) => {

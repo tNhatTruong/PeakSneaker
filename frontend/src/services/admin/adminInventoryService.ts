@@ -18,6 +18,10 @@ export interface CreateTransactionPayload {
   unitCost?: number;
   manufacturingDate?: string;
   expiryDate?: string;
+  poNumber?: string;
+  invoiceNumber?: string;
+  paymentStatus?: 'PAID' | 'PENDING';
+  batchId?: number;
 }
 
 export interface InventoryTransactionResponse {

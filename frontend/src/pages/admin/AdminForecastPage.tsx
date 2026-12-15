@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -21,7 +21,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
-import AdminFilterHeader from '../../components/admin/AdminFilterHeader';
+import AdminStickyFilter from '../../components/admin/AdminStickyFilter';
+import { AdminDatePresetBar } from '../../components/admin/AdminDateRangeFilter';
 import AdminPagination from '../../components/admin/AdminPagination';
 import { AdminDetailEmptyState, AdminDetailPanel } from '../../components/admin/AdminDetailPanel';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading';
@@ -29,6 +30,7 @@ import { AdminBrandService, type BrandResponse as AdminBrandResponse } from '../
 import { AdminCategoryService } from '../../services/admin/adminCategoryService';
 import type { CategoryResponse } from '../../services/categoryService';
 import { AdminProductService } from '../../services/admin/adminProductService';
+import { AdminInventoryService } from '../../services/admin/adminInventoryService';
 import {
   AdminBatchesService,
   type ForecastRiskStatus,
@@ -141,7 +143,7 @@ const getForecastBadge = (status: ForecastRiskStatus, stock?: number) => {
       };
     case 'SLOW_MOVING':
       return {
-        label: 'Tồn nhiều, bán chậm',
+        label: 'Bán chậm',
         className: 'border-violet-200 bg-violet-50 text-violet-700',
         dotClass: 'bg-violet-500',
       };
@@ -158,7 +160,7 @@ const getStockoutForecastDisplay = (item: InventoryForecastItem) => {
   if (item.stock === 0) {
     return {
       title: 'Đã hết hàng',
-      subtitle: 'Kho đang trống (0 SP)',
+      subtitle: 'Kho hiện không còn hàng',
       titleClass: 'text-red-600',
       showAlertIcon: true,
     };
@@ -167,7 +169,7 @@ const getStockoutForecastDisplay = (item: InventoryForecastItem) => {
     if (item.daysUntilStockout <= 7) {
       return {
         title: `Hết sau ~${item.daysUntilStockout} ngày`,
-        subtitle: 'Nguy cơ thiếu hàng cao',
+        subtitle: 'Nguy cơ cạn kho cao',
         titleClass: 'text-red-600',
         showAlertIcon: true,
       };
@@ -175,29 +177,29 @@ const getStockoutForecastDisplay = (item: InventoryForecastItem) => {
     if (item.daysUntilStockout <= 14) {
       return {
         title: `Đủ bán ~${item.daysUntilStockout} ngày`,
-        subtitle: 'Nên chuẩn bị nhập thêm',
+        subtitle: 'Cần chuẩn bị nhập thêm',
         titleClass: 'text-amber-600',
         showAlertIcon: false,
       };
     }
     return {
       title: `Đủ bán ~${item.daysUntilStockout} ngày`,
-      subtitle: 'Theo sức mua hiện tại',
+      subtitle: 'Theo sức bán hiện tại',
       titleClass: 'text-emerald-700',
       showAlertIcon: false,
     };
   }
   if (item.stock <= item.safetyStockThreshold) {
     return {
-      title: 'Dưới mức an toàn',
-      subtitle: `Chỉ còn ${item.stock} sản phẩm`,
+      title: 'Dưới định mức',
+      subtitle: `Còn ${item.stock} sản phẩm`,
       titleClass: 'text-amber-600',
       showAlertIcon: false,
     };
   }
   return {
-    title: 'Chưa lo thiếu hàng',
-    subtitle: `Đang sẵn ${item.stock} sản phẩm`,
+    title: 'Nguồn hàng ổn định',
+    subtitle: `Sẵn ${item.stock} sản phẩm`,
     titleClass: 'text-slate-700',
     showAlertIcon: false,
   };
@@ -207,20 +209,17 @@ export default function AdminForecastPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialStatus = searchParams.get('status') || searchParams.get('forecastStatus') || '';
-  const startDateInputRef = useRef<HTMLInputElement | null>(null);
 
   const [items, setItems] = useState<InventoryForecastItem[]>([]);
   const [summary, setSummary] = useState<InventoryForecastSummary>(EMPTY_SUMMARY);
   const [loading, setLoading] = useState(true);
   const showLoading = useDelayedLoading(loading);
-  const [syncingForecast, setSyncingForecast] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [draftFilters, setDraftFilters] = useState<ForecastFilters>(() => createDefaultFilters(initialStatus));
   const [appliedFilters, setAppliedFilters] = useState<ForecastFilters>(() => createDefaultFilters(initialStatus));
-  const [filtersOpen, setFiltersOpen] = useState(true);
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
@@ -230,6 +229,14 @@ export default function AdminForecastPage() {
   const [brands, setBrands] = useState<AdminBrandResponse[]>([]);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [selectedItem, setSelectedItem] = useState<InventoryForecastItem | null>(null);
+  const [thresholdInput, setThresholdInput] = useState<string>('5');
+  const [savingThreshold, setSavingThreshold] = useState(false);
+
+  useEffect(() => {
+    if (selectedItem) {
+      setThresholdInput(String(selectedItem.safetyStockThreshold));
+    }
+  }, [selectedItem]);
 
   // Discount / Markdown state
   const [discountModalItem, setDiscountModalItem] = useState<InventoryForecastItem | null>(null);
@@ -241,11 +248,14 @@ export default function AdminForecastPage() {
     setDiscountPercentInput(20);
   };
 
+  // SD-16.20. Chọn tỷ lệ giảm (0..100%) & áp dụng
   const handleConfirmDiscount = async () => {
     if (!discountModalItem) return;
     setIsUpdatingDiscount(true);
     try {
+      // SD-16.21. PATCH /api/v1/products/admin/{id}/discount
       await AdminProductService.updateDiscount(discountModalItem.productId, discountPercentInput);
+      // SD-16.29. Cập nhật giá hiển thị sản phẩm
       toast.success(
         discountPercentInput > 0
           ? `Đã áp dụng giảm giá ${discountPercentInput}% cho sản phẩm "${discountModalItem.productName}"!`
@@ -281,6 +291,23 @@ export default function AdminForecastPage() {
     }
   }, []);
 
+  const loadForecastSummary = useCallback(async () => {
+    try {
+      const isCustomRange =
+        appliedFilters.periodPreset === 'custom' &&
+        Boolean(appliedFilters.startDate || appliedFilters.endDate);
+      const summaryResult = await AdminBatchesService.getForecastSummary({
+        days: appliedFilters.days,
+        startDate: isCustomRange ? appliedFilters.startDate || undefined : undefined,
+        endDate: isCustomRange ? appliedFilters.endDate || undefined : undefined,
+      });
+      setSummary(summaryResult ?? EMPTY_SUMMARY);
+    } catch {
+      // Giữ nguyên số liệu tổng quan trước đó nếu lỗi tạm thời
+    }
+  }, [appliedFilters.days, appliedFilters.endDate, appliedFilters.periodPreset, appliedFilters.startDate]);
+
+  // SD-16.1. Mở trang Dự báo & chọn kỳ lọc
   const loadForecastData = useCallback(async () => {
     setLoading(true);
     setErrorMessage(null);
@@ -289,31 +316,25 @@ export default function AdminForecastPage() {
         appliedFilters.periodPreset === 'custom' &&
         Boolean(appliedFilters.startDate || appliedFilters.endDate);
 
-      const [forecastResult, summaryResult] = await Promise.all([
-        AdminBatchesService.getForecast({
-          days: appliedFilters.days,
-          startDate: isCustomRange ? appliedFilters.startDate || undefined : undefined,
-          endDate: isCustomRange ? appliedFilters.endDate || undefined : undefined,
-          search: appliedSearch || undefined,
-          brandId: appliedFilters.brandId ? Number(appliedFilters.brandId) : undefined,
-          categoryId: appliedFilters.categoryId ? Number(appliedFilters.categoryId) : undefined,
-          forecastStatus: appliedFilters.forecastStatus || undefined,
-          sortBy: appliedFilters.sortBy,
-          page,
-          size: pageSize,
-        }),
-        AdminBatchesService.getForecastSummary({
-          days: appliedFilters.days,
-          startDate: isCustomRange ? appliedFilters.startDate || undefined : undefined,
-          endDate: isCustomRange ? appliedFilters.endDate || undefined : undefined,
-        }),
-      ]);
+      // SD-16.2. GET /api/v1/admin/batches/forecast
+      const forecastResult = await AdminBatchesService.getForecast({
+        days: appliedFilters.days,
+        startDate: isCustomRange ? appliedFilters.startDate || undefined : undefined,
+        endDate: isCustomRange ? appliedFilters.endDate || undefined : undefined,
+        search: appliedSearch || undefined,
+        brandId: appliedFilters.brandId ? Number(appliedFilters.brandId) : undefined,
+        categoryId: appliedFilters.categoryId ? Number(appliedFilters.categoryId) : undefined,
+        forecastStatus: appliedFilters.forecastStatus || undefined,
+        sortBy: appliedFilters.sortBy,
+        page,
+        size: pageSize,
+      });
 
+      // SD-16.9. Hiển thị danh sách theo 5 mức cảnh báo
       const fetchedItems = forecastResult.items ?? [];
       setItems(fetchedItems);
       setTotalPages(Math.max(forecastResult.totalPages ?? 1, 1));
       setTotalElements(forecastResult.totalElements ?? 0);
-      setSummary(summaryResult ?? EMPTY_SUMMARY);
 
       setSelectedItem((current) => {
         if (!current) return fetchedItems[0] ?? null;
@@ -333,6 +354,10 @@ export default function AdminForecastPage() {
   }, [loadMetadata]);
 
   useEffect(() => {
+    void loadForecastSummary();
+  }, [loadForecastSummary]);
+
+  useEffect(() => {
     void loadForecastData();
   }, [loadForecastData]);
 
@@ -343,7 +368,7 @@ export default function AdminForecastPage() {
         { value: 'CRITICAL', label: 'Cần nhập gấp', count: summary.criticalCount },
         { value: 'WARNING', label: 'Sắp hết hàng', count: summary.warningCount },
         { value: 'FAST_MOVING', label: 'Đang bán chạy', count: summary.fastMovingCount },
-        { value: 'SLOW_MOVING', label: 'Tồn nhiều, bán chậm', count: summary.slowMovingCount },
+        { value: 'SLOW_MOVING', label: 'Bán chậm', count: summary.slowMovingCount },
         { value: 'HEALTHY', label: 'Tồn kho ổn định', count: summary.healthyCount },
       ] as const,
     [summary],
@@ -389,37 +414,6 @@ export default function AdminForecastPage() {
     setPage(0);
   };
 
-  const handleChangePeriod = (days: 7 | 30 | 90) => {
-    const range = buildPresetDateRange(days);
-    const presetKey = String(days) as PeriodPreset;
-    setDraftFilters((current) => ({
-      ...current,
-      periodPreset: presetKey,
-      days,
-      startDate: range.startDate,
-      endDate: range.endDate,
-    }));
-    setAppliedFilters((current) => ({
-      ...current,
-      periodPreset: presetKey,
-      days,
-      startDate: range.startDate,
-      endDate: range.endDate,
-    }));
-    setPage(0);
-  };
-
-  const handleActivateCustomPeriod = () => {
-    setFiltersOpen(true);
-    setDraftFilters((current) => ({
-      ...current,
-      periodPreset: 'custom',
-    }));
-    window.setTimeout(() => {
-      startDateInputRef.current?.focus();
-    }, 50);
-  };
-
   const handleCustomDateChange = (field: 'startDate' | 'endDate', value: string) => {
     setDraftFilters((current) => {
       const nextStart = field === 'startDate' ? value : current.startDate;
@@ -435,22 +429,33 @@ export default function AdminForecastPage() {
     });
   };
 
-  const handleSyncForecast = async () => {
-    setSyncingForecast(true);
-    try {
-      const synced = await AdminBatchesService.syncForecastSnapshots(appliedFilters.days);
-      toast.success(`Đã đồng bộ snapshot dự báo cho ${synced} biến thể.`);
-      await loadForecastData();
-    } catch {
-      toast.error('Không thể đồng bộ snapshot dự báo tồn kho.');
-    } finally {
-      setSyncingForecast(false);
-    }
-  };
-
   const handleQuickRestock = (item: InventoryForecastItem) => {
     const qty = item.suggestedReorderQty > 0 ? item.suggestedReorderQty : Math.max(5, item.safetyStockThreshold);
     navigate(`/admin/inventory?productId=${item.productId}&variantId=${item.variantId}&action=import&suggestedQty=${qty}`);
+  };
+
+  // SD-16.10. Nhập định mức mới (0..999) & lưu
+  const handleSaveThreshold = async () => {
+    if (!selectedItem) return;
+    const parsed = Number(thresholdInput);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 999) {
+      toast.error('Định mức cảnh báo phải là số nguyên từ 0 đến 999.');
+      return;
+    }
+    if (parsed === selectedItem.safetyStockThreshold) return;
+
+    setSavingThreshold(true);
+    try {
+      // SD-16.11. PATCH /api/v1/admin/inventory/variants/{id}/threshold
+      await AdminInventoryService.updateSafetyStockThreshold(selectedItem.variantId, parsed);
+      // SD-16.19. Làm mới nhãn cảnh báo biến thể
+      toast.success(`Đã cập nhật định mức cảnh báo thành ${parsed} SP.`);
+      await Promise.all([loadForecastData(), loadForecastSummary()]);
+    } catch {
+      toast.error('Không thể cập nhật định mức cảnh báo.');
+    } finally {
+      setSavingThreshold(false);
+    }
   };
 
   return (
@@ -459,54 +464,16 @@ export default function AdminForecastPage() {
         title="Dự báo & Cảnh báo Tồn kho"
         description="Theo dõi sức mua thực tế, phát hiện sớm các mẫu giày sắp hết hàng và gợi ý số lượng cần nhập bổ sung."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
-              {([7, 30, 90] as const).map((d) => {
-                const isSelected = appliedFilters.periodPreset === String(d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => handleChangePeriod(d)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-black transition ${
-                      isSelected
-                        ? 'bg-slate-950 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    {d} ngày qua
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={handleActivateCustomPeriod}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-black transition ${
-                  appliedFilters.periodPreset === 'custom' || draftFilters.periodPreset === 'custom'
-                    ? 'bg-slate-950 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <CalendarDays className="h-3.5 w-3.5" />
-                Tùy chỉnh
-              </button>
-            </div>
-            <button
-              type="button"
-              disabled={syncingForecast}
-              onClick={() => void handleSyncForecast()}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {syncingForecast ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Đồng bộ dự báo
-            </button>
-            <button
-              type="button"
-              onClick={() => void loadForecastData()}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Làm mới
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void loadForecastSummary();
+              void loadForecastData();
+            }}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Làm mới
+          </button>
         }
       />
 
@@ -519,16 +486,10 @@ export default function AdminForecastPage() {
 
       <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:items-start">
         <div className="min-w-0 space-y-3">
-          <div className="z-30 -mx-1 bg-slate-50 px-1 pb-2 2xl:sticky 2xl:-top-5">
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <AdminFilterHeader
-                isOpen={filtersOpen}
-                onToggle={() => setFiltersOpen((open) => !open)}
-                activeCount={activeFilterCount}
-                onReset={handleResetFilters}
-              />
-
-              {filtersOpen && (
+          <AdminStickyFilter
+            activeCount={activeFilterCount}
+            onReset={handleResetFilters}
+          >
                 <form onSubmit={handleApplyFilters} className="space-y-3 p-4">
                   <div className="grid items-end gap-3 lg:grid-cols-[minmax(0,1.8fr)_minmax(150px,0.85fr)_minmax(150px,0.85fr)_auto]">
                     <label className="space-y-1.5">
@@ -547,7 +508,6 @@ export default function AdminForecastPage() {
                     <label className="space-y-1.5">
                       <span className="text-xs font-bold text-slate-500">Từ ngày</span>
                       <input
-                        ref={startDateInputRef}
                         type="date"
                         value={draftFilters.startDate}
                         max={draftFilters.endDate || maxDate}
@@ -582,6 +542,26 @@ export default function AdminForecastPage() {
                       {dateRangeError}
                     </p>
                   )}
+
+                  <AdminDatePresetBar
+                    from={draftFilters.startDate}
+                    to={draftFilters.endDate}
+                    allowAll={false}
+                    onSelect={(next) => {
+                      const computedDays = computeDaysBetween(next.from, next.to, draftFilters.days);
+                      const nextFilters: ForecastFilters = {
+                        ...draftFilters,
+                        periodPreset: 'custom',
+                        days: computedDays,
+                        startDate: next.from,
+                        endDate: next.to,
+                      };
+                      setDraftFilters(nextFilters);
+                      setAppliedFilters(nextFilters);
+                      setAppliedSearch(search.trim());
+                      setPage(0);
+                    }}
+                  />
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <label className="space-y-1.5">
@@ -632,7 +612,7 @@ export default function AdminForecastPage() {
                         <option value="CRITICAL">Cần nhập gấp</option>
                         <option value="WARNING">Sắp hết hàng</option>
                         <option value="FAST_MOVING">Đang bán chạy</option>
-                        <option value="SLOW_MOVING">Tồn nhiều, bán chậm</option>
+                        <option value="SLOW_MOVING">Bán chậm</option>
                         <option value="HEALTHY">Tồn kho ổn định</option>
                       </select>
                     </label>
@@ -657,9 +637,7 @@ export default function AdminForecastPage() {
                     </label>
                   </div>
                 </form>
-              )}
-            </section>
-          </div>
+          </AdminStickyFilter>
 
           <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto border-b border-slate-200 px-4 pb-1 pt-3 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-slate-100">
@@ -718,32 +696,32 @@ export default function AdminForecastPage() {
             </header>
 
             <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[880px] table-fixed text-left text-xs">
+              <table className="w-full min-w-[780px] table-fixed text-left text-xs">
                 <colgroup>
-                  <col className="w-[26%]" />
+                  <col className="w-[29%]" />
+                  <col className="w-[11%]" />
                   <col className="w-[15%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[15%]" />
+                  <col className="w-[16%]" />
                   <col className="w-[15%]" />
                   <col className="w-[14%]" />
                 </colgroup>
                 <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-black uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-3 py-3">Sản phẩm & Biến thể</th>
-                    <th className="px-3 py-3">Tồn kho / Tối thiểu</th>
-                    <th className="px-3 py-3">Lượng bán ({appliedFilters.days} ngày)</th>
-                    <th className="px-3 py-3">Dự báo hết hàng</th>
-                    <th className="px-3 py-3">Mức độ cảnh báo</th>
-                    <th className="px-3 py-3 text-right">Số lượng nên nhập</th>
+                    <th className="whitespace-nowrap px-2.5 py-3">Sản phẩm & Biến thể</th>
+                    <th className="whitespace-nowrap px-2.5 py-3">Tồn kho</th>
+                    <th className="whitespace-nowrap px-2.5 py-3">Sức bán</th>
+                    <th className="whitespace-nowrap px-2.5 py-3">Dự báo hết hàng</th>
+                    <th className="whitespace-nowrap px-2.5 py-3">Cảnh báo</th>
+                    <th className="whitespace-nowrap px-2.5 py-3 text-right">Gợi ý nhập</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {loading && (showLoading || items.length === 0) ? (
+                <tbody className={`divide-y divide-slate-100 transition-opacity duration-150 ${loading && items.length > 0 ? 'pointer-events-none opacity-60' : ''}`}>
+                  {loading && items.length === 0 ? (
                     showLoading ? (
                       <tr>
                         <td colSpan={6} className="px-3 py-16 text-center text-sm text-slate-500">
                           <Loader2 className="mr-2 inline h-5 w-5 animate-spin" />
-                          Đang phân tích dữ liệu dự báo tồn kho...
+                          Đang tải dữ liệu dự báo...
                         </td>
                       </tr>
                     ) : (
@@ -764,7 +742,6 @@ export default function AdminForecastPage() {
                       const badge = getForecastBadge(item.forecastStatus, item.stock);
                       const stockoutDisplay = getStockoutForecastDisplay(item);
                       const isSelected = selectedItem?.variantId === item.variantId;
-                      const diffFromMin = item.stock - item.safetyStockThreshold;
 
                       return (
                         <tr
@@ -772,7 +749,7 @@ export default function AdminForecastPage() {
                           onClick={() => setSelectedItem(item)}
                           className={`cursor-pointer transition hover:bg-blue-50/40 ${isSelected ? 'bg-blue-50/60' : ''}`}
                         >
-                          <td className="px-3 py-3">
+                          <td className="px-2.5 py-3">
                             <div className="flex min-w-0 items-center gap-2.5">
                               <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                                 {item.productImageUrl ? (
@@ -791,79 +768,71 @@ export default function AdminForecastPage() {
                             </div>
                           </td>
 
-                          <td className="px-3 py-3">
-                            <div className="flex items-baseline gap-1">
-                              <span
-                                className={`text-sm font-black ${
-                                  item.stock === 0
-                                    ? 'text-red-600'
-                                    : item.stock <= item.safetyStockThreshold
-                                      ? 'text-amber-600'
-                                      : 'text-slate-900'
-                                }`}
-                              >
-                                {item.stock}
-                              </span>
-                              <span className="text-[11px] text-slate-400">/ tối thiểu {item.safetyStockThreshold}</span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              {item.stock === 0
-                                ? `Thiếu ${item.safetyStockThreshold} SP tối thiểu`
-                                : diffFromMin < 0
-                                  ? `Thấp hơn tối thiểu ${Math.abs(diffFromMin)} SP`
-                                  : diffFromMin === 0
-                                    ? 'Đang chạm mức tối thiểu'
-                                    : `Dư +${diffFromMin} SP so với tối thiểu`}
-                            </p>
+                          <td className="px-2.5 py-3">
+                            <span
+                              className={`whitespace-nowrap text-sm font-black ${
+                                item.stock === 0
+                                  ? 'text-red-600'
+                                  : item.stock <= item.safetyStockThreshold
+                                    ? 'text-amber-600'
+                                    : 'text-slate-900'
+                              }`}
+                            >
+                              {item.stock} SP
+                            </span>
                           </td>
 
-                          <td className="px-3 py-3">
+                          <td className="px-2.5 py-3">
                             {item.soldInPeriod > 0 ? (
                               <>
-                                <p className="font-bold text-slate-900">Đã bán {item.soldInPeriod} SP</p>
-                                <p className="mt-0.5 text-[11px] text-slate-500">
-                                  Trung bình <strong className="text-slate-700">{item.dailyVelocity.toFixed(2)}</strong> SP/ngày
+                                <p className="whitespace-nowrap font-bold text-slate-900">
+                                  {item.soldInPeriod} SP <span className="font-medium text-slate-400">· {appliedFilters.days} ngày</span>
+                                </p>
+                                <p className="mt-0.5 whitespace-nowrap text-[11px] text-slate-500">
+                                  <strong className="text-slate-700">{item.dailyVelocity.toFixed(2)}</strong> SP/ngày
                                 </p>
                               </>
                             ) : (
                               <>
-                                <p className="font-semibold text-slate-500">Chưa có lượt mua</p>
-                                <p className="mt-0.5 text-[11px] text-slate-400">Trong {appliedFilters.days} ngày qua</p>
+                                <p className="whitespace-nowrap font-bold text-slate-500">0 SP</p>
+                                <p className="mt-0.5 whitespace-nowrap text-[11px] text-slate-400">
+                                  {item.stock === 0 ? 'Hết hàng trong kỳ' : 'Không có đơn trong kỳ'}
+                                </p>
                               </>
                             )}
                           </td>
 
-                          <td className="px-3 py-3">
-                            <p className={`inline-flex items-center gap-1 font-black ${stockoutDisplay.titleClass}`}>
+                          <td className="px-2.5 py-3">
+                            <p className={`inline-flex items-center gap-1 whitespace-nowrap font-black ${stockoutDisplay.titleClass}`}>
                               {stockoutDisplay.showAlertIcon && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
                               <span>{stockoutDisplay.title}</span>
                             </p>
-                            <p className="mt-0.5 text-[11px] text-slate-400">{stockoutDisplay.subtitle}</p>
+                            <p className="mt-0.5 whitespace-nowrap text-[11px] text-slate-400">{stockoutDisplay.subtitle}</p>
                           </td>
 
-                          <td className="px-3 py-3">
+                          <td className="px-2.5 py-3">
                             <span
-                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-black ${badge.className}`}
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-[11px] font-black ${badge.className}`}
                             >
                               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${badge.dotClass}`} />
                               {badge.label}
                             </span>
                           </td>
 
-                          <td className="px-3 py-3 text-right">
+                          <td className="px-2.5 py-3 text-right">
                             {item.suggestedReorderQty > 0 ? (
                               <div>
-                                <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-950 px-2.5 py-0.5 font-mono text-xs font-black text-white">
+                                <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-950 px-2 py-0.5 font-mono text-xs font-black text-white">
                                   Nhập +{item.suggestedReorderQty}
                                 </span>
-                                <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                                <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-500">
                                   {formatCurrency(item.estimatedRestockCost)}
                                 </p>
                               </div>
                             ) : item.forecastStatus === 'SLOW_MOVING' ? (
-                              <span className="text-[11px] font-bold text-violet-700">Nên giảm giá xả kho</span>
+                              <span className="whitespace-nowrap text-[11px] font-bold text-violet-700">Giảm giá xả kho</span>
                             ) : (
-                              <span className="text-[11px] font-semibold text-emerald-600">Chưa cần nhập</span>
+                              <span className="whitespace-nowrap text-[11px] font-semibold text-emerald-600">Chưa cần nhập</span>
                             )}
                           </td>
                         </tr>
@@ -874,8 +843,8 @@ export default function AdminForecastPage() {
               </table>
             </div>
 
-            <div className="divide-y divide-slate-100 lg:hidden">
-              {loading && (showLoading || items.length === 0) ? (
+            <div className={`divide-y divide-slate-100 transition-opacity duration-150 lg:hidden ${loading && items.length > 0 ? 'pointer-events-none opacity-60' : ''}`}>
+              {loading && items.length === 0 ? (
                 showLoading ? (
                   <div className="py-14 text-center text-sm text-slate-500">
                     <Loader2 className="mr-2 inline h-5 w-5 animate-spin" />
@@ -910,7 +879,7 @@ export default function AdminForecastPage() {
                         </div>
                         <p className="mt-0.5 font-mono text-xs font-bold text-blue-600">{item.sku}</p>
                         <p className="mt-1 text-xs text-slate-600">
-                          Tồn: <strong>{item.stock}</strong> (Tối thiểu {item.safetyStockThreshold}) · Bán {appliedFilters.days}N:{' '}
+                          Tồn: <strong>{item.stock}</strong> / {item.safetyStockThreshold} · Bán {appliedFilters.days} ngày:{' '}
                           <strong>{item.soldInPeriod} SP</strong>
                         </p>
                       </div>
@@ -988,21 +957,64 @@ export default function AdminForecastPage() {
                     <p className={`mt-1.5 text-2xl font-black ${selectedItem.stock === 0 ? 'text-red-600' : 'text-slate-950'}`}>
                       {selectedItem.stock}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">Tối thiểu cần giữ: {selectedItem.safetyStockThreshold}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">Định mức an toàn: {selectedItem.safetyStockThreshold} SP</p>
                   </article>
 
                   <article className="rounded-xl border border-slate-200 p-3">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                      Đã bán ({appliedFilters.days} ngày)
+                      Đã bán {appliedFilters.days} ngày qua
                     </p>
                     <p className="mt-1.5 text-2xl font-black text-blue-600">{selectedItem.soldInPeriod}</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
                       {selectedItem.soldInPeriod > 0
                         ? `~${selectedItem.dailyVelocity.toFixed(2)} SP/ngày`
-                        : 'Chưa có lượt mua'}
+                        : selectedItem.stock === 0
+                          ? 'Hết hàng trong kỳ'
+                          : 'Không có đơn trong kỳ'}
                     </p>
                   </article>
                 </div>
+
+                <section className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-black text-slate-900">Định mức cảnh báo</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">Cảnh báo sắp hết khi tồn kho ≤ ngưỡng này</p>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      max={999}
+                      step={1}
+                      value={thresholdInput}
+                      onChange={(event) => setThresholdInput(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          void handleSaveThreshold();
+                        }
+                      }}
+                      aria-label="Định mức cảnh báo tồn kho"
+                      className="h-9 w-24 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-black text-slate-900 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                    />
+                    <span className="text-xs font-semibold text-slate-500">SP</span>
+                    <button
+                      type="button"
+                      disabled={
+                        savingThreshold ||
+                        thresholdInput.trim() === '' ||
+                        Number(thresholdInput) === selectedItem.safetyStockThreshold
+                      }
+                      onClick={() => void handleSaveThreshold()}
+                      className="ml-auto inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-slate-950 px-3.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {savingThreshold && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Lưu ngưỡng
+                    </button>
+                  </div>
+                </section>
 
                 <section className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
                   <div className="flex items-center gap-2 font-black text-slate-900">
@@ -1058,8 +1070,8 @@ export default function AdminForecastPage() {
                     </p>
                   ) : selectedItem.stock <= selectedItem.safetyStockThreshold ? (
                     <p>
-                      Số lượng tồn kho hiện tại (<strong>{selectedItem.stock} SP</strong>) đã chạm hoặc thấp hơn mức an toàn tối thiểu (
-                      <strong>{selectedItem.safetyStockThreshold} SP</strong>). Nên nhập bù thêm{' '}
+                      Số lượng tồn kho hiện tại là <strong>{selectedItem.stock} SP</strong>, đã chạm hoặc thấp hơn định mức an toàn{' '}
+                      <strong>{selectedItem.safetyStockThreshold} SP</strong>. Nên nhập bù thêm{' '}
                       <strong>{selectedItem.suggestedReorderQty} sản phẩm</strong>.
                     </p>
                   ) : selectedItem.forecastStatus === 'SLOW_MOVING' ? (
@@ -1083,7 +1095,7 @@ export default function AdminForecastPage() {
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-red-700"
                     >
                       <Tag className="h-4 w-4" />
-                      Áp dụng Giảm giá Xả kho (-20%, -30%...)
+                      Áp dụng giảm giá xả kho
                     </button>
                     <Link
                       to="/admin/vouchers"
@@ -1101,7 +1113,7 @@ export default function AdminForecastPage() {
                     className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800"
                   >
                     <ArrowUpRight className="h-4 w-4" />
-                    Nhập thêm hàng ngay (+{selectedItem.suggestedReorderQty} SP)
+                    Nhập thêm +{selectedItem.suggestedReorderQty} SP ngay
                   </button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -1173,7 +1185,7 @@ export default function AdminForecastPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Chọn nhanh mức giảm giá (%)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Chọn nhanh mức giảm giá</label>
                 <div className="grid grid-cols-4 gap-2">
                   {[10, 15, 20, 30].map((preset) => (
                     <button
