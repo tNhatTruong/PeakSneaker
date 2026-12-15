@@ -70,6 +70,9 @@ class ProductionHardeningIntegrationTest {
     private OrderRepository orderRepository;
 
     @Autowired
+    private OrderReturnRepository orderReturnRepository;
+
+    @Autowired
     private InventoryService inventoryService;
 
     @Autowired
@@ -120,12 +123,12 @@ class ProductionHardeningIntegrationTest {
     private ProductRepository productRepository;
 
     @Test
-    @DisplayName("P1: Tạo đơn đặt hàng tự động khấu trừ lô hàng FIFO và hoàn trả lô khi hủy đơn")
-    void testOrderBatchFifoDeductionAndRestorationOnCancel() {
+    @DisplayName("P1: Tạo đơn đặt hàng tự động khấu trừ lô hàng và hoàn trả lô khi hủy đơn")
+    void testOrderBatchDeductionAndRestorationOnCancel() {
         Product product = productRepository.findAll().stream().findFirst().orElseThrow();
         ProductVariant variant = productVariantRepository.save(ProductVariant.builder()
                 .product(product)
-                .sku("SKU-FIFO-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
+                .sku("SKU-BATCH-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
                 .color("Đen")
                 .size("42")
                 .stockQuantity(20)
@@ -149,7 +152,7 @@ class ProductionHardeningIntegrationTest {
 
         // Admin tạo đơn hộ mua 3 sản phẩm
         AdminCreateOrderRequest request = new AdminCreateOrderRequest();
-        request.setShippingName("Khách Hàng Test FIFO");
+        request.setShippingName("Khách Hàng Test Lô Hàng");
         request.setShippingPhone("0988776655");
         request.setShippingProvince("Thành phố Hồ Chí Minh");
         request.setShippingDistrict("Quận 1");
@@ -332,12 +335,12 @@ class ProductionHardeningIntegrationTest {
     }
 
     @Test
-    @DisplayName("P0: Cart Checkout khấu trừ lô FIFO và Phong tỏa lô hàng (Quarantine) đồng bộ tồn kho biến thể")
-    void testCartCheckoutDeductsFifoAndQuarantineSyncsVariantStock() {
+    @DisplayName("P0: Cart Checkout khấu trừ lô hàng và Phong tỏa lô hàng (Quarantine) đồng bộ tồn kho biến thể")
+    void testCartCheckoutDeductsBatchesAndQuarantineSyncsVariantStock() {
         Product product = productRepository.findAll().stream().findFirst().orElseThrow();
         ProductVariant variant = productVariantRepository.save(ProductVariant.builder()
                 .product(product)
-                .sku("SKU-CART-FIFO-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
+                .sku("SKU-CART-BATCH-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
                 .color("Trắng")
                 .size("41")
                 .stockQuantity(15)
@@ -389,7 +392,7 @@ class ProductionHardeningIntegrationTest {
         Order order = orderService.checkout(customer.getId(), checkoutReq);
         assertNotNull(order.getId());
 
-        // 1. Kiểm tra cả tồn kho biến thể và tồn kho lô FIFO đều giảm 4 (từ 15 còn 11)
+        // 1. Kiểm tra cả tồn kho biến thể và tồn kho lô hàng đều giảm 4 (từ 15 còn 11)
         ProductVariant variantAfterCheckout = productVariantRepository.findById(variant.getId()).orElseThrow();
         InventoryBatch batchAfterCheckout = inventoryBatchRepository.findById(batch.getId()).orElseThrow();
         assertEquals(11, variantAfterCheckout.getStockQuantity());
@@ -453,5 +456,107 @@ class ProductionHardeningIntegrationTest {
         assertTrue(authorities.contains("PAGE_VOUCHERS"));
         assertTrue(authorities.contains("PAGE_ORDERS"));
         assertTrue(!authorities.contains("PAGE_INVENTORY"));
+    }
+
+    @Test
+    @DisplayName("Option A: Khách hàng xác nhận đã nhận hàng, chặn Admin tự hoàn thành và tự động hoàn thành sau 7 ngày")
+    void testTwoPartyOrderConfirmationAndSevenDayAutoComplete() {
+        User customer = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.USER || u.getRole() == Role.ROLE_CUSTOMER)
+                .findFirst()
+                .orElseThrow();
+
+        // 1. Đơn DELIVERED mới giao (2 ngày trước) không có phiếu đổi trả
+        Order recentDelivered = orderRepository.save(Order.builder()
+                .orderCode("PS-OPT-A-RECENT-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
+                .checkoutKey("OPT-A-R-" + UUID.randomUUID().toString().substring(0, 8))
+                .user(customer)
+                .status(OrderStatus.DELIVERED)
+                .paymentMethod(PaymentMethod.COD)
+                .paymentStatus(PaymentStatus.PAID)
+                .shippingName(customer.getFullname())
+                .shippingPhone("0901112233")
+                .shippingProvince("TP.HCM")
+                .shippingDistrict("Quận 1")
+                .shippingWard("Bến Nghé")
+                .shippingStreet("10 Lê Lợi")
+                .subtotalAmount(BigDecimal.valueOf(2_000_000))
+                .discountAmount(BigDecimal.ZERO)
+                .shippingFee(BigDecimal.ZERO)
+                .finalAmount(BigDecimal.valueOf(2_000_000))
+                .deliveredAt(Instant.now().minus(2, ChronoUnit.DAYS))
+                .build());
+
+        // 2. Đơn DELIVERED quá 7 ngày (9 ngày trước) KHÔNG có phiếu đổi trả -> phải tự động COMPLETED
+        Order overdueNoReturn = orderRepository.save(Order.builder()
+                .orderCode("PS-OPT-A-AUTO-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
+                .checkoutKey("OPT-A-A-" + UUID.randomUUID().toString().substring(0, 8))
+                .user(customer)
+                .status(OrderStatus.DELIVERED)
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentStatus(PaymentStatus.PAID)
+                .shippingName(customer.getFullname())
+                .shippingPhone("0901112233")
+                .shippingProvince("TP.HCM")
+                .shippingDistrict("Quận 1")
+                .shippingWard("Bến Nghé")
+                .shippingStreet("11 Lê Lợi")
+                .subtotalAmount(BigDecimal.valueOf(2_500_000))
+                .discountAmount(BigDecimal.ZERO)
+                .shippingFee(BigDecimal.ZERO)
+                .finalAmount(BigDecimal.valueOf(2_500_000))
+                .deliveredAt(Instant.now().minus(9, ChronoUnit.DAYS))
+                .build());
+
+        // 3. Đơn DELIVERED quá 7 ngày (9 ngày trước) NHƯNG đang có phiếu đổi trả REQUESTED -> KHÔNG tự động COMPLETED và KHÔNG cho khách confirm
+        Order overdueWithOpenReturn = orderRepository.save(Order.builder()
+                .orderCode("PS-OPT-A-OPEN-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase())
+                .checkoutKey("OPT-A-O-" + UUID.randomUUID().toString().substring(0, 8))
+                .user(customer)
+                .status(OrderStatus.DELIVERED)
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentStatus(PaymentStatus.PAID)
+                .shippingName(customer.getFullname())
+                .shippingPhone("0901112233")
+                .shippingProvince("TP.HCM")
+                .shippingDistrict("Quận 1")
+                .shippingWard("Bến Nghé")
+                .shippingStreet("12 Lê Lợi")
+                .subtotalAmount(BigDecimal.valueOf(3_000_000))
+                .discountAmount(BigDecimal.ZERO)
+                .shippingFee(BigDecimal.ZERO)
+                .finalAmount(BigDecimal.valueOf(3_000_000))
+                .deliveredAt(Instant.now().minus(9, ChronoUnit.DAYS))
+                .build());
+
+        orderReturnRepository.save(OrderReturn.builder()
+                .order(overdueWithOpenReturn)
+                .user(customer)
+                .returnType(ReturnType.EXCHANGE)
+                .reasonCode(ReturnReasonCode.WRONG_SIZE)
+                .reason("Đổi sang size 42")
+                .status(ReturnStatus.REQUESTED)
+                .refundAmount(BigDecimal.ZERO)
+                .build());
+
+        // Admin không được tự hoàn thành đơn đã giao
+        assertThrows(BadRequestException.class, () ->
+                orderService.updateOrderStatusAdmin(recentDelivered.getId(), OrderStatus.COMPLETED));
+
+        // Khách không được xác nhận hoàn thành khi đang có phiếu đổi trả mở
+        assertThrows(BadRequestException.class, () ->
+                orderService.confirmOrderReceived(customer.getId(), overdueWithOpenReturn.getId()));
+
+        // Chạy job tự động hoàn thành sau 7 ngày
+        int completedCount = orderService.autoCompleteDeliveredOrders();
+        assertTrue(completedCount >= 1);
+
+        assertEquals(OrderStatus.COMPLETED, orderRepository.findById(overdueNoReturn.getId()).orElseThrow().getStatus());
+        assertEquals(OrderStatus.DELIVERED, orderRepository.findById(overdueWithOpenReturn.getId()).orElseThrow().getStatus());
+        assertEquals(OrderStatus.DELIVERED, orderRepository.findById(recentDelivered.getId()).orElseThrow().getStatus());
+
+        // Khách tự xác nhận đã nhận được hàng cho đơn recentDelivered -> chuyển COMPLETED
+        OrderResponse confirmed = orderService.confirmOrderReceived(customer.getId(), recentDelivered.getId());
+        assertEquals(OrderStatus.COMPLETED, confirmed.getStatus());
     }
 }

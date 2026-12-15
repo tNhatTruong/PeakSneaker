@@ -54,19 +54,24 @@ public class OrderReturnServiceImpl implements OrderReturnService {
     private final EmailService emailService;
     private final ObjectMapper objectMapper;
 
+    // SD-09.18. createReturnRequest(userId, request)
     @Override
     @Transactional
     public OrderReturnResponse createReturnRequest(Long userId, OrderReturnRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
+        // SD-09.19. findById(orderId) / SD-09.20. Optional
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng", "id", request.getOrderId()));
 
         if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
             throw new BadRequestException("Bạn không có quyền gửi yêu cầu đổi trả cho đơn hàng này");
         }
-        if (order.getStatus() != OrderStatus.COMPLETED && order.getStatus() != OrderStatus.DELIVERED) {
-            throw new BadRequestException("Chỉ có thể yêu cầu đổi trả cho đơn hàng đã giao thành công");
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw new BadRequestException(
+                    order.getStatus() == OrderStatus.COMPLETED
+                            ? "Đơn hàng đã hoàn thành và không còn đủ điều kiện yêu cầu đổi trả"
+                            : "Chỉ có thể yêu cầu đổi trả cho đơn hàng đang ở trạng thái Đã giao hàng");
         }
         if (order.getDeliveredAt() == null) {
             throw new BadRequestException("Đơn hàng chưa có thời điểm giao thành công để xác định hạn đổi trả");
@@ -108,12 +113,15 @@ public class OrderReturnServiceImpl implements OrderReturnService {
                     .build());
         });
 
+        // SD-09.21. save(orderReturn) / SD-09.22. savedReturn / SD-09.23. OrderReturnResponse
         return OrderReturnResponse.fromEntity(orderReturnRepository.save(orderReturn));
     }
 
+    // SD-09.3. getUserReturns(userId)
     @Override
     @Transactional(readOnly = true)
     public List<OrderReturnResponse> getUserReturns(Long userId) {
+        // SD-09.4. findByUserIdOrderByCreatedAtDesc(userId) / SD-09.5. List / SD-09.6. List
         return orderReturnRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(OrderReturnResponse::fromEntity)
                 .toList();
@@ -126,9 +134,11 @@ public class OrderReturnServiceImpl implements OrderReturnService {
                 .map(OrderReturnResponse::fromEntity);
     }
 
+    // SD-12.3. getReturnById(id)
     @Override
     @Transactional(readOnly = true)
     public OrderReturnResponse getReturnById(Long returnId) {
+        // SD-12.6. OrderReturnResponse
         return OrderReturnResponse.fromEntity(findReturn(returnId));
     }
 
@@ -177,6 +187,7 @@ public class OrderReturnServiceImpl implements OrderReturnService {
                 .build();
     }
 
+    // SD-12.11. processReturn(id, request, email) / SD-12.20. processReturn(id, request, email) / SD-12.29. processReturn(id, request, email) / SD-12.37. processReturn(id, request, email) / SD-12.43. processReturn(id, request, email)
     @Override
     @Transactional
     public OrderReturnResponse processReturn(Long returnId, UpdateReturnStatusRequest request, String adminEmail) {
@@ -202,15 +213,19 @@ public class OrderReturnServiceImpl implements OrderReturnService {
             }
         }
 
+        // SD-12.12. save(orderReturn) / SD-12.13. savedReturn / SD-12.21. save(orderReturn) / SD-12.22. savedReturn / SD-12.30. save(orderReturn) / SD-12.31. savedReturn / SD-12.38. save(orderReturn) / SD-12.39. savedReturn / SD-12.48. save(orderReturn) / SD-12.49. savedReturn
         OrderReturn saved = orderReturnRepository.save(orderReturn);
         if (saved.getUser() != null && saved.getUser().getEmail() != null) {
+            // SD-12.14. sendReturnStatusEmail(savedReturn) / SD-12.23. sendReturnStatusEmail(savedReturn) / SD-12.32. sendReturnStatusEmail(savedReturn) / SD-12.50. sendReturnStatusEmail(savedReturn)
             emailService.sendReturnStatusEmail(
                     saved.getUser().getEmail(), saved.getId(), nextStatus.name(), saved.getAdminNotes());
         }
+        // SD-12.15. OrderReturnResponse / SD-12.24. OrderReturnResponse / SD-12.33. OrderReturnResponse / SD-12.40. OrderReturnResponse / SD-12.51. OrderReturnResponse
         return OrderReturnResponse.fromEntity(saved);
     }
 
     private OrderReturn findReturn(Long returnId) {
+        // SD-12.4. findById(id) / SD-12.5. Optional
         return orderReturnRepository.findById(returnId)
                 .orElseThrow(() -> new ResourceNotFoundException("Yêu cầu đổi trả", "id", returnId));
     }
@@ -226,7 +241,7 @@ public class OrderReturnServiceImpl implements OrderReturnService {
     private void validateStatusTransition(ReturnStatus currentStatus, ReturnStatus nextStatus) {
         Map<ReturnStatus, Set<ReturnStatus>> transitions = Map.of(
                 ReturnStatus.REQUESTED, EnumSet.of(ReturnStatus.APPROVED, ReturnStatus.REJECTED),
-                ReturnStatus.APPROVED, EnumSet.of(ReturnStatus.GOODS_RECEIVED),
+                ReturnStatus.APPROVED, EnumSet.of(ReturnStatus.GOODS_RECEIVED, ReturnStatus.REJECTED),
                 ReturnStatus.GOODS_RECEIVED, EnumSet.of(ReturnStatus.COMPLETED),
                 ReturnStatus.REJECTED, EnumSet.noneOf(ReturnStatus.class),
                 ReturnStatus.COMPLETED, EnumSet.noneOf(ReturnStatus.class)
@@ -295,7 +310,9 @@ public class OrderReturnServiceImpl implements OrderReturnService {
             }
             validateQuantities(item);
 
-            if (orderReturn.getReturnType() == ReturnType.EXCHANGE && nextStatus == ReturnStatus.COMPLETED) {
+            if (orderReturn.getReturnType() == ReturnType.EXCHANGE
+                    && nextStatus == ReturnStatus.COMPLETED
+                    && item.getReceivedQuantity() > 0) {
                 if (item.getReplacementVariant() == null) {
                     throw new BadRequestException("Vui lòng chọn biến thể thay thế cho từng mặt hàng đổi");
                 }
@@ -337,12 +354,7 @@ public class OrderReturnServiceImpl implements OrderReturnService {
         }
         if ((nextStatus == ReturnStatus.GOODS_RECEIVED || nextStatus == ReturnStatus.COMPLETED)
                 && orderReturn.getItems().stream().noneMatch(item -> item.getReceivedQuantity() > 0)) {
-            throw new BadRequestException("Chưa ghi nhận mặt hàng hoàn nào đã được nhận");
-        }
-        if (nextStatus == ReturnStatus.COMPLETED
-                && orderReturn.getItems().stream().anyMatch(
-                        item -> !item.getReceivedQuantity().equals(item.getApprovedQuantity()))) {
-            throw new BadRequestException("Chỉ có thể hoàn tất khi đã nhận đủ toàn bộ số lượng được duyệt");
+            throw new BadRequestException("Chưa ghi nhận mặt hàng hoàn nào đạt điều kiện tiếp nhận");
         }
     }
 
@@ -359,20 +371,25 @@ public class OrderReturnServiceImpl implements OrderReturnService {
         }
         if (refundAmount.signum() < 0) throw new BadRequestException("Số tiền hoàn không được âm");
 
-        BigDecimal approvedGross = orderReturn.getItems().stream()
-                .map(item -> item.getOrderItem().getUnitPrice()
-                        .multiply(BigDecimal.valueOf(item.getApprovedQuantity())))
+        BigDecimal eligibleGross = orderReturn.getItems().stream()
+                .map(item -> {
+                    int basisQty = (nextStatus == ReturnStatus.COMPLETED || nextStatus == ReturnStatus.GOODS_RECEIVED)
+                            ? item.getReceivedQuantity()
+                            : item.getApprovedQuantity();
+                    return item.getOrderItem().getUnitPrice()
+                            .multiply(BigDecimal.valueOf(basisQty));
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal orderSubtotal = orderReturn.getOrder().getSubtotalAmount();
         BigDecimal merchandisePaid = orderSubtotal.subtract(orderReturn.getOrder().getDiscountAmount())
                 .max(BigDecimal.ZERO);
         BigDecimal maximumRefund = orderSubtotal.signum() == 0
                 ? BigDecimal.ZERO
-                : approvedGross.multiply(merchandisePaid)
+                : eligibleGross.multiply(merchandisePaid)
                         .divide(orderSubtotal, 2, RoundingMode.HALF_UP)
                         .min(merchandisePaid);
         if (refundAmount.compareTo(maximumRefund) > 0) {
-            throw new BadRequestException("Số tiền hoàn vượt quá giá trị các mặt hàng đã duyệt");
+            throw new BadRequestException("Số tiền hoàn vượt quá giá trị các mặt hàng thực nhận hợp lệ");
         }
         if (nextStatus == ReturnStatus.COMPLETED && refundAmount.signum() == 0) {
             throw new BadRequestException("Vui lòng nhập số tiền hoàn trước khi hoàn tất yêu cầu trả hàng");
@@ -394,7 +411,8 @@ public class OrderReturnServiceImpl implements OrderReturnService {
                     lockedVariant.increaseStock(restockQty);
                     productVariantRepository.save(lockedVariant);
                     if (inventoryService != null) {
-                        inventoryService.restoreBatchesFifo(lockedVariant.getId(), restockQty);
+                        // SD-12.44. restoreBatches(id, restockQty) / SD-12.45. void
+                        inventoryService.restoreBatches(lockedVariant.getId(), restockQty);
                     }
                     saveInventoryAudit(lockedVariant, restockQty, orderReturn, adminEmail, "Hoàn kho hàng đổi trả");
                     hasAction = true;
@@ -410,7 +428,8 @@ public class OrderReturnServiceImpl implements OrderReturnService {
                 replacement.decreaseStock(exchangeQty);
                 productVariantRepository.save(replacement);
                 if (inventoryService != null) {
-                    inventoryService.deductBatchesFifo(replacement.getId(), exchangeQty);
+                    // SD-12.46. deductBatches(repId, receivedQty) / SD-12.47. void
+                    inventoryService.deductBatches(replacement.getId(), exchangeQty);
                 }
                 saveInventoryAudit(replacement, -exchangeQty, orderReturn, adminEmail, "Xuất kho hàng đổi");
                 hasAction = true;

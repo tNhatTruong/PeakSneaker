@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,7 @@ public interface OrderReturnRepository extends JpaRepository<OrderReturn, Long>,
     List<OrderReturn> findByOrderId(Long orderId);
     Page<OrderReturn> findByOrderIdOrderByCreatedAtDesc(Long orderId, Pageable pageable);
     Optional<OrderReturn> findFirstByOrderIdOrderByCreatedAtDesc(Long orderId);
+    boolean existsByOrderIdAndStatusIn(Long orderId, Collection<ReturnStatus> statuses);
     Page<OrderReturn> findByStatusOrderByCreatedAtDesc(ReturnStatus status, Pageable pageable);
     long countByStatus(ReturnStatus status);
 

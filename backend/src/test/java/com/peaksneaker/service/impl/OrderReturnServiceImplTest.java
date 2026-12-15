@@ -1,6 +1,8 @@
 package com.peaksneaker.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peaksneaker.dto.request.OrderReturnItemRequest;
+import com.peaksneaker.dto.request.OrderReturnRequest;
 import com.peaksneaker.dto.request.UpdateReturnItemRequest;
 import com.peaksneaker.dto.request.UpdateReturnStatusRequest;
 import com.peaksneaker.entity.Order;
@@ -8,6 +10,8 @@ import com.peaksneaker.entity.OrderItem;
 import com.peaksneaker.entity.OrderReturn;
 import com.peaksneaker.entity.OrderReturnItem;
 import com.peaksneaker.entity.ProductVariant;
+import com.peaksneaker.entity.User;
+import com.peaksneaker.enums.OrderStatus;
 import com.peaksneaker.enums.PaymentMethod;
 import com.peaksneaker.enums.PaymentStatus;
 import com.peaksneaker.enums.ReturnReasonCode;
@@ -150,7 +154,7 @@ class OrderReturnServiceImplTest {
     }
 
     @Test
-    void completingExchangeWithDefectiveZeroRestockableStillDeductsReplacementStockAndFifo() {
+    void completingExchangeWithDefectiveZeroRestockableStillDeductsReplacementStockAndBatches() {
         Order order = Order.builder()
                 .id(11L)
                 .orderCode("PS-TEST-011")
@@ -203,6 +207,121 @@ class OrderReturnServiceImplTest {
         assertThat(replacementVariant.getStockQuantity()).isEqualTo(4);
         assertThat(returnItem.getRestockedAt()).isNotNull();
         verify(productVariantRepository).save(replacementVariant);
-        verify(inventoryService).deductBatchesFifo(501L, 1);
+        verify(inventoryService).deductBatches(501L, 1);
+    }
+
+    @Test
+    void completedOrderCannotCreateReturnRequest() {
+        User user = User.builder().id(99L).email("buyer@peaksneaker.com").build();
+        Order completedOrder = Order.builder()
+                .id(12L)
+                .user(user)
+                .orderCode("PS-TEST-012")
+                .status(OrderStatus.COMPLETED)
+                .deliveredAt(java.time.Instant.now().minus(1, java.time.temporal.ChronoUnit.DAYS))
+                .items(new ArrayList<>())
+                .build();
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(user));
+        when(orderRepository.findById(12L)).thenReturn(Optional.of(completedOrder));
+
+        OrderReturnItemRequest itemReq = new OrderReturnItemRequest();
+        itemReq.setOrderItemId(102L);
+        itemReq.setQuantity(1);
+
+        OrderReturnRequest request = new OrderReturnRequest();
+        request.setOrderId(12L);
+        request.setReturnType(ReturnType.EXCHANGE);
+        request.setReasonCode(ReturnReasonCode.WRONG_SIZE);
+        request.setReason("Muốn đổi size");
+        request.setItems(List.of(itemReq));
+
+        assertThatThrownBy(() -> service.createReturnRequest(99L, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("đã hoàn thành");
+        verify(orderReturnRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void canRejectApprovedReturnWhenInspectedGoodsFailEligibility() {
+        OrderReturn approvedReturn = OrderReturn.builder()
+                .id(13L)
+                .status(ReturnStatus.APPROVED)
+                .items(new ArrayList<>())
+                .build();
+        when(orderReturnRepository.findById(13L)).thenReturn(Optional.of(approvedReturn));
+        when(orderReturnRepository.save(approvedReturn)).thenReturn(approvedReturn);
+
+        UpdateReturnStatusRequest missingReason = new UpdateReturnStatusRequest();
+        missingReason.setStatus(ReturnStatus.REJECTED);
+        assertThatThrownBy(() -> service.processReturn(13L, missingReason, "warehouse@peaksneaker.com"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("lý do từ chối");
+
+        UpdateReturnStatusRequest validReject = new UpdateReturnStatusRequest();
+        validReject.setStatus(ReturnStatus.REJECTED);
+        validReject.setAdminNotes("Sản phẩm gửi về sai mẫu và đã qua sử dụng");
+
+        service.processReturn(13L, validReject, "warehouse@peaksneaker.com");
+        assertThat(approvedReturn.getStatus()).isEqualTo(ReturnStatus.REJECTED);
+        assertThat(approvedReturn.getAdminNotes()).contains("sai mẫu");
+        verify(orderReturnRepository).save(approvedReturn);
+    }
+
+    @Test
+    void partialReceivedQuantityCompletesWithoutDeadlockAndCapsRefundToReceived() {
+        Order order = Order.builder()
+                .id(14L)
+                .orderCode("PS-TEST-014")
+                .subtotalAmount(new BigDecimal("4000000"))
+                .discountAmount(BigDecimal.ZERO)
+                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentStatus(PaymentStatus.PAID)
+                .build();
+        OrderItem orderItem = OrderItem.builder()
+                .id(104L)
+                .order(order)
+                .productName("Air Jordan 1 Low")
+                .quantity(2)
+                .unitPrice(new BigDecimal("2000000"))
+                .build();
+        OrderReturnItem returnItem = OrderReturnItem.builder()
+                .id(204L)
+                .orderItem(orderItem)
+                .requestedQuantity(2)
+                .approvedQuantity(2)
+                .receivedQuantity(1)
+                .restockableQuantity(1)
+                .build();
+        OrderReturn orderReturn = OrderReturn.builder()
+                .id(14L)
+                .order(order)
+                .returnType(ReturnType.RETURN_REFUND)
+                .reasonCode(ReturnReasonCode.WRONG_SIZE)
+                .reason("Đổi ý trả lại")
+                .status(ReturnStatus.GOODS_RECEIVED)
+                .refundAmount(BigDecimal.ZERO)
+                .items(new ArrayList<>(List.of(returnItem)))
+                .build();
+
+        when(orderReturnRepository.findById(14L)).thenReturn(Optional.of(orderReturn));
+        when(orderReturnRepository.save(orderReturn)).thenReturn(orderReturn);
+
+        // Refunding for 2 items (4,000,000) must fail because only 1 item was received (cap = 2,000,000)
+        UpdateReturnStatusRequest overRefund = new UpdateReturnStatusRequest();
+        overRefund.setStatus(ReturnStatus.COMPLETED);
+        overRefund.setRefundAmount(new BigDecimal("4000000"));
+        assertThatThrownBy(() -> service.processReturn(14L, overRefund, "admin@peaksneaker.com"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("thực nhận hợp lệ");
+
+        // Refunding for 1 received item (2,000,000) succeeds cleanly without deadlock
+        UpdateReturnStatusRequest validRefund = new UpdateReturnStatusRequest();
+        validRefund.setStatus(ReturnStatus.COMPLETED);
+        validRefund.setRefundAmount(new BigDecimal("2000000"));
+        service.processReturn(14L, validRefund, "admin@peaksneaker.com");
+
+        assertThat(orderReturn.getStatus()).isEqualTo(ReturnStatus.COMPLETED);
+        assertThat(orderReturn.getRefundAmount()).isEqualByComparingTo("2000000");
     }
 }
