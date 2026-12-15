@@ -110,6 +110,9 @@ skills-lock.json
 .codex/
 AGENTS.md
 docx/
+docs/diagrams/
+docs/Ảnh/
+*.drawio.bkp
 /*.doc
 /*.docx
 /*.pdf
