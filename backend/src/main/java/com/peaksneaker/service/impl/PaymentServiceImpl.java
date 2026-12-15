@@ -49,9 +49,11 @@ public class PaymentServiceImpl implements PaymentService {
         return buildVnpayUrl(order, payment, ipAddress);
     }
 
+    // SD-07.26. retryPaymentUrl(orderId, clientIp)
     @Override
     @Transactional
     public String retryPaymentUrl(Long userId, Long orderId, String ipAddress) {
+        // SD-07.27. findById(orderId) / SD-07.28. Optional
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng", "id", orderId));
 
@@ -81,12 +83,14 @@ public class PaymentServiceImpl implements PaymentService {
                 .amount(order.getFinalAmount())
                 .status(PaymentStatus.PENDING)
                 .build();
+        // SD-07.29. save(newPayment) / SD-07.30. savedPayment
         paymentRepository.save(retryPayment);
 
         order.setPaymentStatus(PaymentStatus.PENDING);
         order.setUpdatedAt(Instant.now());
         orderRepository.save(order);
 
+        // SD-07.31. CheckoutResponse(paymentUrl)
         return buildVnpayUrl(order, retryPayment, ipAddress);
     }
 
@@ -136,6 +140,7 @@ public class PaymentServiceImpl implements PaymentService {
         return candidate;
     }
 
+    // SD-07.20. processVnpayReturn(params)
     @Override
     @Transactional
     public boolean processVnpayReturn(Map<String, String> requestFields) {
@@ -173,6 +178,7 @@ public class PaymentServiceImpl implements PaymentService {
         return false;
     }
 
+    // SD-07.3. processVnpayIpn(params)
     @Override
     @Transactional
     public VnpayIpnResponse processVnpayIpn(Map<String, String> requestFields) {
@@ -180,6 +186,7 @@ public class PaymentServiceImpl implements PaymentService {
         String secureHash = fields.remove("vnp_SecureHash");
         fields.remove("vnp_SecureHashType");
 
+        // SD-07.4. verifyHmacSha512(params)
         String signedData = buildEncodedParameters(fields);
         String expectedHash = vnpayConfig.hmacSHA512(vnpayConfig.vnp_HashSecret, signedData);
         if (secureHash == null || !expectedHash.equalsIgnoreCase(secureHash)) {
@@ -187,6 +194,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         String txnRef = fields.get("vnp_TxnRef");
+        // SD-07.5. findByTransactionId(vnp_TxnRef) / SD-07.6. Optional
         Payment payment = paymentRepository.findByTransactionId(txnRef).orElse(null);
         if (payment == null) {
             return new VnpayIpnResponse("01", "Order not found");
@@ -203,13 +211,18 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setProviderResponse(serializeProviderResponse(fields));
         if ("00".equals(fields.get("vnp_ResponseCode"))) {
             payment.markSuccess(payment.getTransactionId());
+            // SD-07.7. save(payment) / SD-07.8. savedPayment
             paymentRepository.save(payment);
+            // SD-07.9. save(order) / SD-07.10. savedOrder
             orderRepository.save(payment.getOrder());
+            // SD-07.11. Map(RspCode=00)
             return new VnpayIpnResponse("00", "Confirm Success");
         } else {
             payment.markFailed();
+            // SD-07.13. save(payment) / SD-07.14. savedPayment
             paymentRepository.save(payment);
             orderRepository.save(payment.getOrder());
+            // SD-07.15. Map(RspCode=00)
             return new VnpayIpnResponse("00", "Confirm Success");
         }
     }

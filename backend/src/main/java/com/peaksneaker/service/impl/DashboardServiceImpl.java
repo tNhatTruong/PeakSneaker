@@ -59,11 +59,13 @@ public class DashboardServiceImpl implements DashboardService {
     private final ProductRepository productRepository;
     private final CloudinaryService cloudinaryService;
 
+    // SD-21.3. getSummary(from, to)
     @Override
     public DashboardSummaryResponse getSummary(LocalDate startDate, LocalDate endDate) {
         DashboardPeriod period = resolvePeriod(startDate, endDate);
         DashboardPeriod previousPeriod = period.previous();
 
+        // SD-21.4. calculateRevenueBetween(from, to) / SD-21.5. BigDecimal
         BigDecimal currentRevenue = zeroIfNull(
                 orderRepository.calculateRevenueBetween(period.startInstant(), period.endInstant()));
         BigDecimal previousRevenue = zeroIfNull(
@@ -103,6 +105,7 @@ public class DashboardServiceImpl implements DashboardService {
         BigDecimal averageOrderValue = averageValue(currentRevenue, completedOrders);
         BigDecimal previousAverageOrderValue = averageValue(previousRevenue, previousCompletedOrders);
 
+        // SD-21.6. countLowStockVariants(threshold) / SD-21.7. long
         long lowStockCount = productVariantRepository.countLowStockVariants(LOW_STOCK_THRESHOLD);
         long agedBatchCount = inventoryBatchRepository
                 .countByQuantityRemainingGreaterThanAndReceivedDateBefore(
@@ -124,6 +127,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .multiply(BigDecimal.valueOf(100)).doubleValue())
                 : 0.0;
 
+        // SD-21.10. DashboardSummaryResponse
         return DashboardSummaryResponse.builder()
                 .periodStart(period.startDate())
                 .periodEnd(period.endDate())
@@ -161,6 +165,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
     }
 
+    // SD-21.13. getRevenueChart(from, to)
     @Override
     public List<RevenueChartResponse> getRevenueChart(LocalDate startDate, LocalDate endDate) {
         DashboardPeriod period = resolvePeriod(startDate, endDate);
@@ -177,6 +182,7 @@ public class DashboardServiceImpl implements DashboardService {
                 bucketEnd = period.endDate();
             }
 
+            // SD-21.14. calculateRevenueBetween(from, to) / SD-21.15. List
             BigDecimal revenue = zeroIfNull(orderRepository.calculateRevenueBetween(
                     startOfDay(bucketStart), endOfDay(bucketEnd)));
             long orderCount = orderRepository.countByCreatedAtBetween(
@@ -190,6 +196,7 @@ public class DashboardServiceImpl implements DashboardService {
             bucketStart = bucketEnd.plusDays(1);
         }
 
+        // SD-21.16. RevenueChartResponse
         return chartData;
     }
 

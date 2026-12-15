@@ -23,21 +23,27 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
 
+    // SD-21.2. GET /api/v1/admin/dashboard/summary
     @GetMapping("/summary")
     @PreAuthorize("hasAnyAuthority('PAGE_DASHBOARD', 'PAGE_ORDERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<DashboardSummaryResponse>> getSummary(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        // SD-21.3. getSummary(from, to)
         DashboardSummaryResponse summary = dashboardService.getSummary(from, to);
+        // SD-21.11. 200 DashboardSummaryResponse
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin tổng quan dashboard thành công", summary));
     }
 
+    // SD-21.12. GET /api/v1/admin/dashboard/revenue-chart
     @GetMapping("/revenue-chart")
     @PreAuthorize("hasAnyAuthority('PAGE_DASHBOARD', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<RevenueChartResponse>>> getRevenueChart(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        // SD-21.13. getRevenueChart(from, to)
         List<RevenueChartResponse> chartData = dashboardService.getRevenueChart(from, to);
+        // SD-21.17. 200 RevenueChartResponse
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin biểu đồ doanh thu thành công", chartData));
     }
 }

@@ -61,15 +61,19 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.success("OK", productService.getFilterOptions()));
     }
 
+    // SD-04.10. GET /api/v1/products/{id}
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> getProductById(@PathVariable Long id) {
+        // SD-04.11. getProductById(id) / SD-04.18. 200 ProductDetailResponse
         return ResponseEntity.ok(ApiResponse.success("OK", productService.getProductById(id)));
     }
 
+    // SD-04.19. GET /api/v1/products/{id}/recommendations
     @GetMapping("/{id}/recommendations")
     public ResponseEntity<ApiResponse<List<ProductResponse>>> getRecommendedProducts(
             @PathVariable Long id,
             @RequestParam(defaultValue = "10") int limit) {
+        // SD-04.20. getRecommendationsForProduct(id, limit) / SD-04.25. 200 List
         return ResponseEntity.ok(ApiResponse.success("OK", productService.getRecommendedProducts(id, limit)));
     }
 
@@ -80,6 +84,7 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.success("OK", productService.getRecommendedProducts(id, limit)));
     }
 
+    // SD-04.2. GET /api/v1/products
     @GetMapping
     public ResponseEntity<ApiResponse<PaginatedResponse<ProductResponse>>> filterProducts(
             @RequestParam(required = false) Long categoryId,
@@ -96,6 +101,7 @@ public class ProductController {
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDirection) {
+        // SD-04.3. filterProducts(params, pageable) / SD-04.7. 200 OK
         return ResponseEntity.ok(ApiResponse.success("OK",
                 productService.filterProducts(categoryId, brandId, silhouetteId, gender, onSale, inStockOnly, variantSize, minPrice, maxPrice, search, page, size, sortBy, sortDirection)));
     }
@@ -121,38 +127,46 @@ public class ProductController {
                         minPrice, maxPrice, page, size, sortBy, sortDirection)));
     }
 
+    // SD-13.2. POST /api/v1/products/admin
     @PostMapping(value = "/admin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> createProduct(
             @Valid @RequestPart("data") CreateProductRequest request,
             @RequestPart(value = "images", required = false) List<MultipartFile> images) {
+        // SD-13.3. createProduct(request, images) / SD-13.11. 201 Created
         return ResponseEntity.ok(ApiResponse.success("Thêm sản phẩm thành công", productService.createProduct(request, images)));
     }
 
+    // SD-13.14. PUT /api/v1/products/admin/{id}
     @PutMapping(value = "/admin/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> updateProduct(
             @PathVariable Long id,
             @Valid @RequestPart("data") UpdateProductRequest request,
             @RequestPart(value = "images", required = false) List<MultipartFile> images) {
+        // SD-13.15. updateProduct(id, request, images) / SD-13.23. 200 ProductDetailResponse
         return ResponseEntity.ok(ApiResponse.success("Cập nhật sản phẩm thành công", productService.updateProduct(id, request, images)));
     }
 
+    // SD-13.26. PATCH /api/v1/products/admin/{id}/visibility
     @PatchMapping("/admin/{id}/visibility")
     @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> updateProductVisibility(
             @PathVariable Long id,
             @RequestParam boolean isVisible) {
+        // SD-13.27. updateProductVisibility(id, active) / SD-13.31. 200 ProductDetailResponse
         return ResponseEntity.ok(ApiResponse.success(
                 isVisible ? "Đã hiển thị sản phẩm" : "Đã ẩn sản phẩm",
                 productService.updateProductVisibility(id, isVisible)));
     }
 
+    // SD-16.21. PATCH /api/v1/products/admin/{id}/discount
     @PatchMapping("/admin/{id}/discount")
     @PreAuthorize("hasAnyAuthority('PAGE_PRODUCTS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> updateProductDiscount(
             @PathVariable Long id,
             @RequestParam BigDecimal discountPercent) {
+        // SD-16.22. updateProductDiscount(id, percent) / SD-16.28. 200 OK
         return ResponseEntity.ok(ApiResponse.success(
                 "Cập nhật giảm giá sản phẩm thành công",
                 productService.updateProductDiscount(id, discountPercent)));

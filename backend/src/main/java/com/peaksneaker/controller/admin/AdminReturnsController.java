@@ -66,12 +66,16 @@ public class AdminReturnsController {
         return ResponseEntity.ok(ApiResponse.success(orderReturnService.getFilterOptions()));
     }
 
+    // SD-12.2. GET /api/v1/admin/returns/{id}
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<OrderReturnResponse>> getReturnById(@PathVariable Long id) {
+        // SD-12.3. getReturnById(id)
         OrderReturnResponse response = orderReturnService.getReturnById(id);
+        // SD-12.7. 200 OrderReturnResponse
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    // SD-12.10. PATCH /api/v1/admin/returns/{id}/status / SD-12.19. PATCH /api/v1/admin/returns/{id}/status / SD-12.28. PATCH /api/v1/admin/returns/{id}/status / SD-12.36. PATCH /api/v1/admin/returns/{id}/status / SD-12.42. PATCH /api/v1/admin/returns/{id}/status
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyAuthority('PAGE_RETURNS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<OrderReturnResponse>> processReturn(
@@ -79,7 +83,9 @@ public class AdminReturnsController {
             @AuthenticationPrincipal UserDetailsImpl userDetails,
             @Valid @RequestBody UpdateReturnStatusRequest request) {
         String adminEmail = userDetails != null ? userDetails.getUsername() : "ADMIN";
+        // SD-12.11. processReturn(id, request, email) / SD-12.20. processReturn(id, request, email) / SD-12.29. processReturn(id, request, email) / SD-12.37. processReturn(id, request, email) / SD-12.43. processReturn(id, request, email)
         OrderReturnResponse response = orderReturnService.processReturn(id, request, adminEmail);
+        // SD-12.16. 200 OrderReturnResponse / SD-12.25. 200 OrderReturnResponse / SD-12.34. 200 OrderReturnResponse / SD-12.41. 200 GOODS_RECEIVED / SD-12.52. 200 COMPLETED
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái đổi trả thành công", response));
     }
 }

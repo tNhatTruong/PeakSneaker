@@ -28,6 +28,7 @@ public class OrderReturnController {
     private final OrderReturnService orderReturnService;
     private final CloudinaryService cloudinaryService;
 
+    // SD-09.11. POST /api/v1/orders/returns/evidence-images
     @PostMapping("/evidence-images")
     public ResponseEntity<ApiResponse<String>> uploadEvidenceImage(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -35,23 +36,32 @@ public class OrderReturnController {
         if (userDetails == null) {
             return ResponseEntity.status(401).body(ApiResponse.error("Vui lòng đăng nhập để tải ảnh bằng chứng"));
         }
+        // SD-09.12. upload(file)
         String imageName = cloudinaryService.upload(file);
+        // SD-09.13. imageUrl
         String url = cloudinaryService.creteImageUrl(imageName);
+        // SD-09.14. 200 imageUrl
         return ResponseEntity.ok(ApiResponse.success("Tải ảnh bằng chứng thành công", url));
     }
 
+    // SD-09.17. POST /api/v1/orders/returns
     @PostMapping
     public ResponseEntity<ApiResponse<OrderReturnResponse>> createReturnRequest(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
             @Valid @RequestBody OrderReturnRequest request) {
+        // SD-09.18. createReturnRequest(userId, request)
         OrderReturnResponse response = orderReturnService.createReturnRequest(userDetails.getId(), request);
+        // SD-09.24. 201 Created
         return ResponseEntity.ok(ApiResponse.success("Yêu cầu đổi/trả đơn hàng đã được gửi thành công!", response));
     }
 
+    // SD-09.2. GET /api/v1/orders/returns
     @GetMapping
     public ResponseEntity<ApiResponse<List<OrderReturnResponse>>> getUserReturns(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        // SD-09.3. getUserReturns(userId)
         List<OrderReturnResponse> list = orderReturnService.getUserReturns(userDetails.getId());
+        // SD-09.7. 200 OK
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách yêu cầu đổi trả thành công", list));
     }
 

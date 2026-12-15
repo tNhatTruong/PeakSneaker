@@ -108,6 +108,7 @@ public class GhnServiceImpl implements GhnService {
         return response.getBody();
     }
 
+    // SD-06.6. calculateFeeAmount(districtId, wardCode)
     @Override
     public BigDecimal calculateFeeAmount(int toDistrictId, String toWardCode) {
         Object response = calculateFee(toDistrictId, toWardCode);
@@ -117,12 +118,14 @@ public class GhnServiceImpl implements GhnService {
             throw new BadRequestException("Không thể xác định phí giao hàng từ GHN.");
         }
         try {
+            // SD-06.7. BigDecimal shippingFee
             return new BigDecimal(data.get("total").toString());
         } catch (NumberFormatException ex) {
             throw new BadRequestException("Phí giao hàng GHN trả về không hợp lệ.");
         }
     }
 
+    // SD-11.12. createOrder(payload)
     @Override
     public GhnCreateOrderResult createOrder(Order order, int toDistrictId, String toWardCode) {
         List<Map<String, Object>> items = order.getItems().stream()
@@ -167,6 +170,7 @@ public class GhnServiceImpl implements GhnService {
             throw new BadRequestException("GHN không trả về mã vận đơn hợp lệ.");
         }
 
+        // SD-11.13. GhnOrderResponse
         return GhnCreateOrderResult.builder()
                 .providerOrderCode(data.get("order_code").toString())
                 .providerStatus("ready_to_pick")

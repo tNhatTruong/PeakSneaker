@@ -23,6 +23,7 @@ public class AddressServiceImpl implements AddressService {
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
 
+    // SD-03.34. createAddress / updateAddress / deleteAddress
     @Override
     @Transactional
     public AddressResponse createAddress(Long userId, AddressRequest request) {
@@ -53,7 +54,9 @@ public class AddressServiceImpl implements AddressService {
                 .isDefault(Boolean.TRUE.equals(request.getIsDefault()))
                 .build();
 
+        // SD-03.35. save(address) / delete(address)
         Address savedAddress = addressRepository.save(address);
+        // SD-03.37. AddressResponse
         return AddressResponse.from(savedAddress);
     }
 
@@ -65,6 +68,7 @@ public class AddressServiceImpl implements AddressService {
                 .collect(Collectors.toList());
     }
 
+    // SD-03.34. createAddress / updateAddress / deleteAddress
     @Override
     @Transactional
     public AddressResponse updateAddress(Long userId, Long addressId, AddressRequest request) {
@@ -96,10 +100,13 @@ public class AddressServiceImpl implements AddressService {
         address.setStreetDetail(request.getStreetDetail());
         address.setIsDefault(Boolean.TRUE.equals(request.getIsDefault()));
 
+        // SD-03.35. save(address) / delete(address)
         Address savedAddress = addressRepository.save(address);
+        // SD-03.37. AddressResponse
         return AddressResponse.from(savedAddress);
     }
 
+    // SD-03.34. createAddress / updateAddress / deleteAddress
     @Override
     @Transactional
     public void deleteAddress(Long userId, Long addressId) {
@@ -114,6 +121,7 @@ public class AddressServiceImpl implements AddressService {
             throw new BadRequestException("Không thể xóa địa chỉ mặc định, vui lòng chọn địa chỉ khác làm mặc định trước");
         }
 
+        // SD-03.35. save(address) / delete(address)
         addressRepository.delete(address);
     }
 }

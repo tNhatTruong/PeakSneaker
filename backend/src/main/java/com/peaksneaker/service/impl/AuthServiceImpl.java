@@ -126,10 +126,13 @@ public class AuthServiceImpl implements AuthService {
                 .toList();
     }
 
+    // SD-01.3. register(request)
     @Override
     @Transactional
     public void register(RegisterRequest request) {
+        // SD-01.4. existsByEmail(email)
         if (userRepository.existsByEmail(request.getEmail().trim())) {
+            // SD-01.6. throw BadRequestException
             throw new ConflictException("Email này đã được sử dụng để đăng ký.");
         }
         if (userRepository.existsByPhone(request.getPhone().trim())) {
@@ -139,6 +142,7 @@ public class AuthServiceImpl implements AuthService {
         String firstName = request.getFirstName().trim();
         String lastName = request.getLastName().trim();
 
+        // SD-01.9. encodePassword() & generateOtp()
         User user = User.builder()
                 .email(request.getEmail().trim().toLowerCase())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -150,6 +154,7 @@ public class AuthServiceImpl implements AuthService {
                 .isVerified(false)
                 .build();
 
+        // SD-01.10. save(user)
         User savedUser = userRepository.save(user);
 
         // Khởi tạo giỏ hàng trống cho người dùng mới
@@ -160,18 +165,21 @@ public class AuthServiceImpl implements AuthService {
         cartRepository.save(cart);
 
         // Tạo mã OTP 6 chữ số
+        // SD-01.9. encodePassword() & generateOtp()
         evictExpiredTokens(OTP_CACHE);
         String otpCode = String.format("%06d", RANDOM.nextInt(1000000));
         OTP_CACHE.put(savedUser.getEmail(), new TokenEntry(otpCode, Instant.now().plusSeconds(300), 0));
 
         // Gửi email OTP
         try {
+            // SD-01.12. sendOtpEmail(email, otp)
             emailService.sendOtpEmail(savedUser.getEmail(), otpCode, savedUser.getFirstName());
         } catch (Exception e) {
             log.warn("Lỗi gửi OTP email kích hoạt tài khoản: {}", e.getMessage());
         }
     }
 
+    // SD-01.18. verifyOtp(request)
     @Override
     @Transactional
     public void verifyOtp(VerifyOtpRequest request) {
@@ -180,6 +188,7 @@ public class AuthServiceImpl implements AuthService {
 
         if (entry == null || entry.expiresAt().isBefore(Instant.now())) {
             OTP_CACHE.remove(email);
+            // SD-01.26. throw BadRequestException
             throw new BadRequestException("Mã OTP đã hết hạn hoặc không tồn tại. Vui lòng yêu cầu gửi lại mã mới.");
         }
 
@@ -187,20 +196,25 @@ public class AuthServiceImpl implements AuthService {
             int nextAttempts = entry.attempts() + 1;
             if (nextAttempts >= 5) {
                 OTP_CACHE.remove(email);
+                // SD-01.26. throw BadRequestException
                 throw new BadRequestException("Bạn đã nhập sai mã OTP quá 5 lần. Mã OTP đã bị hủy vì lý do bảo mật. Vui lòng yêu cầu gửi lại mã mới.");
             }
             OTP_CACHE.put(email, new TokenEntry(entry.code(), entry.expiresAt(), nextAttempts));
+            // SD-01.26. throw BadRequestException
             throw new BadRequestException("Mã OTP không chính xác. Bạn còn " + (5 - nextAttempts) + " lần thử.");
         }
 
+        // SD-01.19. findByEmail(email)
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "email", email));
 
         user.setIsVerified(true);
+        // SD-01.21. save(user)
         userRepository.save(user);
         OTP_CACHE.remove(email);
     }
 
+    // SD-01.31. resendOtp(email)
     @Override
     public void resendOtp(String email) {
         String cleanEmail = email.trim().toLowerCase();
@@ -211,17 +225,21 @@ public class AuthServiceImpl implements AuthService {
         String otpCode = String.format("%06d", RANDOM.nextInt(1000000));
         OTP_CACHE.put(cleanEmail, new TokenEntry(otpCode, Instant.now().plusSeconds(300), 0));
 
+        // SD-01.32. sendOtpEmail(email, newOtp)
         emailService.sendOtpEmail(cleanEmail, otpCode, user.getFirstName());
     }
 
+    // SD-02.3. login(request)
     @Override
     public LoginResponse login(LoginRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
+        // SD-02.4. findByEmail(email)
         User existingUser = userRepository.findByEmail(normalizedEmail).orElse(null);
         if (existingUser != null && !Boolean.TRUE.equals(existingUser.getHasPassword())) {
             throw new BadRequestException("Tài khoản này đăng nhập bằng Google và chưa thiết lập mật khẩu. Vui lòng đăng nhập với Google hoặc dùng tính năng Quên mật khẩu.");
         }
 
+        // SD-02.6. throw BadCredentialsException
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
@@ -235,8 +253,10 @@ public class AuthServiceImpl implements AuthService {
         }
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
+        // SD-02.9. generateJwtToken(user)
         String jwt = jwtUtils.generateJwtToken(authentication);
 
+        // SD-02.10. LoginResponse
         return LoginResponse.builder()
                 .token(jwt)
                 .userId(user.getId())
@@ -257,6 +277,7 @@ public class AuthServiceImpl implements AuthService {
         return buildUserResponse(user);
     }
 
+    // SD-02.15. loginWithGoogle(request)
     @Override
     @Transactional
     public LoginResponse loginWithGoogle(String accessToken) {
@@ -266,6 +287,7 @@ public class AuthServiceImpl implements AuthService {
             headers.setBearerAuth(accessToken);
             HttpEntity<String> entity = new HttpEntity<>(headers);
             
+            // SD-02.16. verifyIdToken(idToken)
             ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                     "https://www.googleapis.com/oauth2/v3/userinfo",
                     HttpMethod.GET,
@@ -273,6 +295,7 @@ public class AuthServiceImpl implements AuthService {
                     new ParameterizedTypeReference<>() {}
             );
 
+            // SD-02.17. GooglePayload
             Map<String, Object> payload = response.getBody();
             if (payload == null || !payload.containsKey("email")) {
                 throw new BadRequestException("Token Google không hợp lệ hoặc không có email.");
@@ -284,6 +307,7 @@ public class AuthServiceImpl implements AuthService {
             String googleId = payload.get("sub") != null ? String.valueOf(payload.get("sub")) : null;
             String pictureUrl = payload.get("picture") instanceof String pic && !pic.isBlank() ? pic : null;
 
+            // SD-02.18. findByEmail(email)
             User user = userRepository.findByEmail(email).orElse(null);
 
             if (user == null) {
@@ -299,6 +323,7 @@ public class AuthServiceImpl implements AuthService {
                         .isActive(true)
                         .isVerified(true)
                         .build();
+                // SD-02.20. save(user)
                 user = userRepository.save(user);
 
                 Cart cart = Cart.builder()
@@ -324,6 +349,7 @@ public class AuthServiceImpl implements AuthService {
                     updated = true;
                 }
                 if (updated) {
+                    // SD-02.20. save(user)
                     user = userRepository.save(user);
                 }
             }
@@ -333,6 +359,7 @@ public class AuthServiceImpl implements AuthService {
             SecurityContextHolder.getContext().setAuthentication(authentication);
             String jwt = jwtUtils.generateJwtToken(authentication);
 
+            // SD-02.22. LoginResponse
             return LoginResponse.builder()
                 .token(jwt)
                 .userId(user.getId())
@@ -350,6 +377,7 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    // SD-03.3. updateMe(userId, request)
     @Override
     @Transactional
     public UserResponse updateMe(Long userId, UpdateUserRequest request) {
@@ -357,20 +385,27 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
         
         user.updateProfile(request.getFirstName(), request.getLastName(), request.getPhone());
+        // SD-03.4. save(user)
         userRepository.save(user);
         
+        // SD-03.6. UserResponse
         return buildUserResponse(user);
     }
 
+    // SD-03.11. updateAvatar(userId, file)
     @Override
     @Transactional
     public UserResponse updateAvatar(Long userId, MultipartFile file) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
         try {
+            // SD-03.12. upload(file)
             String uploadedImageName = cloudinaryService.upload(file);
+            // SD-03.13. imageUrl
             user.setAvatarUrl(cloudinaryService.creteImageUrl(uploadedImageName));
+            // SD-03.14. save(user)
             userRepository.save(user);
+            // SD-03.16. UserResponse
             return buildUserResponse(user);
         } catch (BadRequestException e) {
             throw e;
@@ -379,9 +414,11 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    // SD-03.21. changePassword(userId, request)
     @Override
     @Transactional
     public void changePassword(Long userId, ChangePasswordRequest request) {
+        // SD-03.22. findById(userId)
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
 
@@ -394,6 +431,7 @@ public class AuthServiceImpl implements AuthService {
                 throw new BadRequestException("Vui lòng nhập mật khẩu hiện tại.");
             }
             if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
+                // SD-03.29. throw BadRequestException
                 throw new BadRequestException("Mật khẩu hiện tại không đúng.");
             }
             if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
@@ -402,12 +440,15 @@ public class AuthServiceImpl implements AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        // SD-03.24. save(user)
         userRepository.save(user);
     }
 
+    // SD-02.27. forgotPassword(request)
     @Override
     public void forgotPassword(ForgotPasswordRequest request) {
         String email = request.getEmail().trim().toLowerCase();
+        // SD-02.28. findByEmail(email)
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "email", email));
 
@@ -415,9 +456,11 @@ public class AuthServiceImpl implements AuthService {
         String resetToken = String.format("%06d", RANDOM.nextInt(1000000));
         RESET_PASSWORD_CACHE.put(email, new TokenEntry(resetToken, Instant.now().plusSeconds(600), 0));
 
+        // SD-02.30. sendPasswordResetEmail(email, otp)
         emailService.sendPasswordResetEmail(email, resetToken, user.getFirstName());
     }
 
+    // SD-02.36. resetPassword(request)
     @Override
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
@@ -443,6 +486,7 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "email", email));
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        // SD-02.37. save(user)
         userRepository.save(user);
         RESET_PASSWORD_CACHE.remove(email);
     }

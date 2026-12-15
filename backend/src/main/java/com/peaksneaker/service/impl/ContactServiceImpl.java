@@ -61,6 +61,7 @@ public class ContactServiceImpl implements ContactService {
         return ContactResponse.fromEntity(contact);
     }
 
+    // SD-20.19. replyToContact(id, reply)
     @Override
     @Transactional
     public ContactResponse replyToContact(Long id, String replyMessage) {
@@ -69,6 +70,7 @@ public class ContactServiceImpl implements ContactService {
         }
         Contact contact = contactRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Liên hệ", "id", id));
+        // SD-20.22. sendContactReplyEmail(email, reply)
         emailService.sendContactReplyEmail(
                 contact.getEmail(),
                 contact.getFullName(),
@@ -76,7 +78,9 @@ public class ContactServiceImpl implements ContactService {
                 replyMessage.trim()
         );
         contact.setStatus(ContactStatus.REPLIED);
+        // SD-20.20. save(contact) / SD-20.21. savedContact
         contact = contactRepository.save(contact);
+        // SD-20.23. ContactResponse
         return ContactResponse.fromEntity(contact);
     }
 }

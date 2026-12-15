@@ -23,11 +23,14 @@ public class AdminOrderController {
     private final OrderService orderService;
     private final ShipmentService shipmentService;
 
+    // SD-11.2. POST /api/v1/admin/orders
     @PostMapping
     @PreAuthorize("hasAnyAuthority('PAGE_ORDERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<OrderResponse>> createOrder(
             @Valid @RequestBody AdminCreateOrderRequest request) {
+        // SD-11.3. createOrderAdmin(request)
         OrderResponse created = orderService.createOrderAdmin(request);
+        // SD-11.7. 201 Created
         return ResponseEntity.ok(ApiResponse.success("Tạo đơn hàng thành công", created));
     }
 
@@ -49,19 +52,24 @@ public class AdminOrderController {
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết đơn hàng thành công", order));
     }
 
+    // SD-11.28. PATCH /api/v1/admin/orders/{id}/status
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyAuthority('PAGE_ORDERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<OrderResponse>> updateOrderStatus(
             @PathVariable Long id,
             @RequestParam OrderStatus status) {
         
+        // SD-11.29. updateOrderStatusAdmin(id, request)
         OrderResponse updatedOrder = orderService.updateOrderStatusAdmin(id, status);
+        // SD-11.34. 200 OrderResponse
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái đơn hàng thành công", updatedOrder));
     }
 
+    // SD-11.10. POST /api/v1/admin/orders/{id}/shipment
     @PostMapping("/{id}/shipment")
     @PreAuthorize("hasAnyAuthority('PAGE_ORDERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<ShipmentResponse>> dispatchShipment(@PathVariable Long id) {
+        // SD-11.11. dispatch(orderId) / SD-11.17. 200 ShipmentResponse
         return ResponseEntity.ok(ApiResponse.success("Tạo vận đơn GHN thành công", shipmentService.dispatch(id)));
     }
 

@@ -87,6 +87,7 @@ public class ProductServiceImpl implements ProductService {
         return filterProducts(categoryId, brandId, silhouetteId, gender, onSale, null, variantSize, minPrice, maxPrice, search, page, size, sortBy, sortDirection);
     }
 
+    // SD-04.3. filterProducts(params, pageable)
     @Override
     @Transactional(readOnly = true)
     public PaginatedResponse<ProductResponse> filterProducts(
@@ -102,6 +103,7 @@ public class ProductServiceImpl implements ProductService {
         Pageable pageable = PageRequest.of(page, size, sort);
         Specification<Product> spec = ProductSpecification.filterProducts(
                 categoryId, brandId, silhouetteId, gender, onSale, inStockOnly, variantSize, minPrice, maxPrice, search);
+        // SD-04.4. findAll(spec, pageable) / SD-04.6. PaginatedResponse
         return PaginatedResponse.from(productRepository.findAll(spec, pageable).map(this::mapToResponse));
     }
 
@@ -173,16 +175,21 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<ProductResponse> getRecommendedProducts(Long id, int limit) {
+        // SD-04.20. getRecommendationsForProduct(id, limit)
         return productRecommendationService.getRecommendationsForProduct(id, limit);
     }
 
+    // SD-04.11. getProductById(id)
     @Override
     public ProductDetailResponse getProductById(Long id) {
+        // SD-04.12. findById(id) / SD-04.14. throw ResourceNotFoundException
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sản phẩm", "id", id));
+        // SD-04.17. ProductDetailResponse
         return mapToDetailResponse(product);
     }
 
+    // SD-13.3. createProduct(request, images)
     @Override
     @Transactional
     public ProductDetailResponse createProduct(CreateProductRequest request, List<MultipartFile> images) {
@@ -225,14 +232,19 @@ public class ProductServiceImpl implements ProductService {
                 .variants(new ArrayList<>())
                 .build();
 
+        // SD-13.6. save(product)
         Product saved = productRepository.save(product);
+        // SD-13.4. upload(imageFile)
         saved = attachImages(saved, images, true);
+        // SD-13.10. ProductDetailResponse
         return mapToDetailResponse(saved);
     }
 
+    // SD-13.15. updateProduct(id, request, images)
     @Override
     @Transactional
     public ProductDetailResponse updateProduct(Long id, UpdateProductRequest request, List<MultipartFile> newImages) {
+        // SD-13.16. findById(id)
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sản phẩm", "id", id));
 
@@ -267,6 +279,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         product = attachImages(product, newImages, false);
+        // SD-13.18. save(product) / SD-13.22. ProductDetailResponse
         return mapToDetailResponse(productRepository.save(product));
     }
 
@@ -279,6 +292,7 @@ public class ProductServiceImpl implements ProductService {
         productRepository.save(product);
     }
 
+    // SD-13.27. updateProductVisibility(id, active)
     @Override
     @Transactional
     public ProductDetailResponse updateProductVisibility(Long id, boolean isVisible) {
@@ -289,12 +303,15 @@ public class ProductServiceImpl implements ProductService {
         } else {
             product.softDelete();
         }
+        // SD-13.28. save(product) / SD-13.30. ProductDetailResponse
         return mapToDetailResponse(productRepository.save(product));
     }
 
+    // SD-16.22. updateProductDiscount(id, percent)
     @Override
     @Transactional
     public ProductDetailResponse updateProductDiscount(Long id, BigDecimal discountPercent) {
+        // SD-16.23. findById(id)
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sản phẩm", "id", id));
 
@@ -307,6 +324,7 @@ public class ProductServiceImpl implements ProductService {
         BigDecimal base = product.getBasePrice();
         product.setPrice(base.subtract(base.multiply(disc).divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP)));
         
+        // SD-16.25. save(product) / SD-16.27. ProductDetailResponse
         return mapToDetailResponse(productRepository.save(product));
     }
 
@@ -316,10 +334,12 @@ public class ProductServiceImpl implements ProductService {
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) continue;
             try {
+                // SD-13.4. upload(imageFile)
                 String imageName = cloudinaryService.upload(file);
                 product.getImages().add(Image.builder()
                         .product(product)
                         .imageName(imageName)
+                        // SD-13.5. imageUrl
                         .imageUrl(cloudinaryService.creteImageUrl(imageName))
                         .isPrimary(makePrimary)
                         .build());

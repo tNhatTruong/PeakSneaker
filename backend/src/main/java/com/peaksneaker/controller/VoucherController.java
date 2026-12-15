@@ -42,19 +42,25 @@ public class VoucherController {
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết khuyến mãi thành công", voucherService.getVoucher(id)));
     }
 
+    // SD-17.2. POST /api/v1/vouchers/create
     @PostMapping("/create")
     @PreAuthorize("hasAnyAuthority('PAGE_VOUCHERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<VoucherResponse>> createVoucher(@Valid @RequestBody CreateVoucherRequest request) {
+        // SD-17.3. createVoucher(request) / SD-17.7. 400 Bad Request
         VoucherResponse voucher = voucherService.createVoucher(request);
+        // SD-17.12. 201 Created
         return ResponseEntity.ok(ApiResponse.success("Tạo voucher thành công", voucher));
     }
 
+    // SD-17.15. PUT /api/v1/vouchers/{id}
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('PAGE_VOUCHERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<VoucherResponse>> updateVoucher(
             @PathVariable Long id,
             @Valid @RequestBody CreateVoucherRequest request) {
+        // SD-17.16. updateVoucher(id, request)
         VoucherResponse voucher = voucherService.updateVoucher(id, request);
+        // SD-17.22. 200 VoucherResponse
         return ResponseEntity.ok(ApiResponse.success("Cập nhật voucher thành công", voucher));
     }
 

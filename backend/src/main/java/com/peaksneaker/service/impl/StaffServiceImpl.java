@@ -79,6 +79,7 @@ public class StaffServiceImpl implements StaffService {
         return mapToStaffResponse(profile);
     }
 
+    // SD-19.4. createStaff / updateStaffRole / updateStaffStatus
     @Override
     @Transactional
     public StaffResponse createStaff(CreateStaffRequest request, String performedBy) {
@@ -116,12 +117,14 @@ public class StaffServiceImpl implements StaffService {
                 .staffStatus("ACTIVE")
                 .notes(request.getNotes())
                 .build();
+        // SD-19.5. save(staffProfile) / SD-19.6. savedStaff
         StaffProfile savedProfile = staffProfileRepository.save(profile);
 
         if (request.getCustomPermissions() != null && !request.getCustomPermissions().isEmpty()) {
             savePagePermissions(savedUser, request.getCustomPermissions());
         }
 
+        // SD-19.7. StaffResponse
         return mapToStaffResponse(savedProfile);
     }
 
@@ -148,11 +151,14 @@ public class StaffServiceImpl implements StaffService {
         if (request.getNotes() != null) {
             profile.setNotes(request.getNotes().trim());
         }
+        // SD-19.5. save(staffProfile) / SD-19.6. savedStaff
         StaffProfile savedProfile = staffProfileRepository.save(profile);
 
+        // SD-19.7. StaffResponse
         return mapToStaffResponse(savedProfile);
     }
 
+    // SD-19.4. createStaff / updateStaffRole / updateStaffStatus
     @Override
     @Transactional
     public StaffResponse updateStaffRole(Long staffId, UpdateStaffRoleRequest request, String performedBy) {
@@ -187,12 +193,14 @@ public class StaffServiceImpl implements StaffService {
         }
 
         user.setRole(newRole);
+        // SD-19.5. save(staffProfile) / SD-19.6. savedStaff
         userRepository.save(user);
 
         // Reset user custom permissions to inherit role defaults
         userPermissionRepository.deleteByUserId(user.getId());
         userPermissionRepository.flush();
 
+        // SD-19.7. StaffResponse
         return mapToStaffResponse(profile);
     }
 
@@ -222,6 +230,7 @@ public class StaffServiceImpl implements StaffService {
         return mapToStaffResponse(profile);
     }
 
+    // SD-19.4. createStaff / updateStaffRole / updateStaffStatus
     @Override
     @Transactional
     public StaffResponse updateStaffStatus(Long staffId, String status, String performedBy) {
@@ -246,11 +255,13 @@ public class StaffServiceImpl implements StaffService {
         }
 
         profile.setStaffStatus(upperStatus);
+        // SD-19.5. save(staffProfile) / SD-19.6. savedStaff
         StaffProfile savedProfile = staffProfileRepository.save(profile);
 
         user.setIsActive("ACTIVE".equals(upperStatus));
         userRepository.save(user);
 
+        // SD-19.7. StaffResponse
         return mapToStaffResponse(savedProfile);
     }
 

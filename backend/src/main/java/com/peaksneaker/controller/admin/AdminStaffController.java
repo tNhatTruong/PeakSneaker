@@ -66,16 +66,20 @@ public class AdminStaffController {
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin nhân viên thành công", response));
     }
 
+    // SD-19.2. POST / PUT /api/v1/admin/staff
     @PostMapping
     public ResponseEntity<ApiResponse<StaffResponse>> createStaff(
             @Valid @RequestBody CreateStaffRequest request,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         String performedBy = userDetails != null ? userDetails.getUsername() : "SYSTEM";
+        // SD-19.4. createStaff / updateStaffRole / updateStaffStatus
         StaffResponse response = staffService.createStaff(request, performedBy);
+        // SD-19.8. 200 StaffResponse
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Thêm nhân viên mới thành công", response));
     }
 
+    // SD-19.2. POST / PUT /api/v1/admin/staff
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<StaffResponse>> updateStaff(
             @PathVariable Long id,
@@ -84,9 +88,11 @@ public class AdminStaffController {
     ) {
         String performedBy = userDetails != null ? userDetails.getUsername() : "SYSTEM";
         StaffResponse response = staffService.updateStaff(id, request, performedBy);
+        // SD-19.8. 200 StaffResponse
         return ResponseEntity.ok(ApiResponse.success("Cập nhật thông tin nhân viên thành công", response));
     }
 
+    // SD-19.2. POST / PUT /api/v1/admin/staff
     @PutMapping("/{id}/role")
     public ResponseEntity<ApiResponse<StaffResponse>> updateStaffRole(
             @PathVariable Long id,
@@ -94,7 +100,9 @@ public class AdminStaffController {
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         String performedBy = userDetails != null ? userDetails.getUsername() : "SYSTEM";
+        // SD-19.4. createStaff / updateStaffRole / updateStaffStatus
         StaffResponse response = staffService.updateStaffRole(id, request, performedBy);
+        // SD-19.8. 200 StaffResponse
         return ResponseEntity.ok(ApiResponse.success("Cập nhật vai trò nhân viên thành công", response));
     }
 
@@ -109,6 +117,7 @@ public class AdminStaffController {
         return ResponseEntity.ok(ApiResponse.success("Cập nhật quyền hạn nhân viên thành công", response));
     }
 
+    // SD-19.2. POST / PUT /api/v1/admin/staff
     @PutMapping("/{id}/status")
     public ResponseEntity<ApiResponse<StaffResponse>> updateStaffStatus(
             @PathVariable Long id,
@@ -117,7 +126,9 @@ public class AdminStaffController {
     ) {
         String status = body.getOrDefault("status", "ACTIVE");
         String performedBy = userDetails != null ? userDetails.getUsername() : "SYSTEM";
+        // SD-19.4. createStaff / updateStaffRole / updateStaffStatus
         StaffResponse response = staffService.updateStaffStatus(id, status, performedBy);
+        // SD-19.8. 200 StaffResponse
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái nhân viên thành công", response));
     }
 

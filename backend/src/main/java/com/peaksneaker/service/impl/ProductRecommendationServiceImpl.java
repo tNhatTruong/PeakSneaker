@@ -57,6 +57,7 @@ public class ProductRecommendationServiceImpl implements ProductRecommendationSe
             "giay", "giày", "cho", "nam", "nu", "nữ", "và", "va", "cua", "của", "the", "and", "sneaker", "chinh", "hang"
     );
 
+    // SD-04.20. getRecommendationsForProduct(id, limit)
     @Override
     @Transactional(readOnly = true)
     public List<ProductResponse> getRecommendationsForProduct(Long productId, int limit) {
@@ -65,6 +66,7 @@ public class ProductRecommendationServiceImpl implements ProductRecommendationSe
         }
 
         // 1. Tải toàn bộ danh mục sản phẩm đang hoạt động
+        // SD-04.21. findByIsDeletedFalseOrderByCreatedAtDesc()
         List<Product> activeProducts = productRepository.findAllActiveForRecommendation();
         Product targetProduct = activeProducts.stream()
                 .filter(p -> Objects.equals(p.getId(), productId))
@@ -84,6 +86,7 @@ public class ProductRecommendationServiceImpl implements ProductRecommendationSe
             }
 
             ProductFeatureVector candidateVector = buildFeatureVector(candidate);
+            // SD-04.23. calculateCosineSimilarity()
             double similarity = targetVector.cosineSimilarity(candidateVector);
 
             int totalStock = candidate.getVariants().stream()
@@ -118,12 +121,14 @@ public class ProductRecommendationServiceImpl implements ProductRecommendationSe
         });
 
         // 5. Chọn top K sản phẩm và ánh xạ sang DTO kèm điểm tương đồng
+        // SD-04.24. List
         return candidates.stream()
                 .limit(limit)
                 .map(sp -> mapToResponse(sp.product, sp.score))
                 .collect(Collectors.toList());
     }
 
+    // SD-04.23. calculateCosineSimilarity()
     @Override
     public double calculateCosineSimilarity(Product productA, Product productB) {
         if (productA == null || productB == null) {

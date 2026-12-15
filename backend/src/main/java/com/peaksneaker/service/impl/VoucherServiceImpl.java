@@ -84,6 +84,7 @@ public class VoucherServiceImpl implements VoucherService {
                 .build();
     }
 
+    // SD-17.3. createVoucher(request)
     @Override
     @Transactional
     public VoucherResponse createVoucher(CreateVoucherRequest request) {
@@ -109,12 +110,15 @@ public class VoucherServiceImpl implements VoucherService {
                         : request.getApplicationChannel())
                 .isCombinable(Boolean.TRUE.equals(request.getIsCombinable()))
                 .build();
+        // SD-17.9. save(voucher) / SD-17.10. savedVoucher / SD-17.11. VoucherResponse
         return toResponse(voucherRepository.save(voucher));
     }
 
+    // SD-17.16. updateVoucher(id, request)
     @Override
     @Transactional
     public VoucherResponse updateVoucher(Long id, CreateVoucherRequest request) {
+        // SD-17.17. findById(id) / SD-17.18. Optional
         Voucher voucher = voucherRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Voucher", "id", id));
 
@@ -142,6 +146,7 @@ public class VoucherServiceImpl implements VoucherService {
                 : request.getApplicationChannel());
         voucher.setIsCombinable(Boolean.TRUE.equals(request.getIsCombinable()));
 
+        // SD-17.19. save(voucher) / SD-17.20. savedVoucher / SD-17.21. VoucherResponse
         return toResponse(voucherRepository.save(voucher));
     }
 
@@ -238,28 +243,35 @@ public class VoucherServiceImpl implements VoucherService {
     private void validateRequest(CreateVoucherRequest request, Long currentId) {
         if (request.getStartAt() == null || request.getExpireAt() == null
                 || !request.getExpireAt().isAfter(request.getStartAt())) {
+            // SD-17.6. throw BadRequestException
             throw new BadRequestException("Thời gian kết thúc phải sau thời gian bắt đầu.");
         }
         if (request.getDiscountType() == com.peaksneaker.enums.DiscountType.PERCENTAGE
                 && request.getDiscountValue() != null
                 && request.getDiscountValue().compareTo(BigDecimal.valueOf(100)) > 0) {
+            // SD-17.6. throw BadRequestException
             throw new BadRequestException("Mức giảm phần trăm không được vượt quá 100%.");
         }
         if (request.getApplicationScope() != null
                 && request.getApplicationScope() != com.peaksneaker.enums.VoucherApplicationScope.ALL_PRODUCTS) {
+            // SD-17.6. throw BadRequestException
             throw new BadRequestException("Hệ thống hiện chỉ hỗ trợ khuyến mãi áp dụng cho toàn bộ sản phẩm.");
         }
         if (request.getApplicationChannel() != null
                 && request.getApplicationChannel() != com.peaksneaker.enums.VoucherChannel.WEB) {
+            // SD-17.6. throw BadRequestException
             throw new BadRequestException("Hệ thống hiện chỉ hỗ trợ kênh áp dụng WEB.");
         }
         if (Boolean.TRUE.equals(request.getIsCombinable())) {
+            // SD-17.6. throw BadRequestException
             throw new BadRequestException("Checkout hiện chỉ hỗ trợ một voucher cho mỗi đơn hàng.");
         }
 
         String normalizedCode = normalizeCode(request.getCode());
+        // SD-17.4. findByCode(code) / SD-17.5. Optional
         voucherRepository.findByCode(normalizedCode).ifPresent(existing -> {
             if (currentId == null || !existing.getId().equals(currentId)) {
+                // SD-17.6. throw BadRequestException
                 throw new ConflictException("Mã khuyến mãi đã tồn tại.");
             }
         });

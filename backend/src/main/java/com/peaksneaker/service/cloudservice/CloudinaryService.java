@@ -20,6 +20,7 @@ public class CloudinaryService {
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
+    // SD-03.12. upload(file) / SD-09.12. upload(file) / SD-10.15. upload(file) / SD-13.4. upload(imageFile)
     public String upload(MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("File tải lên không được để trống.");
@@ -53,6 +54,7 @@ public class CloudinaryService {
                 "resource_type", "image"
         ));
 
+        // SD-03.13. return imageUrl / SD-09.13. return imageUrl / SD-10.16. return imageUrl / SD-13.5. return imageUrl
         return uniqueImageName;
     }
 
