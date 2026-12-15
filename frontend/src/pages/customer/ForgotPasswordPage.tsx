@@ -24,6 +24,7 @@ export default function ForgotPasswordPage() {
   const hasSpecial = /[@#$%^&+=!._*~-]/.test(newPassword);
   const isPasswordValid = hasMinLength && hasUpper && hasLower && hasNumber && hasSpecial;
 
+  // SD-02.25. Nhập email yêu cầu đặt lại
   const handleRequestReset = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
@@ -34,8 +35,10 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     try {
+      // SD-02.26. POST /api/v1/auth/forgot-password
       await AuthService.forgotPassword(cleanEmail);
       toast.success("Mã khôi phục đã được gửi vào email của bạn!");
+      // SD-02.33. Hiển thị form nhập OTP & mật khẩu mới
       setStep("reset");
     } catch (err: any) {
       const msg = err.response?.data?.message || "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng kiểm tra lại email.";
@@ -45,6 +48,7 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  // SD-02.34. Nhập OTP & mật khẩu mới
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
@@ -65,11 +69,13 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     try {
+      // SD-02.35. POST /api/v1/auth/reset-password
       await AuthService.resetPassword({
         email: cleanEmail,
         token: cleanToken,
         newPassword
       });
+      // SD-02.41. Thông báo & quay lại Đăng nhập
       toast.success("Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.");
       navigate("/login");
     } catch (err: any) {

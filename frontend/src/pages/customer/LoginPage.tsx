@@ -24,14 +24,17 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // SD-02.13. Nhấn Đăng nhập với Google
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       setLoading(true);
       try {
+        // SD-02.14. POST /api/v1/auth/google
         const data = await AuthService.loginWithGoogle(tokenResponse.access_token);
         await login(data.token);
         toast.success("Đăng nhập bằng Google thành công!");
         
+        // SD-02.24. Chuyển vào trang chủ
         if (isStaffOrAdminRole(data.role)) {
           navigate("/admin", { replace: true });
         } else {
@@ -49,15 +52,18 @@ export default function LoginPage() {
     }
   });
 
+  // SD-02.1. Điền email, mật khẩu & Đăng nhập
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
     try {
+      // SD-02.2. POST /api/v1/auth/login
       const data = await AuthService.login(email, password);
       
       // Use AuthContext login instead of manual localStorage
+      // SD-02.12. Lưu JWT & chuyển tuyến (/ hoặc /admin)
       await login(data.token);
 
       toast.success("Đăng nhập thành công!");
@@ -71,6 +77,7 @@ export default function LoginPage() {
         navigate(from, { replace: true });
       }
     } catch (err: unknown) {
+      // SD-02.8. Hiển thị nguyên nhân từ chối
       const errorMessage = getErrorMessage(err, "Đăng nhập thất bại. Vui lòng thử lại.");
       setError(errorMessage);
       toast.error(errorMessage);

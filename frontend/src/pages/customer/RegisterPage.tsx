@@ -30,6 +30,7 @@ export default function RegisterPage() {
   const hasSpecial = /[@#$%^&+=!._*~-]/.test(password);
   const isPasswordValid = hasMinLength && hasUpper && hasLower && hasNumber && hasSpecial;
 
+  // SD-01.1. Điền form đăng ký
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -57,11 +58,14 @@ export default function RegisterPage() {
 
     try {
       const cleanEmail = email.trim().toLowerCase();
+      // SD-01.2. POST /api/v1/auth/register
       await AuthService.register(cleanEmail, password, firstName, lastName, phone.trim());
       localStorage.setItem('pending_verify_email', cleanEmail);
       toast.success("Đăng ký thành công! Vui lòng nhập mã OTP để kích hoạt tài khoản.");
+      // SD-01.15. Chuyển màn hình nhập mã OTP
       navigate(`/verify-otp?email=${encodeURIComponent(cleanEmail)}`);
     } catch (err: any) {
+      // SD-01.8. Hiển thị lỗi trùng email
       const responseData = err.response?.data;
       if (responseData?.data && typeof responseData.data === 'object') {
         setFieldErrors(responseData.data);

@@ -48,6 +48,7 @@ export const VnpayReturnPage: React.FC = () => {
 
   const showLoading = useDelayedLoading(status === "loading");
 
+  // SD-07.17. Chuyển hướng về /vnpay-return / SD-07.18. Mở trang kết quả thanh toán / SD-06.27. paymentResult
   useEffect(() => {
     if (verifiedSearchRef.current === location.search) {
       return;
@@ -71,6 +72,7 @@ export const VnpayReturnPage: React.FC = () => {
 
     const verifyPayment = async () => {
       try {
+        // SD-07.19. GET /api/v1/payment/vnpay-return
         const response = await apiClient.get<{ status: string; data?: string | null }>(
           `/payment/vnpay-return${location.search}`
         );
@@ -80,6 +82,7 @@ export const VnpayReturnPage: React.FC = () => {
           setOrderId(parsedOrderId);
         }
 
+        // SD-07.23. Hiển thị kết quả / nút Thanh toán lại / SD-06.28. Hiển thị kết quả giao dịch
         if (response.status === "success") {
           setStatus("success");
           setMessage("Giao dịch đã được xác nhận. Đơn hàng của bạn đang được chuẩn bị.");
@@ -104,13 +107,16 @@ export const VnpayReturnPage: React.FC = () => {
     void verifyPayment();
   }, [location.search]);
 
+  // SD-07.24. Nhấn Thanh toán lại VNPay
   const handleRetryPayment = async () => {
     if (!orderId) return;
     setRetrying(true);
     try {
+      // SD-07.25. POST /api/v1/orders/{id}/retry-payment
       const res = await retryOrderPayment(orderId);
       if (res.paymentUrl) {
         toast.success("Đang chuyển hướng đến cổng thanh toán VNPay...");
+        // SD-07.33. Chuyển hướng sang cổng VNPay
         window.location.href = res.paymentUrl;
       } else {
         toast.error("Không thể khởi tạo phiên thanh toán mới.");

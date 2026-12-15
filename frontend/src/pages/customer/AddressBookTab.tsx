@@ -130,6 +130,7 @@ export default function AddressBookTab() {
     setShowForm(true);
   };
 
+  // SD-03.32. Thêm, sửa hoặc xóa địa chỉ
   const handleDelete = async (id: number) => {
     const accepted = await confirm({
       title: "Xóa địa chỉ",
@@ -139,8 +140,10 @@ export default function AddressBookTab() {
     });
     if (!accepted) return;
     try {
+      // SD-03.33. POST / PUT / DELETE /api/v1/addresses
       await deleteAddress(id);
       toast.success("Xóa địa chỉ thành công");
+      // SD-03.39. Cập nhật danh sách sổ địa chỉ
       fetchAddresses();
     } catch (err: any) {
       console.error(err);
@@ -148,11 +151,14 @@ export default function AddressBookTab() {
     }
   };
 
+  // SD-03.32. Thêm, sửa hoặc xóa địa chỉ
   const handleSetDefault = async (address: AddressResponse) => {
     try {
       const data: AddressRequest = { ...address, isDefault: true };
+      // SD-03.33. POST / PUT / DELETE /api/v1/addresses
       await updateAddress(address.id, data);
       toast.success("Đã đặt làm địa chỉ mặc định");
+      // SD-03.39. Cập nhật danh sách sổ địa chỉ
       fetchAddresses();
     } catch (err) {
       console.error(err);
@@ -160,6 +166,7 @@ export default function AddressBookTab() {
     }
   };
 
+  // SD-03.32. Thêm, sửa hoặc xóa địa chỉ
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProvince || !selectedDistrict || !selectedWard || !recipientName || !phone || !streetDetail) {
@@ -187,13 +194,16 @@ export default function AddressBookTab() {
     try {
       setIsSubmitting(true);
       if (editingId) {
+        // SD-03.33. POST / PUT / DELETE /api/v1/addresses
         await updateAddress(editingId, addressData);
         toast.success("Cập nhật địa chỉ thành công!");
       } else {
+        // SD-03.33. POST / PUT / DELETE /api/v1/addresses
         await createAddress(addressData);
         toast.success("Thêm địa chỉ thành công!");
       }
       resetForm();
+      // SD-03.39. Cập nhật danh sách sổ địa chỉ
       fetchAddresses();
     } catch (err: any) {
       console.error(err);

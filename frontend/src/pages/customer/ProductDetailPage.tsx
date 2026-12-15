@@ -150,9 +150,11 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (!id) return;
 
+    // SD-04.9. Chọn sản phẩm xem chi tiết
     const fetchProduct = async () => {
       try {
         setLoading(true);
+        // SD-04.10. GET /api/v1/products/{id}
         const data = await ProductService.getProductById(Number(id));
         setProduct(data);
         setQuantity(1);
@@ -174,8 +176,10 @@ export default function ProductDetailPage() {
 
         // Fetch top 10 recommendations using Cosine Similarity algorithm
         try {
+          // SD-04.19. GET /api/v1/products/{id}/recommendations
           const recs = await ProductService.getRecommendedProducts(Number(id), 10);
           if (recs && recs.length > 0) {
+            // SD-04.26. Hiển thị chi tiết, tồn kho & Gợi ý
             setRelatedProducts(recs.slice(0, 10));
           } else if (data.brand?.id) {
             const relatedRes = await ProductService.filterProducts({
@@ -193,6 +197,7 @@ export default function ProductDetailPage() {
           // Non-blocking fallback
         }
       } catch (err: any) {
+        // SD-04.16. Hiển thị trang Không tìm thấy
         setError(err.response?.data?.message || "Không thể tải thông tin sản phẩm.");
       } finally {
         setLoading(false);
@@ -303,22 +308,27 @@ export default function ProductDetailPage() {
     }
   };
 
+  // SD-05.1. Chọn màu, size, SL & Thêm giỏ
   const handleAddToCart = async () => {
     if (!currentVariant) return;
     if (currentVariant.stock <= 0) {
+      // SD-05.8. Thông báo không đủ tồn kho
       toast.error("Biến thể này hiện đã hết hàng!");
       return;
     }
 
     try {
       setAddingToCart(true);
+      // SD-05.2. POST /api/v1/cart/items
       await addToCart(currentVariant.id, quantity);
+      // SD-05.15. Mở giỏ nhanh & cập nhật SL
       toast.success(`Đã thêm ${quantity} sản phẩm vào giỏ hàng!`);
     } catch (err: any) {
       if (err.response?.status === 401 || err.response?.status === 403) {
         toast.error("Vui lòng đăng nhập để thêm vào giỏ hàng.");
         navigate("/login", { state: { from: location } });
       } else {
+        // SD-05.8. Thông báo không đủ tồn kho
         toast.error(err.response?.data?.message || "Đã xảy ra lỗi khi thêm vào giỏ hàng.");
       }
     } finally {
@@ -422,6 +432,7 @@ export default function ProductDetailPage() {
     );
   }
 
+  // SD-04.16. Hiển thị trang Không tìm thấy
   if (error || !product) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 bg-white px-4 text-center">
@@ -679,6 +690,7 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      // SD-10.1. Mở mục Đánh giá sản phẩm
                       document.getElementById("reviews-section")?.scrollIntoView({ behavior: "smooth" });
                     }}
                     className="text-zinc-500 hover:text-zinc-900 hover:underline"
@@ -1121,11 +1133,13 @@ export default function ProductDetailPage() {
         </section>
 
         {/* Dedicated Customer Reviews Section (matching mockup layout) */}
+        {/* SD-10.1. Mở mục Đánh giá sản phẩm / SD-10.2. GET /api/v1/reviews/product/{id}/can-review / SD-10.8. Khóa form & thông báo điều kiện / SD-10.11. Hiển thị form chọn sao & nhận xét / SD-10.12. Chọn ảnh thực tế sản phẩm / SD-10.13. POST /api/v1/reviews/images / SD-10.19. Hiển thị ảnh đính kèm / SD-10.20. Chọn sao, nhập nhận xét & nhấn Gửi / SD-10.21. POST /api/v1/reviews / SD-10.27. Hiển thị đánh giá & điểm sao mới */}
         <section className="mt-12 border-t border-zinc-200 pt-10">
           <ReviewList productId={product.id} />
         </section>
 
         {/* Recommended Sneakers Carousel (Top 10 Cosine Similarity) */}
+        {/* SD-04.26. Hiển thị chi tiết, tồn kho & Gợi ý */}
         {relatedProducts.length > 0 && (
           <section className="mt-20 border-t border-zinc-200 pt-12">
             <div className="flex items-end justify-between mb-8 gap-4">

@@ -25,6 +25,7 @@ export default function AccountSettingsTab({ user, onUpdateUser }: AccountSettin
   const hasSpecial = /[@#$%^&+=!._*~-]/.test(newPassword);
   const isPasswordValid = hasMinLength && hasUpper && hasLower && hasNumber && hasSpecial;
 
+  // SD-03.19. Điền form đổi mật khẩu
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -50,12 +51,14 @@ export default function AccountSettingsTab({ user, onUpdateUser }: AccountSettin
 
     try {
       setLoading(true);
+      // SD-03.20. POST /api/v1/auth/password
       await AuthService.changePassword({
         oldPassword: user.hasPassword ? oldPassword : undefined,
         newPassword,
         confirmPassword
       });
 
+      // SD-03.28. Thông báo đổi mật khẩu thành công
       toast.success(user.hasPassword ? "Đổi mật khẩu thành công!" : "Thiết lập mật khẩu thành công!");
 
       // Xóa form
@@ -70,6 +73,7 @@ export default function AccountSettingsTab({ user, onUpdateUser }: AccountSettin
 
     } catch (err: any) {
       console.error(err);
+      // SD-03.31. Hiển thị lỗi sai mật khẩu
       toast.error(err.response?.data?.message || "Đã có lỗi xảy ra. Vui lòng thử lại.");
     } finally {
       setLoading(false);

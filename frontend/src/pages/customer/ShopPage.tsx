@@ -248,6 +248,7 @@ export default function ShopPage(): ReactElement {
     if (!areBaseFiltersLoaded || !areSilhouettesLoaded || hasInvalidFilter) return;
 
     let isActive = true;
+    // SD-04.2. GET /api/v1/products
     ProductService.filterProducts({
       categoryId: selectedCategory?.id,
       brandId: selectedBrand?.id,
@@ -266,6 +267,7 @@ export default function ShopPage(): ReactElement {
     })
       .then((response: PaginatedResponse<ProductResponse>) => {
         if (!isActive) return;
+        // SD-04.8. Hiển thị lưới sản phẩm phù hợp
         setProducts(response.items);
         setTotalPages(response.totalPages);
         setTotalElements(response.totalElements);
@@ -301,6 +303,7 @@ export default function ShopPage(): ReactElement {
     catalogStartRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }, []);
 
+  // SD-04.1. Nhập từ khóa, bộ lọc & sắp xếp
   const updateParams = useCallback((key: string, value: string | null) => {
     const nextParams = new URLSearchParams(searchParams);
     if (value) nextParams.set(key, value); else nextParams.delete(key);
@@ -373,6 +376,7 @@ export default function ShopPage(): ReactElement {
         ? `price:${sortDirection}`
         : `${sortBy}:${sortDirection}`;
 
+  // SD-04.1. Nhập từ khóa, bộ lọc & sắp xếp
   const handleSortChange = useCallback((value: string) => {
     const [nextSortBy, nextSortDirection] = value.split(":");
     const nextParams = new URLSearchParams(searchParams);
@@ -579,6 +583,7 @@ export default function ShopPage(): ReactElement {
             )
           ) : displayedProducts.length > 0 ? (
             <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+              {/* SD-04.8. Hiển thị lưới sản phẩm phù hợp / SD-04.9. Chọn sản phẩm xem chi tiết */}
               {displayedProducts.map((product) => (
                 <ProductCard
                   key={product.id}

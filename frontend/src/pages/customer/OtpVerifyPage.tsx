@@ -56,6 +56,7 @@ export default function OtpVerifyPage() {
     }
   };
 
+  // SD-01.16. Nhập mã OTP & nhấn Xác nhận
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     const otpCode = otp.join('');
@@ -71,11 +72,14 @@ export default function OtpVerifyPage() {
     setOtpError(null);
     setLoading(true);
     try {
+      // SD-01.17. POST /api/v1/auth/verify-otp
       await AuthService.verifyOtp(email, otpCode);
+      // SD-01.25. Thông báo & chuyển Đăng nhập
       toast.success('Xác thực tài khoản thành công!');
       localStorage.removeItem('pending_verify_email');
       navigate('/login?verified=true');
     } catch (err: any) {
+      // SD-01.28. Hiển thị lỗi & nút gửi lại OTP
       const msg = err.response?.data?.message || 'Mã xác thực không hợp lệ hoặc đã hết hạn';
       setOtpError(msg);
       toast.error(msg);
@@ -84,13 +88,16 @@ export default function OtpVerifyPage() {
     }
   };
 
+  // SD-01.29. Nhấn Gửi lại mã OTP
   const handleResend = async () => {
     if (!email) {
       toast.error('Vui lòng nhập địa chỉ email');
       return;
     }
     try {
+      // SD-01.30. POST /api/v1/auth/resend-otp
       await AuthService.resendOtp(email);
+      // SD-01.35. Thông báo kiểm tra hộp thư
       toast.success('Mã OTP mới đã được gửi đến email của bạn!');
       setCountdown(60);
       setCanResend(false);

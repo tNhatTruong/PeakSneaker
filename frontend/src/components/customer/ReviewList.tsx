@@ -311,6 +311,7 @@ export default function ReviewList({ productId }: ReviewListProps) {
             <ReviewForm
               productId={productId}
               onReviewSubmitted={() => {
+                // SD-10.27. Hiển thị đánh giá & điểm sao mới
                 setIsWriteModalOpen(false);
                 fetchStats();
                 fetchReviews(0);

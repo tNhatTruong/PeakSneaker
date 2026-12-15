@@ -59,6 +59,7 @@ export default function ProfilePage() {
     void fetchUser();
   }, [authLoading, isAuthenticated, navigate]);
 
+  // SD-03.1. Sửa thông tin & nhấn Lưu
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
@@ -67,11 +68,13 @@ export default function ProfilePage() {
     }
     try {
       setIsSaving(true);
+      // SD-03.2. PUT /api/v1/auth/me
       const updated = await AuthService.updateMe({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim(),
       });
+      // SD-03.8. Cập nhật hiển thị hồ sơ
       setUser(updated);
       await checkAuth();
       toast.success("Cập nhật thông tin thành công!");
@@ -83,6 +86,7 @@ export default function ProfilePage() {
     }
   };
 
+  // SD-03.9. Chọn ảnh đại diện (<= 5MB)
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -96,7 +100,9 @@ export default function ProfilePage() {
     }
     try {
       setIsUploadingAvatar(true);
+      // SD-03.10. POST /api/v1/auth/avatar
       const updated = await AuthService.uploadAvatar(file);
+      // SD-03.18. Hiển thị ảnh đại diện mới
       setUser(updated);
       await checkAuth();
       toast.success("Cập nhật ảnh đại diện thành công!");
