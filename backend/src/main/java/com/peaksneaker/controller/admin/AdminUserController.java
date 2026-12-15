@@ -5,7 +5,6 @@ import com.peaksneaker.dto.response.ApiResponse;
 import com.peaksneaker.dto.response.CustomerDetailResponse;
 import com.peaksneaker.dto.response.PaginatedResponse;
 import com.peaksneaker.dto.response.UserResponse;
-import com.peaksneaker.dto.response.VoucherResponse;
 import com.peaksneaker.enums.Role;
 import com.peaksneaker.exception.BadRequestException;
 import com.peaksneaker.service.AdminUserService;
@@ -87,20 +86,26 @@ public class AdminUserController {
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách người dùng thành công", response));
     }
 
+    // SD-20.2. GET /api/v1/admin/users/{id}/customer-detail
     @GetMapping("/{id}/customer-detail")
     @PreAuthorize("hasAnyAuthority('PAGE_CUSTOMERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<CustomerDetailResponse>> getCustomerDetail(@PathVariable Long id) {
+        // SD-20.3. getCustomerDetail(id)
         CustomerDetailResponse response = adminUserService.getCustomerDetail(id);
+        // SD-20.7. 200 CustomerDetailResponse
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết khách hàng thành công", response));
     }
 
+    // SD-20.10. PATCH /api/v1/admin/users/{id}/status
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyAuthority('PAGE_CUSTOMERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> updateUserStatus(
             @PathVariable Long id,
             @RequestParam Boolean isActive) {
+        // SD-20.11. updateUserStatus(id, active)
         UserResponse response = adminUserService.updateUserStatus(id, isActive);
         String msg = isActive ? "Đã mở khóa tài khoản thành công" : "Đã khóa tài khoản thành công";
+        // SD-20.15. 200 UserResponse
         return ResponseEntity.ok(ApiResponse.success(msg, response));
     }
 
@@ -120,15 +125,5 @@ public class AdminUserController {
             @Valid @RequestBody UpdateUserRequest request) {
         UserResponse response = adminUserService.updateUserInfo(id, request);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật thông tin thành công", response));
-    }
-
-    @PostMapping("/{id}/send-voucher")
-    @PreAuthorize("hasAnyAuthority('PAGE_CUSTOMERS', 'PAGE_VOUCHERS', 'ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN')")
-    public ResponseEntity<ApiResponse<VoucherResponse>> sendPromotionalVoucher(
-            @PathVariable Long id,
-            @RequestParam(defaultValue = "false") boolean vipPriority,
-            @RequestParam(required = false) String voucherCode) {
-        VoucherResponse voucher = adminUserService.sendPromotionalVoucher(id, vipPriority, voucherCode);
-        return ResponseEntity.ok(ApiResponse.success("Đã gửi mã ưu đãi " + voucher.getCode() + " qua email khách hàng", voucher));
     }
 }

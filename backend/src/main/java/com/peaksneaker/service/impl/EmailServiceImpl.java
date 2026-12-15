@@ -26,6 +26,7 @@ public class EmailServiceImpl implements EmailService {
     @Value("${spring.mail.username:22130306@st.hcmuaf.edu.vn}")
     private String fromEmail;
 
+    // SD-01.12. sendOtpEmail(email, otp) / SD-01.32. sendOtpEmail(email, newOtp)
     @Override
     @Async
     public void sendOtpEmail(String toEmail, String otpCode, String recipientName) {
@@ -49,9 +50,11 @@ public class EmailServiceImpl implements EmailService {
                 + "</div>"
                 + "</div>";
 
+        // SD-01.13. void / SD-01.33. void
         sendHtmlEmail(toEmail, subject, htmlContent);
     }
 
+    // SD-02.30. sendPasswordResetEmail(email, otp)
     @Override
     @Async
     public void sendPasswordResetEmail(String toEmail, String resetToken, String recipientName) {
@@ -74,9 +77,11 @@ public class EmailServiceImpl implements EmailService {
                 + "</div>"
                 + "</div>";
 
+        // SD-02.31. void
         sendHtmlEmail(toEmail, subject, htmlContent);
     }
 
+    // SD-06.20. sendOrderConfirmationEmail(savedOrder) / SD-11.24. sendOrderConfirmationEmail(order) / SD-11.32. sendOrderConfirmationEmail(order)
     @Override
     @Async
     public void sendOrderConfirmationEmail(String toEmail, Order order) {
@@ -145,6 +150,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(toEmail, subject, htmlContent);
     }
 
+    // SD-12.14. sendReturnStatusEmail(savedReturn) / SD-12.23. sendReturnStatusEmail(savedReturn) / SD-12.32. sendReturnStatusEmail(savedReturn) / SD-12.50. sendReturnStatusEmail(savedReturn)
     @Override
     @Async
     public void sendReturnStatusEmail(String toEmail, Long returnId, String status, String note) {
@@ -159,38 +165,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(toEmail, subject, htmlContent);
     }
 
-    @Override
-    @Async
-    public void sendPromotionalVoucherEmail(
-            String toEmail,
-            String recipientName,
-            String voucherCode,
-            String voucherName,
-            String discountSummary,
-            String expirySummary
-    ) {
-        String subject = "PeakSneaker - Ưu đãi độc quyền dành riêng cho bạn: " + voucherCode;
-        String htmlContent = "<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px; background-color: #ffffff;\">"
-                + "<div style=\"text-align: center; padding-bottom: 16px; border-bottom: 2px solid #111827;\">"
-                + "<h1 style=\"color: #111827; margin: 0; font-size: 24px;\">PEAKSNEAKER</h1>"
-                + "<p style=\"color: #6b7280; font-size: 13px; margin-top: 4px;\">Tri ân khách hàng thân thiết</p>"
-                + "</div>"
-                + "<div style=\"padding: 24px 0;\">"
-                + "<p style=\"font-size: 16px; color: #374151;\">Xin chào <strong>" + (recipientName != null ? recipientName : "Quý khách") + "</strong>,</p>"
-                + "<p style=\"font-size: 15px; color: #4b5563; line-height: 1.6;\">PeakSneaker gửi tặng bạn mã ưu đãi <strong>" + (voucherName != null ? voucherName : voucherCode) + "</strong> cho đơn hàng tiếp theo:</p>"
-                + "<div style=\"text-align: center; margin: 24px 0;\">"
-                + "<span style=\"display: inline-block; font-size: 26px; font-weight: bold; letter-spacing: 3px; color: #ffffff; background: #111827; padding: 12px 28px; border-radius: 8px;\">"
-                + voucherCode + "</span>"
-                + "</div>"
-                + "<p style=\"font-size: 14px; color: #374151; text-align: center;\"><strong>Mức giảm:</strong> " + discountSummary + "<br/><strong>Hiệu lực:</strong> " + expirySummary + "</p>"
-                + "</div>"
-                + "<div style=\"border-top: 1px solid #e5e7eb; padding-top: 16px; font-size: 12px; color: #9ca3af; text-align: center;\">"
-                + "<p>Cảm ơn bạn đã luôn đồng hành cùng PeakSneaker!</p>"
-                + "</div>"
-                + "</div>";
-        sendHtmlEmail(toEmail, subject, htmlContent);
-    }
-
+    // SD-20.22. sendContactReplyEmail(email, reply)
     @Override
     @Async
     public void sendContactReplyEmail(

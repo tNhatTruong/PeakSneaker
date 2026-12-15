@@ -5,23 +5,18 @@ import com.peaksneaker.dto.response.*;
 import com.peaksneaker.entity.Address;
 import com.peaksneaker.entity.Order;
 import com.peaksneaker.entity.User;
-import com.peaksneaker.entity.Voucher;
-import com.peaksneaker.enums.DiscountType;
 import com.peaksneaker.enums.OrderStatus;
 import com.peaksneaker.enums.PaymentStatus;
 import com.peaksneaker.enums.Role;
-import com.peaksneaker.enums.VoucherStatus;
 import com.peaksneaker.exception.BadRequestException;
 import com.peaksneaker.exception.ResourceNotFoundException;
 import com.peaksneaker.repository.AddressRepository;
 import com.peaksneaker.repository.OrderRepository;
 import com.peaksneaker.repository.ProductReviewRepository;
 import com.peaksneaker.repository.UserRepository;
-import com.peaksneaker.repository.VoucherRepository;
 import com.peaksneaker.repository.WishlistRepository;
 import com.peaksneaker.repository.specification.UserSpecification;
 import com.peaksneaker.service.AdminUserService;
-import com.peaksneaker.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -33,12 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -54,8 +45,6 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final AddressRepository addressRepository;
     private final WishlistRepository wishlistRepository;
     private final ProductReviewRepository productReviewRepository;
-    private final VoucherRepository voucherRepository;
-    private final EmailService emailService;
 
     @Override
     public PaginatedResponse<UserResponse> getUsers(
@@ -132,8 +121,10 @@ public class AdminUserServiceImpl implements AdminUserService {
         return PaginatedResponse.from(filteredPage);
     }
 
+    // SD-20.3. getCustomerDetail(id)
     @Override
     public CustomerDetailResponse getCustomerDetail(Long id) {
+        // SD-20.4. findById(id) / SD-20.5. Optional
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Khách hàng", "id", id));
 
@@ -180,6 +171,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                         .build())
                 .collect(Collectors.toList());
 
+        // SD-20.6. CustomerDetailResponse
         return CustomerDetailResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
@@ -202,6 +194,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .build();
     }
 
+    // SD-20.11. updateUserStatus(id, active)
     @Override
     @Transactional
     public UserResponse updateUserStatus(Long id, Boolean isActive) {
@@ -218,7 +211,9 @@ public class AdminUserServiceImpl implements AdminUserService {
             user.block();
         }
 
+        // SD-20.12. save(user) / SD-20.13. savedUser
         User savedUser = userRepository.save(user);
+        // SD-20.14. UserResponse
         return mapToResponse(savedUser);
     }
 
@@ -247,85 +242,6 @@ public class AdminUserServiceImpl implements AdminUserService {
         user.updateProfile(request.getFirstName(), request.getLastName(), request.getPhone());
         User savedUser = userRepository.save(user);
         return mapToResponse(savedUser);
-    }
-
-    @Override
-    public VoucherResponse sendPromotionalVoucher(Long userId, boolean vipPriority) {
-        return sendPromotionalVoucher(userId, vipPriority, null);
-    }
-
-    @Override
-    public VoucherResponse sendPromotionalVoucher(Long userId, boolean vipPriority, String voucherCode) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Khách hàng", "id", userId));
-
-        if (Boolean.FALSE.equals(user.getIsActive())) {
-            throw new BadRequestException("Không thể gửi ưu đãi cho tài khoản đang bị khóa.");
-        }
-
-        List<Voucher> activeVouchers = voucherRepository.findAll().stream()
-                .filter(v -> v.getStatus() == VoucherStatus.ACTIVE)
-                .sorted(Comparator.comparing(
-                        (Voucher v) -> v.getDiscountType() == DiscountType.PERCENTAGE
-                                ? v.getDiscountValue().multiply(BigDecimal.valueOf(100_000))
-                                : v.getDiscountValue()
-                ).reversed())
-                .toList();
-
-        if (activeVouchers.isEmpty()) {
-            throw new BadRequestException("Hiện không có mã khuyến mãi nào đang hoạt động để gửi tặng khách hàng.");
-        }
-
-        Voucher chosen;
-        if (voucherCode != null && !voucherCode.isBlank()) {
-            String normalizedCode = voucherCode.trim();
-            chosen = activeVouchers.stream()
-                    .filter(v -> v.getCode() != null && v.getCode().equalsIgnoreCase(normalizedCode))
-                    .findFirst()
-                    .orElseThrow(() -> new BadRequestException("Mã khuyến mãi \"" + normalizedCode + "\" không tồn tại hoặc không còn hoạt động."));
-        } else {
-            chosen = vipPriority ? activeVouchers.get(0) : activeVouchers.get(activeVouchers.size() - 1);
-        }
-        NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
-        String discountSummary = chosen.getDiscountType() == DiscountType.PERCENTAGE
-                ? ("Giảm " + chosen.getDiscountValue().stripTrailingZeros().toPlainString() + "%"
-                + (chosen.getMaxDiscountAmount() != null ? " (tối đa " + currency.format(chosen.getMaxDiscountAmount()) + ")" : ""))
-                : ("Giảm " + currency.format(chosen.getDiscountValue()));
-        String expirySummary = chosen.getExpireAt() != null
-                ? DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Asia/Ho_Chi_Minh")).format(chosen.getExpireAt())
-                : "Theo chương trình";
-
-        emailService.sendPromotionalVoucherEmail(
-                user.getEmail(),
-                user.getFullname(),
-                chosen.getCode(),
-                chosen.getName(),
-                discountSummary,
-                expirySummary
-        );
-
-        return VoucherResponse.builder()
-                .id(chosen.getId())
-                .code(chosen.getCode())
-                .name(chosen.getName())
-                .description(chosen.getDescription())
-                .discountType(chosen.getDiscountType())
-                .discountValue(chosen.getDiscountValue())
-                .minOrderAmount(chosen.getMinOrderAmount())
-                .maxDiscountAmount(chosen.getMaxDiscountAmount())
-                .usageLimit(chosen.getUsageLimit())
-                .perUserLimit(chosen.getPerUserLimit())
-                .usedCount(chosen.getUsedCount())
-                .startAt(chosen.getStartAt())
-                .expireAt(chosen.getExpireAt())
-                .isActive(chosen.getIsActive())
-                .applicationScope(chosen.getApplicationScope())
-                .applicationChannel(chosen.getApplicationChannel())
-                .isCombinable(chosen.getIsCombinable())
-                .status(chosen.getStatus())
-                .createdAt(chosen.getCreatedAt())
-                .updatedAt(chosen.getUpdatedAt())
-                .build();
     }
 
     private List<UserResponse> mapUsersBatch(List<User> users) {

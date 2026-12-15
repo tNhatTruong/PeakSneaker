@@ -4,7 +4,6 @@ import com.peaksneaker.dto.request.UpdateUserRequest;
 import com.peaksneaker.dto.response.CustomerDetailResponse;
 import com.peaksneaker.dto.response.PaginatedResponse;
 import com.peaksneaker.dto.response.UserResponse;
-import com.peaksneaker.dto.response.VoucherResponse;
 import com.peaksneaker.enums.Role;
 
 import java.time.Instant;
@@ -31,6 +30,4 @@ public interface AdminUserService {
     UserResponse updateUserRole(Long id, Role role);
     UserResponse updateUserInfo(Long id, UpdateUserRequest request);
     CustomerDetailResponse getCustomerDetail(Long id);
-    VoucherResponse sendPromotionalVoucher(Long userId, boolean vipPriority);
-    VoucherResponse sendPromotionalVoucher(Long userId, boolean vipPriority, String voucherCode);
 }
